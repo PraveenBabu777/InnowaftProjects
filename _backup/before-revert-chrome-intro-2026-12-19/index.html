@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Innowaft Projects</title>
+    <meta name="description" content="Explore Innowaft’s portfolio of websites, mobile apps, AI solutions and digital products, built with creativity, design and cutting-edge technology." />
+    <meta name="author" content="Innowaft" />
+    <script>
+      // Set the theme before anything paints (no flash): saved choice → light
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") {
+          t = "light"; // always start light — never follow the device's dark mode
+        }
+        document.documentElement.dataset.theme = t;
+        // preloader is up until the critical assets are ready (removed by src/loading/preloader.js)
+        document.documentElement.classList.add("is-loading");
+        // first visit of this page load: the liquid-chrome intro plays first (public/chrome-intro.js)
+        document.documentElement.classList.add("is-intro");
+      })();
+    </script>
+    <link rel="preload" href="./fonts/anton-sc-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* ---- Preloader (Figma "LOADING..."; painted on the first frame, before any JS/CSS bundle) ---- */
+      @font-face {
+        font-family: "Anton SC Loader"; /* same Anton SC file, preloaded so the word is ready immediately */
+        src: url("./fonts/anton-sc-latin-400.woff2") format("woff2");
+        font-weight: 400; font-style: normal; font-display: block;
+      }
+      html.is-loading { overflow: hidden; animation: pl-unlock 0s 35s forwards; }
+      #preloader {
+        --pl-bg: #fffafa; --pl-fg: #000000;
+        --p: 0; /* real loading progress 0..1 (set by src/loading/preloader.js) */
+        position: fixed; inset: 0; z-index: 2147483647;
+        --pl-size: min(150px, calc(150vw / 14.4)); /* 150px on the 1440px artboard, scaled with the viewport */
+        --pl-edge: min(20px, calc(20vw / 14.4));  /* same 20px page margin as the header */
+        background: var(--pl-bg);
+        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        animation: pl-failsafe 0.6s 35s forwards; /* if scripts never run: never stuck */
+      }
+      /* the sound choice is showing (so the scripts run): no time limit — it stays until a
+         button is chosen; the page behind stays locked too */
+      #preloader.pl--entry:not(.pl--exit) { animation: none; }
+      html.is-loading:has(#preloader.pl--entry) { animation: none; }
+      [data-theme="dark"] #preloader { --pl-bg: #121010; --pl-fg: #f4efef; }
+      .pl__word, .pl__count {
+        position: absolute; bottom: var(--pl-edge); margin: 0;
+        font: 400 var(--pl-size) / 100% "Anton SC Loader", "Anton SC", sans-serif;
+        white-space: nowrap;
+        opacity: 0; transform: translateY(8px);
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      /* Innowaft wordmark (Group.svg) — centred; 3D texture shows through it in drifting patches */
+      .pl__logo {
+        position: absolute; left: 50%; top: 43%;
+        width: min(900px, 84vw); aspect-ratio: 356 / 68;
+        transform: translate(-50%, -50%);
+        opacity: 0; transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .pl__logo canvas { position: absolute; left: -6%; top: -32%; width: 112%; height: 164%; display: block; }
+      .pl--type-ready .pl__logo, .pl--logo-ready .pl__logo { opacity: 1; }
+      .pl--exit .pl__logo { animation: pl-lift-c 0.3s cubic-bezier(0.55, 0, 0.75, 0) forwards; }
+      @keyframes pl-lift-c { to { opacity: 0; transform: translate(-50%, calc(-50% - 12px)); filter: blur(2px); } }
+      /* LOADING... — bottom left */
+      .pl__word {
+        left: var(--pl-edge);
+        /* Figma: linear-gradient(90deg, #000 0%, transparent 25.96%) — its edge advances with progress */
+        background: linear-gradient(90deg,
+          var(--pl-fg) calc(var(--p) * 125.96% - 25.96%),
+          transparent calc(var(--p) * 125.96%));
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
+        -webkit-text-stroke: calc(min(2px, calc(2vw / 14.4)) * 1) var(--pl-fg);
+      }
+      /* rolling percentage — bottom right (each digit is a 0–9 reel that rolls to its value) */
+      .pl__count {
+        --cell: 1.24em; /* digit cell: a little taller than the glyphs, so the edge fade never touches them */
+        right: var(--pl-edge);
+        bottom: calc(var(--pl-edge) - 0.12em); /* same baseline as LOADING... */
+        display: flex; align-items: flex-start;
+        color: var(--pl-fg);
+      }
+      .pl__reel {
+        display: block; height: var(--cell); overflow: hidden;
+        /* soft top/bottom edges so rolling digits fade in and out of the window */
+        -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
+        mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
+      }
+      .pl__reel[hidden] { display: none; }
+      .pl__strip {
+        display: flex; flex-direction: column;
+        transform: translateY(0); will-change: transform;
+        transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .pl__strip > span { display: block; height: var(--cell); line-height: var(--cell); text-align: center; }
+      .pl__pc { font-size: 0.32em; line-height: 1; margin: 0.72em 0 0 0.08em; }
+      .pl--type-ready .pl__word, .pl--type-ready .pl__count { opacity: 1; transform: none; }
+      /* the three dots fill in one by one, then reset together (like "loading…") */
+      .pl__dot { opacity: 0; }
+      .pl__dot:nth-child(1) { animation: pl-dot1 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      .pl__dot:nth-child(2) { animation: pl-dot2 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      .pl__dot:nth-child(3) { animation: pl-dot3 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+      @keyframes pl-dot1 { 0%, 8% { opacity: 0; } 18%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+      @keyframes pl-dot2 { 0%, 26% { opacity: 0; } 36%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+      @keyframes pl-dot3 { 0%, 44% { opacity: 0; } 54%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+      /* leaving: the word lifts away, then the screen dissolves (fade + blur) into the site */
+      .pl--exit { pointer-events: none; animation: pl-exit 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0s forwards; }
+      /* ---- First-visit intro: the wordmark forms out of liquid chrome (public/chrome-intro.js) ----
+         While <html> has "is-intro", the LOADING… word, counter and plaster wordmark stay hidden
+         and the screen shows a studio-grey backdrop with the chrome canvas on top. */
+      #preloader::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(120% 90% at 30% 20%, #f6f3f3 0%, #d9d4d4 55%, #b9b3b3 100%);
+        opacity: 0; transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      [data-theme="dark"] #preloader::before { background: radial-gradient(120% 90% at 30% 20%, #3a3535 0%, #1d1a1a 55%, #0b0909 100%); }
+      html.is-intro #preloader::before { opacity: 1; transition: none; }
+      .pl__chrome {
+        position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+        opacity: 0; transition: opacity 0.4s cubic-bezier(0.33, 0, 0.67, 1);
+      }
+      html.is-intro .pl__chrome.is-ready { opacity: 1; transition-duration: 0.7s; }
+      html.is-intro .pl__word, html.is-intro .pl__count, html.is-intro .pl__logo,
+      .pl--no-load .pl__word, .pl--no-load .pl__count, .pl--no-load .pl__logo { visibility: hidden; }
+      /* page changes replay this screen (src/loading/pageLoader.js): it fades in over the page */
+      #preloader.pl--replay { animation: pl-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both, pl-failsafe 0.6s 35s forwards; }
+      @keyframes pl-in { from { opacity: 0; } }
+      /* smoke exit (src/loading/smokeExit.js): the hero heading's scroll smoke, rendered into a
+         mask strip whose rows are slid through; this only drops the backdrop blur + adds a failsafe */
+      #preloader.pl--smoke { pointer-events: none; -webkit-backdrop-filter: none; backdrop-filter: none; animation: pl-fade 0.15s linear 1.4s forwards; }
+      /* ---- Entry screen (after loading): choose sound / silence ---- */
+      .pl__entry[hidden] { display: none; }
+      .pl__entry {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 0 24px; text-align: center; color: var(--pl-fg);
+      }
+      .pl__entry > * {
+        opacity: 0; transform: translateY(14px); filter: blur(6px);
+        transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .pl--entry .pl__entry > * { opacity: 1; transform: none; filter: none; }
+      .pl--entry .pl__entry > :nth-child(1) { transition-delay: 0s; }
+      .pl--entry .pl__entry > :nth-child(2) { transition-delay: 0.04s; }
+      .pl--entry .pl__entry > :nth-child(3) { transition-delay: 0.08s; }
+      .pl--entry .pl__entry > :nth-child(4) { transition-delay: 0.12s; }
+      /* the loading elements step back as the entry arrives */
+      .pl__logo, .pl__word, .pl__count { transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+      .pl--entry .pl__word, .pl--entry .pl__count { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+      .pl--entry .pl__logo { opacity: 0; pointer-events: none; }
+      /* Figma "Frame 256": 457px column — title (3 lines, gap 10) · 29px · paragraph */
+      .pl__entry-title {
+        display: flex; flex-direction: column; align-items: center; gap: 0.1em;
+        width: 457px; max-width: 100%; margin: 0; outline: none;
+        font: 400 min(100px, calc((100vw - 40px) / 4.4)) / 1 "Anton SC Loader", "Anton SC", sans-serif;
+        color: #b6b6b6;
+      }
+      .pl__entry-title > span, .pl__entry-grad > span { display: block; white-space: nowrap; }
+      /* "LET THE": box trimmed to cap height (leading-trim: both; text-edge: cap) = 0.86em */
+      .pl__entry-title > span:first-child, .pl__entry-grad > span:first-child { height: 0.86em; position: relative; top: -0.065em; }
+      /* hover: the EXPERIENCE gradient (same as the header logo) shows ONLY around the cursor —
+         an exact copy of the heading, gradient-filled, masked by a soft spotlight */
+      .pl__entry-title { position: relative; --mx: -999px; --my: -999px; }
+      .pl__entry-title > .pl__entry-grad {
+        position: absolute; inset: 0; height: auto; top: 0;
+        display: flex; flex-direction: column; align-items: center; gap: 0.1em;
+        pointer-events: none; color: transparent;
+        background: linear-gradient(90deg, #a00000 0%, #aa0272 28%, #b64000 61%, #0e005b 90%);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-mask: radial-gradient(circle 90px at var(--mx) var(--my), #000 50%, transparent 100%);
+        mask: radial-gradient(circle 90px at var(--mx) var(--my), #000 50%, transparent 100%);
+        opacity: 0; transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .pl__entry-title:hover > .pl__entry-grad { opacity: 1; }
+      /* while the 3D relief canvas is drawing, it renders this spotlight inside the raised surface */
+      .pl__entry-title--gl > .pl__entry-grad { visibility: hidden; }
+      [data-theme="dark"] .pl__entry-title { color: #4f4a4a; }
+      .pl__entry-text {
+        width: 457px; max-width: 100%; margin: 29px 0 44px;
+        font: italic 500 14px/18px "Poppins", system-ui, sans-serif;
+        color: #272727;
+      }
+      [data-theme="dark"] .pl__entry-text { color: #6e6969; }
+      .pl__entry-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+      .pl__entry-btn {
+        position: relative; overflow: hidden; isolation: isolate;
+        display: inline-flex; align-items: center; gap: 12px;
+        min-width: 230px; justify-content: center;
+        padding: 15px 28px; border: 1px solid color-mix(in srgb, var(--pl-fg) 32%, transparent); border-radius: 999px;
+        background: transparent; color: var(--pl-fg); cursor: pointer;
+        font: italic 500 12.5px/1 "Poppins", system-ui, sans-serif; letter-spacing: 0.22em;
+        transition: color 0.45s cubic-bezier(0.65, 0, 0.35, 1), border-color 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      /* hover: liquid in a glass bottle (src/styles/liquid.css) */
+      /* primary choice highlighted (filled), the silent option dimmed; hover/focus = the liquid effect */
+      .pl__entry-btn[data-sound="on"]:not(:hover):not(:focus-visible) {
+        background-color: var(--pl-fg); border-color: var(--pl-fg); color: var(--pl-bg);
+      }
+      .pl__entry-btn[data-sound="off"]:not(:hover):not(:focus-visible) {
+        border-color: color-mix(in srgb, var(--pl-fg) 16%, transparent);
+        color: color-mix(in srgb, var(--pl-fg) 45%, transparent);
+      }
+      .pl__entry-btn:active { transform: scale(0.98); }
+      .pl__entry-btn:focus-visible { outline: 2px solid var(--pl-fg); outline-offset: 4px; }
+      /* tiny icons in the language of the header sound toggle: a wave / a flat line */
+      .pl__entry-ico { display: inline-flex; align-items: center; gap: 2px; width: 16px; height: 12px; }
+      .pl__entry-ico i { display: block; width: 2px; height: 12px; border-radius: 1px; background: currentColor; transform: scaleY(0.4); }
+      .pl__entry-ico--sound i:nth-child(2) { transform: scaleY(0.85); }
+      .pl__entry-ico--sound i:nth-child(3) { transform: scaleY(0.6); }
+      .pl__entry-ico--sound i:nth-child(4) { transform: scaleY(0.3); }
+      .pl__entry-btn:hover .pl__entry-ico--sound i { animation: pl-ico 0.9s ease-in-out infinite; }
+      .pl__entry-btn:hover .pl__entry-ico--sound i:nth-child(2n) { animation-duration: 0.7s; }
+      .pl__entry-ico--silent { width: 16px; height: 16px; } /* volume-off icon (volume-off.svg), in the label colour */
+      .pl__entry-svg { display: block; width: 16px; height: 16px; }
+      /* hover: the sound waves try to pulse out, the mute slash cuts across them again */
+      .pl__mute-slash { stroke-dasharray: 1; stroke-dashoffset: 0; }
+      .pl__entry-btn:hover .pl__mute-slash, .pl__entry-btn:focus-visible .pl__mute-slash { animation: pl-mute-slash 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+      .pl__entry-btn:hover .pl__mute-wave, .pl__entry-btn:focus-visible .pl__mute-wave { animation: pl-mute-wave 1.4s ease-in-out infinite; }
+      .pl__entry-btn:hover .pl__mute-wave--2, .pl__entry-btn:focus-visible .pl__mute-wave--2 { animation-delay: 0.12s; }
+      @keyframes pl-mute-slash { 0%, 18% { stroke-dashoffset: 1; } 55%, 100% { stroke-dashoffset: 0; } }
+      @keyframes pl-mute-wave { 0%, 100% { opacity: 0.25; } 30% { opacity: 1; } 60% { opacity: 0.25; } }
+      @keyframes pl-ico { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+      .pl--exit .pl__entry { animation: pl-lift 0.3s cubic-bezier(0.55, 0, 0.75, 0) forwards; }
+      @media (max-width: 560px) {
+        .pl__entry-text { margin: 24px 0 34px; }
+        .pl__entry-btn { min-width: 0; width: 100%; max-width: 320px; }
+      }
+      .pl--exit .pl__word, .pl--exit .pl__count { animation: pl-lift 0.3s cubic-bezier(0.55, 0, 0.75, 0) forwards; }
+      @keyframes pl-exit { to { opacity: 0; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); visibility: hidden; } }
+      @keyframes pl-lift { to { opacity: 0; transform: translateY(-12px); filter: blur(2px); } }
+      @keyframes pl-failsafe { to { opacity: 0; visibility: hidden; } }
+      @keyframes pl-unlock { to { overflow: visible; } }
+      @media (prefers-reduced-motion: reduce) {
+        .pl__word, .pl__count { transition: opacity 0.3s linear; transform: none; }
+        .pl__count .pl__strip { transition: none; }
+        .pl__word .pl__dot { animation: none; opacity: 1; }
+        .pl__entry > * { transform: none; filter: none; transition: opacity 0.4s linear; }
+        .pl__entry-btn { transition-duration: 0.01s; }
+        .pl__entry-btn:hover .pl__entry-ico--sound i { animation: none; }
+        .pl__entry-btn .pl__mute-slash, .pl__entry-btn .pl__mute-wave { animation: none !important; }
+        .pl--exit { animation: pl-fade 0.4s linear forwards; }
+        .pl--exit .pl__word, .pl--exit .pl__count { animation: none; }
+      }
+      @keyframes pl-fade { to { opacity: 0; visibility: hidden; } }
+    </style>
+  </head>
+  <body>
+    <div id="preloader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <canvas class="pl__chrome" aria-hidden="true"></canvas>
+      <div class="pl__logo" aria-hidden="true"><canvas></canvas></div>
+      <p class="pl__word" aria-hidden="true">LOADING<span class="pl__dot">.</span><span class="pl__dot">.</span><span class="pl__dot">.</span></p>
+      <section class="pl__entry" aria-labelledby="pl-entry-title" hidden>
+        <h1 id="pl-entry-title" class="pl__entry-title" tabindex="-1"><span>LET THE</span> <span>EXPERIENCE</span> <span>BEGIN</span><span class="pl__entry-grad" aria-hidden="true"><span>LET THE</span> <span>EXPERIENCE</span> <span>BEGIN</span></span></h1>
+        <p class="pl__entry-text">This experience is designed with sound. Enter with sound for the full immersive experience, or continue silently if you prefer.</p>
+        <div class="pl__entry-actions">
+          <button type="button" class="pl__entry-btn" data-sound="on"><span class="pl__entry-ico pl__entry-ico--sound" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Enter With Sound</span></button>
+          <button type="button" class="pl__entry-btn" data-sound="off"><span class="pl__entry-ico pl__entry-ico--silent" aria-hidden="true"><svg class="pl__entry-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path class="pl__mute-slash" pathLength="1" d="M22 22L2 2"/><path class="pl__mute-wave pl__mute-wave--1" d="M17 10C17.6296 10.7667 18 11.7054 18 12.7195C18 13.1635 17.929 13.593 17.7963 14"/><path class="pl__mute-wave pl__mute-wave--2" d="M20 8C21.2508 9.22951 22 10.7952 22 12.5C22 13.9164 21.4829 15.2367 20.5906 16.348"/><path d="M14 14C14 17.1452 14 19.5313 13.074 19.9227C12.1481 20.3141 11.0583 19.2021 8.8787 16.9781C7.7499 15.8264 7.106 15.5713 5.5 15.5713C4.3879 15.5713 3.02749 15.7187 2.33706 14.6643C2 14.1496 2 13.4331 2 12C2 10.5669 2 9.85038 2.33706 9.33566C3.02749 8.28131 4.3879 8.42869 5.5 8.42869C6.60725 8.42869 7.3569 8.43869 7.96 7.96M14 9.5C14 6.3548 14.026 4.46866 13.1 4.0773C12.3292 3.75147 11.5323 4.46765 10 6"/></svg></span><span>Enter Without Sound</span></button>
+        </div>
+      </section>
+      <script>
+        (function () {
+          var h = document.getElementById("pl-entry-title");
+          if (!h) return;
+          function move(e) {
+            var r = h.getBoundingClientRect();
+            h.style.setProperty("--mx", (e.clientX - r.left).toFixed(1) + "px");
+            h.style.setProperty("--my", (e.clientY - r.top).toFixed(1) + "px");
+          }
+          h.addEventListener("pointerenter", move);
+          h.addEventListener("pointermove", move);
+        })();
+        // Entry heading — localized 3D "architectural wall" hover (WebGL2).
+        // The letters behave like a flat facade: only the area under the cursor rises toward the
+        // viewer (organic gaussian field, ~2–8px), with real side walls from perspective, top-left
+        // light (same as the loading wordmark relief), edge highlights, contact occlusion and a soft
+        // cast shadow. The rest stays flat. Driven by the loading screen's existing frame loop
+        // (window.__plEntryFx), and only renders while the effect is visible.
+        // The heading's gradient spotlight is drawn inside the same surface, so it rises with it.
+        (function () {
+          var h = document.getElementById("pl-entry-title");
+          var pre = document.getElementById("preloader");
+          if (!h || !pre || !window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+          var cv = document.createElement("canvas");
+          cv.className = "pl__entry-relief"; cv.setAttribute("aria-hidden", "true");
+          cv.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0"; // never in the layout flow
+          var gl = cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false, powerPreference: "high-performance" });
+          if (!gl) return; // no WebGL2: the plain heading + its CSS gradient hover stay as they are
+          h.appendChild(cv);
+
+          var VS = "#version 300 es\nin vec2 p; out vec2 v; void main(){ v = p*0.5+0.5; gl_Position = vec4(p,0.,1.); }";
+          var FS = [
+            "#version 300 es",
+            "precision highp float;",
+            "in vec2 v; out vec4 o;",
+            "uniform sampler2D uMask;",
+            "uniform vec2 uSize, uMouse, uSpot, uCam;",
+            "uniform float uStr, uSpotA, uR, uDepth, uDist, uTime, uGx0, uGw, uPx;",
+            "uniform vec3 uText, uBg;",
+            "float m(vec2 q){ return textureLod(uMask, q/uSize, 0.).a; }", // explicit LOD: sampled inside a loop that exits early
+            "float mb(vec2 q, float l){ return textureLod(uMask, q/uSize, l).a; }",
+            // organic deformation field: gaussian with a slowly breathing, non-circular radius
+            "float field(vec2 q){ vec2 d = q-uMouse; float a = atan(d.y,d.x);",
+            "  float r = uR*(1.+0.13*sin(3.*a+uTime*0.6)+0.07*sin(5.*a-uTime*0.9+1.3));",
+            "  float k = length(d)/r; return exp(-k*k*1.6)*uStr; }",
+            "float H(vec2 q){ return uDepth*field(q)*smoothstep(0.02,0.98,mb(q,2.0)); }",
+            "vec3 grad(float x){ x = clamp(x,0.,1.);",
+            "  vec3 a=vec3(.627,0.,0.), b=vec3(.667,.008,.447), c=vec3(.714,.251,0.), d=vec3(.055,0.,.357);",
+            "  if(x<.28) return mix(a,b,x/.28); if(x<.61) return mix(b,c,(x-.28)/.33); if(x<.9) return mix(c,d,(x-.61)/.29); return d; }",
+            "vec3 face(vec2 q){ float s = clamp((90.-length(q-uSpot))/45.,0.,1.)*uSpotA;",
+            "  return mix(uText, grad((q.x-uGx0)/uGw), s); }",
+            "bool inside(vec2 s, float t, out vec2 qq){ qq = uCam + (s-uCam)*(uDist-t)/uDist; return m(qq)>0.5 && uDepth*field(qq) >= t-0.001; }",
+            // one shading sample (premultiplied). main() averages 4 of these per pixel for clean edges
+            "vec4 shade(vec2 s){",
+            "  float fS = field(s);",
+            "  float cover = max(smoothstep(0.004,0.05,fS), (1.-smoothstep(91.,97.,length(s-uSpot)))*clamp(uSpotA*40.,0.,1.));",
+            "  if(cover<=0.) return vec4(0.);",
+            "  vec3 L = normalize(vec3(-0.62,-0.78,1.05));",
+            "  float hit = -1.; vec2 q = s, qq;",
+            "  float tmax = uDepth*uStr, dt = tmax/24.;",
+            "  for(int i=0;i<=24;i++){",
+            "    float t = tmax - dt*float(i);",
+            "    if(inside(s,t,qq)){ hit = t; q = qq;",
+            // refine between the last miss (t+dt) and this hit, so walls/top meet on a clean line
+            "      float lo = t, hi = min(t+dt, tmax+0.001);",
+            "      if(i>0){ for(int j=0;j<6;j++){ float md = 0.5*(lo+hi); vec2 q2; if(inside(s,md,q2)){ lo = md; q = q2; } else hi = md; } hit = lo; }",
+            "      break; }",
+            "  }",
+            "  if(hit>=0.){",
+            "    vec3 col; float top = uDepth*field(q);",
+            "    if(hit >= top - max(0.04, tmax*0.03)){",
+            // top face: lit by the slope of the raised field + a soft bevel at the letter edges (darkening capped)
+            "      float e = 1.5; vec3 n = normalize(vec3(-(H(q+vec2(e,0.))-H(q-vec2(e,0.)))/(2.*e)*1.1, -(H(q+vec2(0.,e))-H(q-vec2(0.,e)))/(2.*e)*1.1, 1.));",
+            "      float lit = clamp(dot(n,L) - L.z, -0.16, 0.3);",
+            "      col = face(q)*(1.+lit*0.9) + vec3(1.)*max(lit,0.)*0.22;",
+            "    } else {",
+            // side wall: faces the camera; brighter when it faces the light, darker toward its base
+            "      vec2 wn = normalize(uCam - s + vec2(1e-4));",
+            "      float lw = dot(wn, normalize(L.xy));",
+            "      float base = clamp(hit/max(top,1e-3),0.,1.);",
+            "      col = face(q)*(0.86 + 0.12*lw)*mix(0.9,1.,base);",
+            "    }",
+            "    return vec4(col*cover, cover);",
+            "  }",
+            // wall around the letters: paint the flat wall over the static DOM letters (they would peek out
+            // as a grey ghost where the raised letters shift), then the soft cast shadow + contact occlusion
+            "  float dom = clamp(mb(s,0.6)*1.6,0.,1.)*cover;",
+            "  vec2 off = -normalize(L.xy)*uDepth*fS*0.9;",
+            "  float sh = clamp((0.24*mb(s - off, 2.4) + 0.12*mb(s, 3.0))*fS, 0., 1.)*cover;",
+            "  return vec4(uBg*dom*(1.-sh), sh + dom*(1.-sh));",
+            "}",
+            "void main(){",
+            "  vec2 s = vec2(v.x, 1.-v.y)*uSize; float d = 0.125*uPx;",
+            "  o = 0.25*(shade(s+vec2(-d,-3.*d)) + shade(s+vec2(3.*d,-d)) + shade(s+vec2(d,3.*d)) + shade(s+vec2(-3.*d,d)));", // rotated-grid 4x supersampling
+            "}"
+          ].join("\n");
+          function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+          var prog;
+          try {
+            prog = gl.createProgram();
+            gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+            gl.bindAttribLocation(prog, 0, "p"); gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+          } catch (err) { cv.remove(); return; }
+          gl.useProgram(prog);
+          var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+          var U = {};
+          ["uMask","uSize","uMouse","uSpot","uCam","uStr","uSpotA","uR","uDepth","uDist","uTime","uGx0","uGw","uPx","uText","uBg"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+          var tex = gl.createTexture();
+
+          var mc = document.createElement("canvas"), mx = mc.getContext("2d");
+          var PAD = 0, W = 0, HH = 0, dpr = 1, fs = 100, built = "", text = [0, 0, 0], bg = [1, 1, 1];
+          function rgb(c) { var a = (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number); return [a[0] / 255, a[1] / 255, a[2] / 255]; }
+          function layout() {
+            var cs = getComputedStyle(h);
+            fs = parseFloat(cs.fontSize) || 100;
+            PAD = Math.round(fs * 0.3);
+            W = h.offsetWidth + PAD * 2; HH = h.offsetHeight + PAD * 2;
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            cv.style.cssText = "position:absolute;left:" + -PAD + "px;top:" + -PAD + "px;width:" + W + "px;height:" + HH + "px;pointer-events:none;z-index:3;opacity:" + (shown ? 1 : 0);
+            cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
+            text = rgb(cs.color); bg = rgb(getComputedStyle(pre).backgroundColor);
+            // text mask, drawn exactly where the DOM lines are (same font, size, baseline)
+            mc.width = cv.width; mc.height = cv.height;
+            mx.setTransform(dpr, 0, 0, dpr, 0, 0); mx.clearRect(0, 0, W, HH);
+            mx.font = cs.fontWeight + " " + fs + "px " + cs.fontFamily;
+            mx.fillStyle = "#000"; mx.textBaseline = "alphabetic"; mx.textAlign = "left";
+            var me = mx.measureText("EXPERIENCE"), asc = me.fontBoundingBoxAscent, des = me.fontBoundingBoxDescent;
+            var lh = parseFloat(cs.lineHeight) || fs, half = (lh - (asc + des)) / 2;
+            var hr = h.getBoundingClientRect(), sc = hr.width ? h.offsetWidth / hr.width : 1;
+            for (var i = 0; i < 3; i++) {
+              var el = h.children[i]; if (!el) continue;
+              var r = el.getBoundingClientRect();
+              mx.fillText(el.textContent, PAD + (r.left - hr.left) * sc, PAD + (r.top - hr.top) * sc + half + asc);
+            }
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mc);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          }
+          function key() { return h.offsetWidth + "x" + h.offsetHeight + ":" + (window.devicePixelRatio || 1) + ":" + document.documentElement.dataset.theme + ":" + getComputedStyle(h).fontFamily; }
+
+          var raw = null, over = false, mxs = 0, mys = 0, str = 0, spotA = 0, last = 0, t0 = 0, shown = false;
+          var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          function local(e) { var r = h.getBoundingClientRect(), sc = r.width ? h.offsetWidth / r.width : 1;
+            return [PAD + (e.clientX - r.left) * sc, PAD + (e.clientY - r.top) * sc]; }
+          h.addEventListener("pointermove", function (e) { if (e.pointerType === "touch") return;
+            raw = local(e); if (!over) { over = true; if (str < 0.02) { mxs = raw[0]; mys = raw[1]; } } });
+          h.addEventListener("pointerenter", function (e) { if (e.pointerType === "touch") return; raw = local(e); over = true; if (str < 0.02) { mxs = raw[0]; mys = raw[1]; } });
+          h.addEventListener("pointerleave", function () { over = false; });
+
+          window.__plEntryFx = function (now) {
+            if (!over && str < 0.002 && spotA < 0.002) { if (shown) { shown = false; cv.style.opacity = "0"; h.classList.remove("pl__entry-title--gl"); } last = now; return; }
+            var k = key(); if (k !== built) { layout(); built = k; }
+            var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now; if (!t0) t0 = now;
+            var target = over ? 1 : 0;
+            str += (target - str) * (1 - Math.exp(-dt / (over ? 0.16 : 0.15))); // in ~0.4s, out ~0.45s
+            spotA += (target - spotA) * (1 - Math.exp(-dt / 0.15)); // ≈ the CSS 0.45s crossfade
+            if (raw) { var f = reduce ? 1 : 1 - Math.exp(-dt / 0.09); mxs += (raw[0] - mxs) * f; mys += (raw[1] - mys) * f; }
+            if (!shown) { shown = true; cv.style.opacity = "1"; h.classList.add("pl__entry-title--gl"); }
+            var cr = cv.getBoundingClientRect(), sc = cr.width ? W / cr.width : 1;
+            gl.viewport(0, 0, cv.width, cv.height);
+            gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.uniform1i(U.uMask, 0);
+            gl.uniform2f(U.uSize, W, HH);
+            gl.uniform2f(U.uMouse, mxs, mys);
+            gl.uniform2f(U.uSpot, raw ? raw[0] : -999, raw ? raw[1] : -999);
+            gl.uniform2f(U.uCam, (innerWidth / 2 - cr.left) * sc, (innerHeight / 2 - cr.top) * sc); // the viewer: centre of the screen
+            gl.uniform1f(U.uStr, str);
+            gl.uniform1f(U.uSpotA, spotA);
+            gl.uniform1f(U.uR, fs * 0.8);
+            gl.uniform1f(U.uDepth, Math.max(2, Math.min(8, fs * 0.08)));
+            gl.uniform1f(U.uDist, 900);
+            gl.uniform1f(U.uTime, reduce ? 0 : (now - t0) / 1000);
+            gl.uniform1f(U.uGx0, PAD); gl.uniform1f(U.uGw, h.offsetWidth); gl.uniform1f(U.uPx, W / cv.width);
+            gl.uniform3f(U.uText, text[0], text[1], text[2]);
+            gl.uniform3f(U.uBg, bg[0], bg[1], bg[2]);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          };
+          cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); window.__plEntryFx = null; cv.remove(); h.classList.remove("pl__entry-title--gl"); });
+        })();
+      </script>
+      <p class="pl__count" aria-hidden="true"><span class="pl__reel" hidden><span class="pl__strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span><span class="pl__reel" hidden><span class="pl__strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span><span class="pl__reel"><span class="pl__strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span><span class="pl__pc">%</span></p>
+    </div>
+    <script>
+      // Loading-screen wordmark: "Innowaft" as a 3D plaster relief on the wall. It stays
+      // fully visible (REVEAL_BASE); the drifting/cursor reveal patch below only matters if
+      // REVEAL_BASE is lowered again. A slow drifting patch runs on every screen size; desktop cursor reveals too.
+      window.__plLogoD = "M136.19 63.73 C134.47 63.57 131.99 62.92 130.46 62.24 C128.47 61.35 126.81 60.20 125.18 58.57 C122.47 55.86 120.77 52.62 119.88 48.47 C119.35 45.98 119.26 45.19 119.25 43.12 C119.25 39.52 120.18 35.86 121.87 32.79 C124.08 28.78 127.83 25.74 132.38 24.27 C134.15 23.69 137.81 23.32 139.88 23.50 C144.99 23.94 148.71 25.58 151.94 28.81 C155.13 31.99 156.85 35.81 157.52 41.18 C157.83 43.73 157.26 48.22 156.25 51.08 C155.29 53.83 153.60 56.65 151.83 58.48 C150.99 59.35 149.43 60.57 148.25 61.27 C144.86 63.29 140.62 64.16 136.19 63.73 Z M245.94 63.73 C239.99 63.16 234.75 59.75 231.89 54.57 C230.46 52.00 229.39 48.47 229.11 45.48 C228.22 35.90 232.93 27.75 241.13 24.64 C242.55 24.11 244.60 23.68 246.65 23.50 C248.82 23.31 253.07 23.77 254.11 24.31 C254.93 24.73 254.94 24.77 254.94 30.27 C254.94 34.97 254.93 35.24 254.70 35.49 C254.37 35.85 254.04 35.82 253.38 35.37 C251.63 34.18 250.18 33.74 248.06 33.74 C246.41 33.74 245.20 34.00 244.11 34.59 C241.76 35.85 240.31 37.80 239.55 40.69 C239.27 41.74 239.21 42.20 239.21 43.62 C239.21 45.05 239.27 45.50 239.55 46.56 C240.50 50.17 242.60 52.47 245.65 53.26 C248.18 53.92 250.87 53.54 252.83 52.26 C254.40 51.24 255.57 49.72 256.37 47.69 C256.64 46.98 256.91 46.01 256.99 45.46 C257.08 44.84 257.12 41.32 257.12 35.80 C257.12 28.54 257.15 27.05 257.30 26.69 C257.68 25.78 258.49 26.02 260.39 27.61 C262.99 29.79 265.03 32.80 266.16 36.12 C267.28 39.43 267.28 39.40 267.33 51.56 C267.37 59.82 267.35 62.00 267.22 62.25 C267.13 62.42 266.86 62.66 266.62 62.78 C266.24 62.97 265.77 63.00 262.65 63.00 C258.68 63.00 258.39 62.95 258.14 62.24 C258.06 62.02 258.00 61.49 258.00 61.06 C258.00 59.84 257.67 59.20 257.18 59.47 C257.09 59.52 256.68 59.96 256.27 60.45 C255.20 61.72 253.80 62.64 252.11 63.19 C250.12 63.83 248.47 63.98 245.94 63.73 Z M335.06 63.57 C331.71 62.92 328.90 61.51 326.48 59.28 C324.30 57.26 322.53 53.80 321.98 50.51 C321.74 49.11 321.71 48.23 321.64 42.42 C321.57 36.35 321.55 35.88 321.33 35.65 C320.96 35.24 320.52 35.14 318.75 35.10 C316.09 35.03 316.08 35.01 316.15 30.94 C316.18 28.64 316.22 28.26 316.42 27.95 C316.78 27.40 317.32 27.25 318.94 27.25 C319.90 27.25 320.52 27.19 320.81 27.07 C321.65 26.72 321.62 27.02 321.62 18.06 C321.62 9.22 321.62 9.33 322.36 8.95 C322.68 8.78 323.35 8.75 326.78 8.75 C330.55 8.75 330.84 8.77 331.21 8.99 C331.48 9.16 331.65 9.39 331.74 9.71 C331.83 10.04 331.87 16.24 331.87 29.20 C331.87 42.34 331.92 48.43 332.01 48.95 C332.19 49.93 332.79 51.04 333.57 51.81 C335.81 54.05 339.28 54.04 341.65 51.78 C342.05 51.40 342.55 50.80 342.77 50.45 C343.41 49.43 343.61 49.25 344.13 49.25 C344.43 49.25 344.75 49.37 345.07 49.60 C346.44 50.59 351.08 54.42 351.27 54.72 C351.55 55.15 351.56 55.64 351.30 56.16 C350.67 57.38 348.29 59.79 346.62 60.90 C345.03 61.96 343.32 62.70 341.31 63.21 C339.81 63.59 339.31 63.65 337.75 63.70 C336.54 63.73 335.65 63.69 335.06 63.57 Z M4.73 62.86 C3.95 62.57 4.00 64.47 4.00 35.95 C4.00 7.94 3.96 9.43 4.64 8.95 C4.90 8.77 5.49 8.75 9.66 8.75 C14.92 8.75 14.98 8.76 15.32 9.57 C15.47 9.93 15.50 13.80 15.50 35.96 C15.50 56.48 15.46 62.00 15.34 62.25 C15.25 62.42 14.99 62.66 14.75 62.78 C14.36 62.98 13.85 63.00 9.69 62.99 C7.02 62.98 4.92 62.93 4.73 62.86 Z M26.81 62.88 C26.68 62.83 26.45 62.65 26.31 62.50 C26.07 62.23 26.06 62.02 26.03 44.73 C26.01 32.77 26.04 27.07 26.13 26.74 C26.38 25.81 26.36 25.82 31.37 25.78 C36.23 25.74 36.57 25.77 37.05 26.42 C37.30 26.74 37.32 26.97 37.38 29.82 C37.43 32.36 37.47 32.90 37.63 33.06 C37.81 33.24 37.86 33.23 38.17 32.99 C38.36 32.85 38.65 32.44 38.83 32.08 C40.79 28.18 43.09 26.30 47.06 25.37 C48.40 25.06 50.74 24.94 52.46 25.11 C55.14 25.36 57.83 26.55 59.71 28.30 C61.94 30.38 63.10 32.96 63.50 36.78 C63.68 38.50 63.67 61.90 63.48 62.30 C63.19 62.95 62.77 63.00 57.93 63.00 C54.50 63.00 53.40 62.96 53.09 62.83 C52.26 62.48 52.32 63.31 52.24 51.14 C52.19 43.08 52.13 39.84 52.02 39.25 C51.82 38.21 51.11 36.78 50.43 36.01 C49.86 35.38 48.89 34.81 47.75 34.42 C47.24 34.25 46.70 34.20 45.62 34.20 C44.35 34.20 44.05 34.25 42.99 34.60 C41.58 35.07 40.88 35.51 39.97 36.49 C39.06 37.47 38.31 38.95 37.83 40.73 L37.44 42.19 L37.38 52.12 C37.33 60.07 37.28 62.12 37.15 62.35 C36.80 62.96 36.48 63.00 31.60 62.99 C29.10 62.99 26.95 62.94 26.81 62.88 Z M74.25 62.78 C74.01 62.66 73.75 62.42 73.66 62.25 C73.43 61.80 73.43 27.08 73.66 26.64 C73.74 26.47 73.97 26.22 74.17 26.07 C74.51 25.82 74.64 25.81 79.23 25.81 C82.92 25.81 84.00 25.85 84.23 25.98 C84.79 26.30 84.87 26.78 84.88 29.78 C84.89 32.78 84.99 33.44 85.44 33.44 C85.63 33.44 85.88 33.06 86.56 31.74 C87.86 29.23 89.05 27.87 90.95 26.72 C91.78 26.22 93.54 25.57 94.76 25.31 C95.98 25.05 98.62 24.95 100.07 25.11 C101.67 25.28 103.86 26.01 105.28 26.83 C106.73 27.68 108.49 29.46 109.28 30.88 C109.98 32.11 110.67 34.16 110.88 35.57 C111.05 36.66 111.21 60.73 111.07 61.71 C111.02 62.01 110.85 62.41 110.69 62.60 L110.40 62.94 L105.79 62.98 C102.70 63.00 101.03 62.97 100.72 62.88 C99.81 62.61 99.86 63.21 99.87 52.79 C99.87 47.65 99.82 42.62 99.76 41.62 C99.49 37.38 98.28 35.45 95.25 34.42 C94.72 34.24 94.23 34.19 93.12 34.20 C91.87 34.21 91.54 34.26 90.49 34.60 C89.08 35.07 88.38 35.51 87.48 36.48 C86.71 37.31 86.18 38.25 85.63 39.75 C84.89 41.79 84.88 41.97 84.88 52.37 C84.88 58.77 84.83 61.96 84.74 62.22 C84.48 62.97 84.28 63.00 79.23 63.00 C75.16 63.00 74.64 62.98 74.25 62.78 Z M179.31 62.85 C178.42 62.69 176.80 61.86 176.04 61.19 C174.71 60.02 174.42 59.38 172.57 53.44 C172.25 52.41 171.80 50.97 171.57 50.25 C171.34 49.53 170.86 47.98 170.50 46.81 C170.15 45.64 169.70 44.21 169.50 43.62 C169.31 43.04 168.88 41.69 168.56 40.62 C168.02 38.85 167.78 38.09 166.57 34.25 C166.34 33.53 165.86 31.98 165.50 30.81 C165.14 29.64 164.66 28.12 164.43 27.44 C163.87 25.76 163.78 25.02 164.08 24.65 C164.21 24.49 164.54 24.31 164.81 24.25 C165.44 24.10 171.87 24.10 172.62 24.24 C173.62 24.44 173.81 24.82 175.35 29.62 C175.63 30.48 176.33 32.68 176.92 34.50 C177.50 36.32 178.44 39.25 179.00 41.00 C179.56 42.75 180.25 44.89 180.52 45.75 C180.80 46.61 181.25 48.02 181.53 48.88 C181.80 49.73 182.21 51.00 182.43 51.69 C182.66 52.38 183.11 53.78 183.43 54.81 C183.76 55.84 184.21 57.25 184.45 57.94 C185.34 60.61 185.39 61.20 184.78 61.79 C183.75 62.77 181.35 63.24 179.31 62.85 Z M204.07 62.87 C202.98 62.69 201.41 61.81 200.50 60.88 C199.30 59.66 199.08 59.17 197.57 54.31 C196.26 50.13 195.99 49.24 195.49 47.62 C193.84 42.25 193.66 41.84 193.15 42.11 C192.76 42.32 192.42 42.96 192.08 44.13 C191.77 45.22 191.12 47.25 190.50 49.12 C190.31 49.71 189.83 51.23 189.44 52.50 C188.46 55.69 187.87 57.35 187.62 57.66 C187.43 57.90 187.36 57.91 187.07 57.78 C186.76 57.63 186.13 56.55 186.13 56.15 C186.13 56.06 185.90 55.27 185.62 54.40 C185.34 53.53 184.86 52.00 184.55 51.00 C184.23 50.00 183.81 48.69 183.61 48.09 C183.06 46.46 182.63 44.74 182.63 44.25 C182.63 43.71 183.19 41.57 184.56 36.88 C185.07 35.16 185.52 33.57 186.06 31.62 C187.24 27.43 187.93 25.23 188.21 24.79 C188.58 24.23 188.93 24.19 193.31 24.19 C197.23 24.19 197.46 24.20 197.88 24.44 C198.45 24.77 198.72 25.35 199.51 27.88 C199.86 29.01 200.34 30.50 200.56 31.19 C201.40 33.73 202.02 35.68 203.50 40.31 C204.33 42.92 205.24 45.77 205.52 46.62 C205.80 47.48 206.25 48.89 206.52 49.75 C206.80 50.61 207.20 51.88 207.43 52.56 C207.66 53.25 208.11 54.66 208.43 55.69 C208.76 56.72 209.23 58.15 209.47 58.87 C210.04 60.54 210.07 61.22 209.58 61.73 C208.62 62.74 206.23 63.23 204.07 62.87 Z M280.10 62.80 C279.85 62.69 279.60 62.51 279.54 62.40 C279.48 62.28 279.41 56.25 279.38 49.00 C279.31 34.69 279.35 35.46 278.63 35.11 C278.44 35.02 277.59 34.93 276.56 34.90 C275.60 34.87 274.71 34.79 274.58 34.73 C274.09 34.46 274.00 33.90 274.00 30.95 C274.00 29.41 274.05 28.00 274.12 27.83 C274.36 27.20 274.75 27.08 276.76 27.01 C278.57 26.94 278.63 26.93 278.95 26.60 C279.28 26.28 279.29 26.20 279.39 24.32 C279.71 18.09 281.56 13.15 284.87 9.70 C286.76 7.73 288.71 6.49 291.38 5.58 C294.14 4.64 297.80 4.66 300.69 5.64 C304.21 6.84 307.01 8.87 309.24 11.83 C310.98 14.16 311.09 14.66 310.03 15.65 C309.25 16.37 304.50 20.17 303.98 20.50 C303.75 20.64 303.47 20.75 303.36 20.75 C302.96 20.75 302.49 20.21 301.91 19.09 C301.10 17.50 299.96 16.36 298.44 15.61 C297.39 15.09 297.28 15.06 296.25 15.06 C295.25 15.06 295.10 15.10 294.18 15.55 C291.75 16.75 290.17 19.55 289.75 23.40 C289.67 24.18 289.62 31.18 289.62 43.09 C289.62 55.54 289.58 61.72 289.49 62.03 C289.24 62.93 289.21 62.93 284.63 62.97 C281.19 62.99 280.49 62.96 280.10 62.80 Z M211.48 57.53 C211.26 57.28 210.73 55.66 208.48 48.44 C208.20 47.54 207.83 46.36 207.65 45.81 C207.16 44.27 207.18 44.14 208.34 40.25 C208.52 39.67 208.85 38.51 209.07 37.69 C209.50 36.11 209.72 35.33 210.50 32.69 C210.77 31.79 211.02 30.87 211.07 30.62 C211.12 30.38 211.29 29.79 211.45 29.31 C211.61 28.83 211.88 27.88 212.06 27.19 C212.24 26.50 212.52 25.64 212.70 25.28 C213.23 24.20 213.25 24.19 217.31 24.15 C221.24 24.10 222.03 24.16 222.39 24.51 C222.82 24.94 222.67 25.75 221.50 29.25 C221.30 29.83 220.82 31.35 220.43 32.62 C220.04 33.90 219.56 35.42 219.37 36.00 C219.18 36.58 218.76 37.91 218.44 38.94 C218.12 39.97 217.66 41.40 217.44 42.12 C217.21 42.85 216.76 44.28 216.44 45.31 C216.11 46.34 215.69 47.67 215.50 48.25 C215.31 48.83 214.86 50.27 214.50 51.44 C213.29 55.33 212.62 57.30 212.42 57.52 C212.16 57.81 211.72 57.81 211.48 57.53 Z M141.19 53.19 C143.47 52.52 145.22 50.95 146.34 48.56 C147.07 47.01 147.31 45.73 147.30 43.56 C147.29 41.25 147.06 40.17 146.24 38.51 C145.68 37.39 145.44 37.05 144.51 36.13 C142.73 34.36 141.17 33.73 138.50 33.73 C135.89 33.73 134.08 34.43 132.37 36.12 C130.93 37.55 130.19 38.95 129.75 41.11 C128.77 45.93 130.77 50.80 134.50 52.69 C136.41 53.66 138.92 53.84 141.19 53.19 Z M334.91 34.99 C334.11 34.76 334.06 34.53 334.06 31.32 C334.06 28.06 334.13 27.71 334.83 27.42 C335.35 27.20 342.74 27.17 343.35 27.38 C344.15 27.66 344.19 27.85 344.19 31.27 C344.19 34.72 344.18 34.74 343.26 35.00 C342.69 35.16 335.46 35.15 334.91 34.99 Z M292.30 34.58 L291.94 34.27 L291.90 31.07 L291.86 27.87 L292.22 27.51 C292.70 27.03 293.37 26.95 296.29 27.02 C298.77 27.08 299.19 27.19 299.48 27.81 C299.58 28.03 299.62 29.06 299.62 31.07 L299.62 34.00 L299.26 34.40 L298.90 34.81 L295.77 34.85 L292.65 34.89 L292.30 34.58 Z"; // "Innowaft" outline, 356 × 68 units (also used by public/chrome-intro.js)
+      // Reusable: page changes call window.__plWordmark(newLoader) (src/loading/pageLoader.js).
+      window.__plWordmark = function (root) {
+        var box = root && root.querySelector(".pl__logo");
+        if (!box) return;
+        var cv = box.querySelector("canvas"), ctx = cv.getContext("2d");
+        var VW = 356, VH = 68;
+        var PADX = 0.06, PADY = 0.32; // room around the letters for their shadows (fraction of the box)
+        var logo = new Path2D(window.__plLogoD);
+        var REVEAL_RADIUS = 0.11;  // patch radius, as a share of the word's width
+        var REVEAL_FADE = 1.1;     // seconds for a revealed spot to sink back into the wall
+        var REVEAL_BASE = 1;       // how much of the whole word always shows (owner 2026-12-19: logo must be visible, not only in the patch)
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var coarse = window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches;
+        // ---- value noise (organic edges, plaster variation)
+        var G = 64, grid = new Float32Array(G * G);
+        for (var i = 0; i < grid.length; i++) grid[i] = Math.random();
+        function vn(x, y) {
+          var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+          var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+          function at(a, b) { return grid[((b & 63) * G) + (a & 63)]; }
+          return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v;
+        }
+        var relief = document.createElement("canvas"), rctx = relief.getContext("2d");
+        // hover: a hairline gradient stroke (the EXPERIENCE gradient) traced on the letters, only around the cursor
+        var strokeL = document.createElement("canvas"), sctx = strokeL.getContext("2d");
+        var spot = document.createElement("canvas"), spctx = spot.getContext("2d");
+        var hov = 0, hx = -1e4, hy = -1e4; // eased hover strength + eased cursor (canvas px)
+        var mask = document.createElement("canvas"), mctx = mask.getContext("2d");
+        var buf = null, mimg = null; // reveal amount per mask pixel (float, fades linearly to exactly 0)
+        var builtFor = "";
+        function size() {
+          var r = box.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+          var w = Math.max(1, Math.round(r.width * (1 + 2 * PADX) * dpr)), h = Math.max(1, Math.round(r.height * (1 + 2 * PADY) * dpr));
+          if (cv.width !== w || cv.height !== h) {
+            cv.width = relief.width = strokeL.width = spot.width = w; cv.height = relief.height = strokeL.height = spot.height = h;
+            mask.width = Math.max(1, Math.round(w / 4)); mask.height = Math.max(1, Math.round(h / 4));
+            buf = new Float32Array(mask.width * mask.height); mimg = mctx.createImageData(mask.width, mask.height);
+            builtFor = "";
+          }
+        }
+        // plaster surface: fine grain + broad soft tonal variation (so it doesn't look flat/CG)
+        function plaster(w, h, dark) {
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          var x = c.getContext("2d"), img = x.createImageData(w, h), d = img.data, f = 7 / w;
+          for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+            var broad = vn(xx * f, yy * f) - 0.5, grain = Math.random() - 0.5;
+            var v = (dark ? 30 : 252) + broad * (dark ? 10 : 14) + grain * (dark ? 7 : 10);
+            var k = (yy * w + xx) * 4; d[k] = v + (dark ? 0 : 1); d[k + 1] = v - (dark ? 1 : 3); d[k + 2] = v - (dark ? 1 : 3); d[k + 3] = 255;
+          }
+          x.putImageData(img, 0, 0); return c;
+        }
+        function buildRelief(dark) {
+          var w = relief.width, h = relief.height;
+          var sx = w / (VW * (1 + 2 * PADX)), sy = h / (VH * (1 + 2 * PADY)), u = sx;
+          var ox = VW * PADX, oy = VH * PADY, c = rctx;
+          var face = dark ? "#1e1b1b" : "#fcf7f7";
+          c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+          c.setTransform(sx, 0, 0, sy, ox * sx, oy * sy);
+          // long soft cast shadow (light from the top-left, like the background relief)
+          c.save(); c.shadowColor = dark ? "rgba(0,0,0,0.8)" : "rgba(60,40,40,0.38)";
+          c.shadowBlur = 10 * u; c.shadowOffsetX = 2.6 * u; c.shadowOffsetY = 3.6 * u;
+          c.fillStyle = face; c.fill(logo, "evenodd"); c.restore();
+          // tight contact shadow / ambient occlusion where the letters meet the wall
+          c.save(); c.shadowColor = dark ? "rgba(0,0,0,0.85)" : "rgba(60,40,40,0.30)";
+          c.shadowBlur = 2.2 * u; c.shadowOffsetX = 0.7 * u; c.shadowOffsetY = 1 * u;
+          c.fillStyle = face; c.fill(logo, "evenodd"); c.restore();
+          // crisp extrusion: hard-edged side walls (no rounded bevel), seen toward the bottom-right
+          var DEP = 1.5, STEPS = 12, side = dark ? "#151212" : "#ddd5d5";
+          c.fillStyle = side;
+          for (var i = STEPS; i >= 1; i--) {
+            var f2 = (i / STEPS) * DEP;
+            c.save(); c.translate(f2 * 0.62, f2 * 0.78); c.fill(logo, "evenodd"); c.restore();
+          }
+          // the face: plaster texture instead of a flat colour
+          c.save(); c.clip(logo, "evenodd");
+          c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(plaster(w, h, dark), 0, 0);
+          c.restore();
+          // sharp edges: a thin lit line on the top-left edges, a thin dark line on the bottom-right
+          var big = new Path2D(); big.rect(-VW, -VH, VW * 3, VH * 3); big.addPath(logo);
+          c.save(); c.clip(logo, "evenodd");
+          c.shadowColor = dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,1)";
+          c.shadowBlur = 0; c.shadowOffsetX = 0.45 * u; c.shadowOffsetY = 0.45 * u;
+          c.fillStyle = "rgba(0,0,0,1)"; c.globalCompositeOperation = "source-atop"; c.fill(big, "evenodd");
+          c.restore();
+          c.save(); c.clip(logo, "evenodd");
+          c.shadowColor = dark ? "rgba(0,0,0,0.55)" : "rgba(80,55,55,0.22)";
+          c.shadowBlur = 0; c.shadowOffsetX = -0.35 * u; c.shadowOffsetY = -0.35 * u;
+          c.fillStyle = "rgba(0,0,0,1)"; c.globalCompositeOperation = "source-atop"; c.fill(big, "evenodd");
+          c.restore();
+          // the hover stroke layer: hairline outline of every letter, gradient left → right
+          var s3 = sctx; s3.setTransform(1, 0, 0, 1, 0, 0); s3.clearRect(0, 0, w, h);
+          s3.setTransform(sx, 0, 0, sy, ox * sx, oy * sy);
+          var gr = s3.createLinearGradient(0, 0, VW, 0);
+          gr.addColorStop(0, "#a00000"); gr.addColorStop(0.28, "#aa0272"); gr.addColorStop(0.61, "#b64000"); gr.addColorStop(0.9, "#0e005b");
+          if (dark) { gr = s3.createLinearGradient(0, 0, VW, 0); gr.addColorStop(0, "#ff4d4d"); gr.addColorStop(0.28, "#ff4fc0"); gr.addColorStop(0.61, "#ff8a3d"); gr.addColorStop(0.9, "#7a6bff"); }
+          s3.strokeStyle = gr; s3.lineJoin = "round"; s3.lineWidth = Math.max(0.28, 1 / sx); // ~1 device px
+          s3.stroke(logo);
+        }
+        // ---- pointer (only real input moves the reveal)
+        var px = -1e4, py = -1e4, ppx = -1e4, ppy = -1e4, active = false, lastMove = 0;
+        function onMove(e) {
+          var r = cv.getBoundingClientRect();
+          px = (e.clientX - r.left) / r.width * mask.width;
+          py = (e.clientY - r.top) / r.height * mask.height;
+          if (!active) { ppx = px; ppy = py; }
+          active = true; lastMove = performance.now();
+        }
+        window.addEventListener("pointermove", onMove, { passive: true });
+        document.addEventListener("mouseout", function (e) { if (!e.relatedTarget) active = false; });
+        function stamp(x, y, r, a) { // soft round blob, combined by max (never exceeds 1)
+          var mw = mask.width, mh = mask.height;
+          var x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(mw - 1, Math.ceil(x + r));
+          var y0 = Math.max(0, Math.floor(y - r)), y1 = Math.min(mh - 1, Math.ceil(y + r));
+          for (var yy = y0; yy <= y1; yy++) for (var xx = x0; xx <= x1; xx++) {
+            var q = Math.hypot(xx - x, yy - y) / r; if (q >= 1) continue;
+            var v = a * (1 - q * q) * (1 - q * q), k = yy * mw + xx;
+            if (v > buf[k]) buf[k] = v;
+          }
+        }
+        var dpx = -1e4, dpy = -1e4; // previous drift position
+        // organic patch: a few overlapping blobs along the path, wobbling with noise
+        function trail(fx, fy, tx, ty, R, t) {
+          var steps = Math.max(1, Math.ceil(Math.hypot(tx - fx, ty - fy) / (R * 0.35)));
+          for (var s2 = 1; s2 <= steps; s2++) {
+            var qx = fx + (tx - fx) * s2 / steps, qy = fy + (ty - fy) * s2 / steps;
+            for (var b = 0; b < 3; b++) {
+              var ang = t * 0.9 + b * 2.1, wob = vn(qx * 0.05 + b * 7, qy * 0.05 + t * 0.4);
+              stamp(qx + Math.cos(ang) * R * 0.35 * wob, qy + Math.sin(ang) * R * 0.3 * wob, R * (0.6 + 0.45 * wob), 1);
+            }
+          }
+        }
+        var last = performance.now(), t0 = last;
+        function frame(now) {
+          if (!root.isConnected) { window.removeEventListener("pointermove", onMove); return; }
+          if (root.classList.contains("pl--entry")) { if (window.__plEntryFx) window.__plEntryFx(now); requestAnimationFrame(frame); return; } // entry screen: wordmark is gone; drives the heading relief
+          size();
+          var dark = document.documentElement.dataset.theme === "dark";
+          var key = dark + ":" + cv.width + "x" + cv.height;
+          if (builtFor !== key) { buildRelief(dark); builtFor = key; }
+          var dt = Math.min(0.1, (now - last) / 1000); last = now;
+          var t = (now - t0) / 1000;
+          // fade what was revealed back into the wall: linear, so every spot reaches exactly 0
+          var dec = dt / REVEAL_FADE;
+          for (var k2 = 0; k2 < buf.length; k2++) if (buf[k2] > 0) buf[k2] = Math.max(0, buf[k2] - dec);
+          var R = REVEAL_RADIUS * mask.width / (1 + 2 * PADX);
+          // drifting patch: a slow wandering reveal on every screen size (phone, tablet, desktop)
+          if (!reduce) {
+            var dx = mask.width * (0.5 + 0.38 * Math.sin(t * 0.37)), dy = mask.height * (0.5 + 0.18 * Math.sin(t * 0.61 + 1));
+            if (dpx < -1e3) { dpx = dx; dpy = dy; }
+            trail(dpx, dpy, dx, dy, R, t); dpx = dx; dpy = dy;
+          }
+          // desktop: the cursor reveals too, on top of the drift
+          if (active && !coarse) { trail(ppx, ppy, px, py, R, t); ppx = px; ppy = py; }
+          var md = mimg.data;
+          for (var k3 = 0; k3 < buf.length; k3++) { var o = k3 * 4; md[o] = md[o + 1] = md[o + 2] = 255; md[o + 3] = (Math.max(REVEAL_BASE, buf[k3]) * 255 + 0.5) | 0; }
+          mctx.putImageData(mimg, 0, 0);
+          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over";
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(relief, 0, 0);
+          ctx.globalCompositeOperation = "destination-in";
+          ctx.imageSmoothingEnabled = true; ctx.drawImage(mask, 0, 0, cv.width, cv.height);
+          ctx.globalCompositeOperation = "source-over";
+          // hover stroke: fades in while the cursor is over the word, follows it with a little lag
+          if (!coarse) {
+            var cxp = px * cv.width / mask.width, cyp = py * cv.height / mask.height;
+            var over = active && cxp > 0 && cyp > 0 && cxp < cv.width && cyp < cv.height;
+            hov += ((over ? 1 : 0) - hov) * Math.min(1, dt * (over ? 6 : 3));
+            if (hx < -1e3) { hx = cxp; hy = cyp; }
+            var ease = reduce ? 1 : Math.min(1, dt * 14); hx += (cxp - hx) * ease; hy += (cyp - hy) * ease;
+            if (hov > 0.01) {
+              var SR = 0.085 * cv.width / (1 + 2 * PADX); // spotlight radius
+              spctx.setTransform(1, 0, 0, 1, 0, 0); spctx.globalCompositeOperation = "source-over";
+              spctx.clearRect(0, 0, spot.width, spot.height); spctx.drawImage(strokeL, 0, 0);
+              var rg = spctx.createRadialGradient(hx, hy, 0, hx, hy, SR);
+              rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(0.45, "rgba(0,0,0,0.85)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+              spctx.globalCompositeOperation = "destination-in"; spctx.fillStyle = rg; spctx.fillRect(0, 0, spot.width, spot.height);
+              ctx.globalAlpha = 0.9 * hov; ctx.drawImage(spot, 0, 0); ctx.globalAlpha = 1;
+            }
+          }
+          root.classList.add("pl--logo-ready");
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      };
+      window.__plWordmark(document.getElementById("preloader"));
+    </script>
+    <script defer src="./chrome-intro.js"></script>
+    <div id="root" aria-busy="true"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

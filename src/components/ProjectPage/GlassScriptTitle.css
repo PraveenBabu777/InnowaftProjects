@@ -1,0 +1,23 @@
+/* Liquid-glass script name (GlassScriptTitle.jsx) — the "next project" name at the bottom of a project page */
+.glass-script {
+  display: flex;
+  justify-content: center;
+  width: min(1100px, 92vw);
+  will-change: transform; /* scroll-locked drift (GlassScriptTitle.jsx) */
+}
+.glass-script__canvas {
+  display: block;
+  max-width: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.glass-script[data-ready="1"] .glass-script__canvas { opacity: 1; }
+.glass-script__fallback {
+  font-family: "Mrs Saint Delafield", cursive;
+  font-size: clamp(64px, 12vw, 180px);
+  line-height: 1.2;
+  color: var(--text-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-script__canvas { transition: none; }
+}

@@ -1,0 +1,51 @@
+/* =============================================================================
+ * Tailwind CSS v4 — set up for new work, without changing anything that exists.
+ *
+ * - NO Preflight (Tailwind's CSS reset): it would restyle headings, buttons, images,
+ *   margins… and change the current design. Only the design tokens (theme) and the
+ *   utility classes are loaded.
+ * - Everything here sits in CSS cascade layers, so the site's existing (unlayered)
+ *   CSS always wins: utilities only apply where we add them.
+ * - Classes use the `tw:` prefix, so ordinary words in the code ("hidden", "block",
+ *   "border"…) can never turn into styles by accident, and Tailwind classes are easy
+ *   to tell apart from the site's own class names.
+ * - Only the utility classes actually used in the code are generated (none yet).
+ *
+ * Usage in components:  <p className="tw:text-copy tw:font-poppins tw:italic">…</p>
+ *   colours:  tw:text-strong, tw:text-primary, tw:text-copy, tw:text-secondary, tw:bg-page,
+ *             tw:bg-surface, tw:text-accent, tw:border-subtle — follow Light / Dark automatically
+ *   fonts:    tw:font-anton, tw:font-poppins, tw:font-montserrat
+ *   dark:     tw:dark:… follows the site's theme switch (data-theme="dark")
+ *   brand:    tw:bg-linear-(--brand-gradient) for the EXPERIENCE gradient
+ * ========================================================================== */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* dark: variant = the site's own theme switch (not the OS setting) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* the site's tokens (src/theme/theme.css) as Tailwind names; `inline` = use the live
+   CSS variables, so Light / Dark keep working through the existing theme switch */
+@theme inline {
+  --color-page: var(--bg-primary);
+  --color-surface: var(--surface);
+  --color-strong: var(--text-strong);
+  --color-primary: var(--text-primary);
+  --color-copy: var(--text-copy);
+  --color-secondary: var(--text-secondary);
+  --color-ghost: var(--text-ghost);
+  --color-accent: var(--accent);
+  --color-subtle: var(--border-color);
+  --color-brand-red: #a00000;
+  --color-brand-magenta: #aa0272;
+  --color-brand-orange: #b64000;
+  --color-brand-navy: #0e005b;
+  --font-anton: "Anton SC", "Anton", sans-serif;
+  --font-poppins: "Poppins", system-ui, sans-serif;
+  --font-montserrat: "Montserrat", sans-serif;
+}
+
+:root {
+  --brand-gradient: 90deg, #a00000 0%, #aa0272 28%, #b64000 61%, #0e005b 90%;
+}

@@ -1,0 +1,114 @@
+/* Site menu (MenuPanel.jsx) — Figma "Frame 263", anchored bottom-right */
+.site-menu {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  pointer-events: none;
+  /* fits narrow / short screens: 670 × 520 artboard, scaled down only when needed */
+  --s: min(1, calc((100vw - 16px) / 670px), calc((100vh - 96px) / 520px));
+  transform: scale(var(--s));
+  transform-origin: 100% 100%;
+  filter: drop-shadow(-20px -13px 50px rgba(211, 14, 14, 0.05));
+}
+.site-menu__stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.site-menu__row {
+  margin: -1px 0; /* the Figma tabs overlap by 1px: no hairline gaps */
+  /* staircase in from the right edge: the longest (bottom) tab first */
+  transform: translateX(105%);
+  transition: transform 0.4s cubic-bezier(0.55, 0, 0.75, 0.06) calc((var(--i)) * 40ms);
+}
+.site-menu.is-open .site-menu__row {
+  transform: translateX(0);
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) calc((3 - var(--i)) * 70ms);
+}
+.site-menu__tab {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: var(--len);
+  height: 130px;
+  margin: 0;
+  padding: 0 0 0 40px;
+  border: 0;
+  border-radius: 30px 0 0 0; /* the free end of each tab is rounded */
+  background: var(--bg-primary); /* #FFFAFA in Light */
+  color: var(--text-ghost); /* #B6B6B6 */
+  font-family: "Anton SC", sans-serif;
+  font-weight: 400;
+  font-size: 80px;
+  line-height: 100%;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+/* hover: a plain tint of the page colour (no liquid effect) */
+.site-menu__tab:hover {
+  background-color: color-mix(in srgb, var(--bg-primary) 85%, var(--text-strong));
+  color: var(--text-strong);
+}
+.site-menu__label {
+  display: block;
+  text-box: trim-both cap alphabetic; /* Figma leading-trim: both / text-edge: cap */
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .site-menu__label { line-height: 69px; }
+}
+.site-menu__tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -6px;
+}
+/* PROJECTS (current page): one solid colour, the inverse of the page
+   (near-black tab + light lettering in Light, the reverse in Dark) */
+.site-menu__tab.is-current {
+  background: var(--text-strong);
+  color: var(--bg-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-menu__row,
+  .site-menu.is-open .site-menu__row {
+    transition: none;
+  }
+}
+
+/* Page blur while the menu is open (rendered inside .projects, just under the header) */
+.site-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9; /* the header is 10 */
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: color-mix(in srgb, var(--bg-primary) 22%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.45s;
+}
+.site-menu-backdrop.is-open {
+  pointer-events: auto; /* a click on the blurred page closes the menu */
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-menu-backdrop,
+  .site-menu-backdrop.is-open {
+    transition: none;
+  }
+}
+
+/* the current tab takes the same plain tint on hover (beats its solid colours above) */
+.site-menu__tab.is-current:hover {
+  background-color: color-mix(in srgb, var(--bg-primary) 85%, var(--text-strong));
+  color: var(--text-strong);
+}

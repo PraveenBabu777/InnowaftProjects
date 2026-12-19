@@ -1,0 +1,103 @@
+/* Fogged glass over Home: everything below shares the wipe mask set from JS. */
+.fogged-glass {
+  /* cold slate-blue glass with a warm diffused light behind it (photo reference) */
+  --glass-top: rgba(186, 204, 212, 0.86);
+  --glass-mid: rgba(128, 152, 164, 0.86);
+  --glass-low: rgba(84, 110, 124, 0.9);
+  --glow: rgba(255, 236, 198, 0.85);
+  --glow-2: rgba(238, 208, 160, 0.5);
+  --ink: rgba(52, 72, 86, 0.46); /* engraved letters: a shade deeper than the glass */
+  --hi: rgba(236, 244, 248, 0.38); /* lit lower edge of the cut */
+  --lo: rgba(22, 34, 44, 0.5); /* shadowed upper edge of the cut */
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* over the header (10), under the menu panel (50) and the loader */
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  transition: opacity 1.4s ease;
+}
+.fogged-glass:active { cursor: grabbing; }
+.fogged-glass.is-clearing { opacity: 0; pointer-events: none; }
+[data-theme="dark"] .fogged-glass {
+  --glass-top: rgba(70, 88, 98, 0.9);
+  --glass-mid: rgba(44, 60, 70, 0.9);
+  --glass-low: rgba(22, 32, 40, 0.93);
+  --glow: rgba(240, 214, 170, 0.6);
+  --glow-2: rgba(200, 160, 110, 0.3);
+  --ink: rgba(8, 14, 20, 0.55);
+  --hi: rgba(190, 212, 226, 0.2);
+  --lo: rgba(0, 0, 0, 0.6);
+}
+
+.fogged-glass__fog,
+.fogged-glass__drops,
+.fogged-glass__type {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+
+/* The mist itself: the page behind, blurred and cooled, under a soft uneven film */
+.fogged-glass__fog {
+  -webkit-backdrop-filter: blur(34px) saturate(0.4);
+  backdrop-filter: blur(34px) saturate(0.4);
+  background:
+    /* warm light source, upper centre-right, blooming through the frost */
+    radial-gradient(circle at 58% 30%, rgba(255, 253, 244, 0.95) 0, transparent 13vmax),
+    radial-gradient(circle at 58% 30%, var(--glow) 0, transparent 26vmax),
+    radial-gradient(ellipse 48% 60% at 56% 36%, var(--glow-2), transparent 100%),
+    /* blurred shapes behind the glass */
+    radial-gradient(22% 30% at 12% 16%, rgba(225, 236, 240, 0.45), transparent 100%),
+    radial-gradient(30% 22% at 88% 40%, rgba(60, 86, 100, 0.35), transparent 100%),
+    radial-gradient(40% 26% at 22% 52%, rgba(50, 72, 86, 0.32), transparent 100%),
+    linear-gradient(176deg, var(--glass-top) 0%, var(--glass-mid) 48%, var(--glass-low) 100%);
+}
+
+/* ---------- Typography: three levels, centred, overlapping ---------- */
+.fogged-glass__type {
+  --s: min(86vw / 6.1, 15vh, 150px); /* cap size: TOMORROW fits a phone, never overpowers a desktop */
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+.fogged-glass__caps,
+.fogged-glass__script {
+  grid-area: 1 / 1;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  /* engraved: dark upper lip, lit lower lip, faint glow of the fog around the cut */
+  text-shadow:
+    0 -1px 0 var(--lo),
+    0 -2px 3px rgba(30, 42, 56, 0.14),
+    0 1px 0 var(--hi),
+    0 2px 1px var(--hi),
+    0 3px 6px rgba(255, 255, 255, 0.12);
+}
+.fogged-glass__caps {
+  font-family: "Bodoni Moda", "Didot", "Times New Roman", serif;
+  font-weight: 400;
+  font-size: var(--s);
+  letter-spacing: -0.01em;
+}
+.fogged-glass__caps--top { transform: translateY(calc(var(--s) * -0.86)); }
+.fogged-glass__caps--bottom { transform: translateY(calc(var(--s) * 0.86)); }
+.fogged-glass__script {
+  font-family: "Pinyon Script", "Snell Roundhand", cursive;
+  font-weight: 400;
+  font-size: calc(var(--s) * 1.85);
+  /* sits across both caps lines, pushed slightly left so its entry stroke trails out */
+  transform: translate(calc(var(--s) * -0.18), calc(var(--s) * 0.06)) rotate(-4deg);
+  /* a touch lighter than the caps so the overlaps stay legible */
+  opacity: 0.92;
+  padding: 0 0.25em; /* keep the flourishes from being clipped */
+}

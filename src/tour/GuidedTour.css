@@ -1,0 +1,233 @@
+/* Guided tour (GuidedTour.jsx): floating, bottom centre, frosted like the phone Back pill.
+   Uses only the site's theme tokens, so it follows light / dark. */
+.gt {
+  --gt-glass: color-mix(in srgb, var(--bg-primary) 76%, transparent);
+  --gt-grad: linear-gradient(90deg, #a00000 0%, #aa0272 28%, #b64000 61%, #0e005b 90%); /* the EXPERIENCE gradient */
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+  transition: opacity 0.5s ease, translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0s;
+}
+.gt > * { pointer-events: auto; }
+.gt--hidden {
+  opacity: 0;
+  visibility: hidden;
+  translate: -50% 14px;
+  transition: opacity 0.4s ease, translate 0.5s ease, visibility 0s linear 0.4s;
+}
+.gt--hidden > * { pointer-events: none; }
+
+.gt-invite,
+.gt-bar,
+.gt-caption {
+  background: var(--gt-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.35), 0 2px 6px var(--surface-shadow);
+  color: var(--text-strong);
+}
+
+/* ---- the invitation ---- */
+.gt-invite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 7px 22px 7px 7px;
+  border-radius: 999px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden; /* the breathing halo stays inside the pill */
+  /* no hover on the pill itself: only the play disc reacts (below) */
+}
+.gt-invite:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.gt-invite__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-strong);
+  color: var(--bg-primary);
+  transition: background 0.5s ease, color 0.35s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease;
+}
+.gt-invite__disc svg { translate: 1px 0; }
+/* a slow "breathing" halo: a voice waiting to speak */
+.gt-invite__disc::before,
+.gt-invite__disc::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  animation: gt-breathe 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.gt-invite__disc::after { animation-delay: 1.6s; }
+@keyframes gt-breathe {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.3); opacity: 0; } /* stays inside the pill (it clips the liquid) */
+}
+.gt-invite__text { display: flex; flex-direction: column; gap: 1px; }
+.gt-invite__title {
+  font-family: "Montserrat", sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.01em;
+}
+.gt-invite__sub {
+  font-family: "Poppins", sans-serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.gt-invite { animation: gt-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes gt-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- captions ---- */
+.gt-caption {
+  margin: 0;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 11px 20px;
+  border-radius: 16px;
+  font-family: "Poppins", sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+  transition: opacity 0.4s ease;
+}
+.gt-caption.is-dim { opacity: 0.55; }
+.gt-caption__line { display: block; animation: gt-line 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes gt-line {
+  from { opacity: 0; filter: blur(4px); transform: translateY(4px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+
+/* ---- controls ---- */
+.gt-bar {
+  --gt-p: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px 5px 18px;
+  border-radius: 999px;
+  overflow: hidden;
+  animation: gt-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* how far the whole story has been told */
+.gt-bar::after {
+  transition: transform 0.25s linear;
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--gt-grad);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--gt-p));
+  opacity: 0.85;
+}
+.gt-bar--ended::after,
+.gt-bar--paused::after { opacity: 0.35; }
+.gt-where { display: flex; align-items: baseline; gap: 10px; margin-right: 10px; white-space: nowrap; }
+.gt-label,
+.gt-msg {
+  font-family: "Poppins", sans-serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.gt-msg { margin-right: 10px; white-space: nowrap; }
+.gt-label { display: inline-block; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
+.gt-label strong,
+.gt-msg strong { font-style: normal; font-weight: 600; color: var(--text-strong); }
+.gt-chip {
+  margin: 0 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-family: "Poppins", sans-serif;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: help;
+}
+.gt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  cursor: pointer;
+  /* hover / press: the shared liquid hover (.liquid-btn, styles/liquid.css) */
+}
+.gt-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.gt-btn--primary { background: var(--text-strong); color: var(--bg-primary); }
+.gt-btn { flex: none; }
+.gt-btn--text { width: auto; padding: 0 14px 0 16px; white-space: nowrap; }
+.gt-btn--trail .gt-btn__label { order: -1; } /* label first, arrow after it */
+.gt-btn__label { font-family: "Montserrat", sans-serif; font-weight: 700; font-size: 13px; line-height: 1; }
+
+/* phones */
+@media (max-width: 600px) {
+  .gt-bar { padding-left: 14px; }
+  .gt-label { display: none; }
+  .gt-msg { white-space: normal; font-size: 12px; max-width: 46vw; }
+  .gt-btn { width: 36px; height: 36px; }
+  .gt-btn--text { width: auto; padding: 0 12px 0 14px; }
+  .gt-bar--ended { flex-wrap: nowrap; }
+  .gt-caption { font-size: 14px; padding: 9px 14px; }
+  .gt-chip { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt,
+  .gt-invite,
+  .gt-bar,
+  .gt-caption__line { animation: none; transition: none; }
+  .gt-invite__disc::before,
+  .gt-invite__disc::after { animation: none; }
+}
+
+/* hover: just the play disc (not the whole pill); keyboard focus lights it too */
+.gt-invite__disc:hover,
+.gt-invite:focus-visible .gt-invite__disc {
+  background: var(--accent);
+  color: #ffffff;
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.gt-invite__disc:active { transform: scale(0.96); }

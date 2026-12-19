@@ -1,0 +1,68 @@
+/* Icon-only variant of the theme-toggle pill */
+.sound-toggle {
+  padding: 5px 9px;
+}
+
+/* Pulse wave (playing) / flat line (not playing) */
+.sound-wave {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 20px;
+  height: 18px;
+  position: relative;
+}
+/* music-note icon when not playing (music-note-01.svg); crossfades with the wave */
+.sound-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sound-wave.is-playing .sound-note {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.7);
+}
+/* gradient from the file: red → orange → navy → black */
+.sound-note__s0 { stop-color: #d30e0e; }
+.sound-note__s1 { stop-color: #b64000; }
+.sound-note__s2 { stop-color: #0e005b; }
+.sound-note__s3 { stop-color: #000000; }
+/* dark mode: navy/black would vanish on the dark pill → end in the light text colour */
+[data-theme="dark"] .sound-note__s2 { stop-color: #c9a6c0; }
+[data-theme="dark"] .sound-note__s3 { stop-color: var(--text-strong); }
+.sound-wave__bar {
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleY(0.14);
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.2s ease;
+}
+.sound-wave.is-playing .sound-wave__bar {
+  opacity: 1;
+  animation: sound-pulse 0.9s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.18s);
+}
+.sound-wave.is-playing .sound-wave__bar:nth-child(2n) {
+  animation-duration: 0.7s;
+}
+@keyframes sound-pulse {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-wave.is-playing .sound-wave__bar { animation: none; }
+  .sound-wave.is-playing .sound-wave__bar:nth-child(odd) { transform: scaleY(0.5); }
+  .sound-wave.is-playing .sound-wave__bar:nth-child(even) { transform: scaleY(0.85); }
+}
+/* theme-toggle hover preview: the icon follows the previewed theme */
+[data-theme="dark"] [data-theme-preview="light"] .sound-note__s2 { stop-color: #0e005b; }
+[data-theme="dark"] [data-theme-preview="light"] .sound-note__s3 { stop-color: #000000; }
+[data-theme-preview="dark"] .sound-note__s2 { stop-color: #c9a6c0; }
+[data-theme-preview="dark"] .sound-note__s3 { stop-color: var(--text-strong); }

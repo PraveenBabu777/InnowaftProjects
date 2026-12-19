@@ -1,0 +1,319 @@
+/* =============================================================================
+ * Liquid hover for every button (add class `liquid-btn` to any button or link to get it): the pill becomes a dark glass bottle and coloured
+ * liquid rises inside it, its surface rolling in waves (colours from the site palette).
+ * Text and icons turn white. Leaving the button lets the liquid drain away.
+ *
+ * Each liquid layer = a horizontal colour band, cut along the top by a seamless sine
+ * wave mask that slides sideways (the waves); the layer rises with a transform.
+ * Two layers moving in opposite directions give a sloshing surface. GPU only.
+ * ========================================================================== */
+.theme-toggle,
+.pl__entry-btn,
+.liquid-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  --glass: #07031a; /* the bottle when lit */
+  transition: background-color 0.45s ease, color 0.35s ease, box-shadow 0.45s ease, border-color 0.45s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.theme-toggle > *,
+.pl__entry-btn > *,
+.liquid-btn > * {
+  position: relative;
+  z-index: 2; /* text + icons float above the liquid */
+}
+
+.theme-toggle::before,
+.theme-toggle::after,
+.pl__entry-btn::before,
+.liquid-btn::before,
+.pl__entry-btn::after,
+.liquid-btn::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ff8a00 0%, #d30e0e 22%, #aa0272 46%, #6a2bd8 70%, #1fb6ff 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0.00 11.00 L3.12 13.15 L6.25 15.21 L9.38 17.11 L12.50 18.78 L15.62 20.15 L18.75 21.16 L21.88 21.79 L25.00 22.00 L28.12 21.79 L31.25 21.16 L34.38 20.15 L37.50 18.78 L40.62 17.11 L43.75 15.21 L46.88 13.15 L50.00 11.00 L53.12 8.85 L56.25 6.79 L59.38 4.89 L62.50 3.22 L65.62 1.85 L68.75 0.84 L71.88 0.21 L75.00 0.00 L78.12 0.21 L81.25 0.84 L84.38 1.85 L87.50 3.22 L90.62 4.89 L93.75 6.79 L96.88 8.85 L100.00 11.00 L100 100 L0 100Z' fill='black'/%3E%3C/svg%3E") 0 0 / 34px 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0.00 11.00 L3.12 13.15 L6.25 15.21 L9.38 17.11 L12.50 18.78 L15.62 20.15 L18.75 21.16 L21.88 21.79 L25.00 22.00 L28.12 21.79 L31.25 21.16 L34.38 20.15 L37.50 18.78 L40.62 17.11 L43.75 15.21 L46.88 13.15 L50.00 11.00 L53.12 8.85 L56.25 6.79 L59.38 4.89 L62.50 3.22 L65.62 1.85 L68.75 0.84 L71.88 0.21 L75.00 0.00 L78.12 0.21 L81.25 0.84 L84.38 1.85 L87.50 3.22 L90.62 4.89 L93.75 6.79 L96.88 8.85 L100.00 11.00 L100 100 L0 100Z' fill='black'/%3E%3C/svg%3E") 0 0 / 34px 100% repeat-x;
+  transform: translateY(110%); /* empty: below the pill */
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  /* waves roll sideways + the whole surface gently sloshes up and down */
+  animation: liquid-wave-a 1.6s linear infinite paused, liquid-bob 3s ease-in-out infinite paused;
+}
+.theme-toggle::after,
+.pl__entry-btn::after,
+.liquid-btn::after {
+  /* back wave: lighter, longer, moving the other way */
+  opacity: 0.75;
+  filter: brightness(1.7) saturate(1.2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0.00 25.99 L3.12 25.67 L6.25 24.86 L9.38 23.59 L12.50 21.92 L15.62 19.90 L18.75 17.62 L21.88 15.16 L25.00 12.62 L28.12 10.09 L31.25 7.68 L34.38 5.47 L37.50 3.54 L40.62 1.98 L43.75 0.85 L46.88 0.18 L50.00 0.01 L53.12 0.33 L56.25 1.14 L59.38 2.41 L62.50 4.08 L65.62 6.10 L68.75 8.38 L71.88 10.84 L75.00 13.38 L78.12 15.91 L81.25 18.32 L84.38 20.53 L87.50 22.46 L90.62 24.02 L93.75 25.15 L96.88 25.82 L100.00 25.99 L100 100 L0 100Z' fill='black'/%3E%3C/svg%3E") 0 0 / 52px 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0.00 25.99 L3.12 25.67 L6.25 24.86 L9.38 23.59 L12.50 21.92 L15.62 19.90 L18.75 17.62 L21.88 15.16 L25.00 12.62 L28.12 10.09 L31.25 7.68 L34.38 5.47 L37.50 3.54 L40.62 1.98 L43.75 0.85 L46.88 0.18 L50.00 0.01 L53.12 0.33 L56.25 1.14 L59.38 2.41 L62.50 4.08 L65.62 6.10 L68.75 8.38 L71.88 10.84 L75.00 13.38 L78.12 15.91 L81.25 18.32 L84.38 20.53 L87.50 22.46 L90.62 24.02 L93.75 25.15 L96.88 25.82 L100.00 25.99 L100 100 L0 100Z' fill='black'/%3E%3C/svg%3E") 0 0 / 52px 100% repeat-x;
+  animation: liquid-wave-b 2.4s linear infinite paused, liquid-bob 3.4s ease-in-out -1.4s infinite paused;
+}
+@keyframes liquid-wave-a {
+  to { -webkit-mask-position: 34px 0; mask-position: 34px 0; }
+}
+@keyframes liquid-wave-b {
+  to { -webkit-mask-position: -52px 0; mask-position: -52px 0; }
+}
+@keyframes liquid-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5%; }
+}
+
+/* hover / keyboard focus (or .is-lit, e.g. Menu while the menu is open): glass bottle,
+   liquid rises to just below the middle and rolls */
+.theme-toggle:hover,
+.theme-toggle:focus-visible,
+.theme-toggle.is-lit,
+.pl__entry-btn:hover,
+.liquid-btn:hover,
+.pl__entry-btn:focus-visible,
+.liquid-btn:focus-visible {
+  background-color: var(--glass);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -8px 14px rgba(0, 0, 0, 0.35),
+    0 4px 14px rgba(20, 0, 60, 0.28);
+}
+.theme-toggle:hover::before,
+.theme-toggle:focus-visible::before,
+.theme-toggle.is-lit::before,
+.pl__entry-btn:hover::before,
+.liquid-btn:hover::before,
+.pl__entry-btn:focus-visible::before,
+.liquid-btn:focus-visible::before {
+  transform: translateY(48%);
+  animation-play-state: running;
+}
+.theme-toggle:hover::after,
+.theme-toggle:focus-visible::after,
+.theme-toggle.is-lit::after,
+.pl__entry-btn:hover::after,
+.liquid-btn:hover::after,
+.pl__entry-btn:focus-visible::after,
+.liquid-btn:focus-visible::after {
+  transform: translateY(32%);
+  animation-play-state: running;
+}
+/* icons follow the white text while lit (their own gradients would vanish on dark glass) */
+.theme-toggle:hover stop,
+.theme-toggle:focus-visible stop,
+.theme-toggle.is-lit stop {
+  stop-color: #ffffff !important;
+}
+.theme-toggle:active,
+.pl__entry-btn:active,
+.liquid-btn:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle::before,
+  .theme-toggle::after,
+  .pl__entry-btn::before,
+  .liquid-btn::before,
+  .pl__entry-btn::after,
+  .liquid-btn::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---- Click effect (src/effects/clickBlob.js): particles from behind the clicked button ---- */
+.click-burst {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+.click-particle {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---- Project-image cursor (src/effects/glassCursor.js): liquid-glass lens ---- */
+.has-glass-cursor .showcase__image,
+.has-glass-cursor .showcase__image * {
+  cursor: none;
+}
+.glass-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9000;
+  pointer-events: none;
+  will-change: transform;
+}
+.glass-cursor__lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  /* fallback glass (Safari / Firefox): frosted + slightly brightened */
+  -webkit-backdrop-filter: blur(3px) saturate(1.5) brightness(1.08);
+  backdrop-filter: blur(3px) saturate(1.5) brightness(1.08);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.16) 100%);
+  /* rim: thin bright edge, faint warm/cool fringes, soft inner + outer shade */
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    inset 3px 4px 6px -2px rgba(255, 255, 255, 0.7),
+    inset -2px 0 3px -1px rgba(255, 140, 40, 0.45),
+    inset 2px -3px 4px -1px rgba(40, 140, 255, 0.4),
+    inset -6px -8px 14px -6px rgba(0, 0, 0, 0.25),
+    0 10px 28px rgba(0, 0, 0, 0.18);
+}
+.glass-cursor--lens .glass-cursor__lens {
+  -webkit-backdrop-filter: url(#glass-cursor-lens) saturate(1.1);
+  backdrop-filter: url(#glass-cursor-lens) saturate(1.1);
+  background: radial-gradient(circle at 50% 50%, transparent 70%, rgba(255, 255, 255, 0.08) 100%);
+}
+/* specular highlight, top-left */
+.glass-cursor__lens::before {
+  content: "";
+  position: absolute;
+  inset: 7% 30% 58% 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 40%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 70%);
+  filter: blur(2px);
+  transform: rotate(-28deg);
+}
+.glass-cursor__arrow {
+  position: relative;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+.glass-cursor__orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.glass-cursor__orbit--trail {
+  filter: blur(1.6px); /* soft, blurred path along the rim */
+}
+.glass-cursor.is-on .glass-cursor__lens {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-cursor__lens {
+    transition: opacity 0.2s linear;
+  }
+}
+
+/* ---- Hero entrance (src/effects/heroReveal.js): hidden until the entry transition ends.
+   Opacity only — the WebGL text layers measure these elements while hidden. ---- */
+.hero-pending .home-screen__headline,
+.hero-pending .projects__line,
+.hero-pending .projects__experience,
+.hero-pending .projects__intro > .projects__copy,
+.hero-pending .projects__header .projects__artboard {
+  opacity: 0;
+}
+
+/* Header + back-to-top button icons: one plain colour (the button's text colour), no
+   gradient. While lit (hover / focus / open) the rule above turns them white. */
+.theme-toggle svg stop {
+  stop-color: currentColor !important;
+}
+
+/* ---- Icon micro-animations on hover / keyboard focus (header buttons + back to top) ---- */
+.theme-toggle svg path {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.theme-toggle__icon svg {
+  transform-origin: 50% 50%;
+}
+/* music note: bobs and tilts as if playing */
+.theme-toggle:hover .sound-wave:not(.is-playing) .sound-note,
+.theme-toggle:focus-visible .sound-wave:not(.is-playing) .sound-note {
+  animation: icon-note 0.9s ease-in-out infinite;
+}
+@keyframes icon-note { /* keeps the note's own centring (translate -50% -50%) */
+  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+  30% { transform: translate(-50%, calc(-50% - 1.5px)) rotate(-9deg); }
+  65% { transform: translate(-50%, calc(-50% + 0.5px)) rotate(7deg); }
+}
+/* moon: rocks gently; its star twinkles */
+.theme-toggle:hover .moon-star,
+.theme-toggle:focus-visible .moon-star {
+  animation: icon-moon 1.6s ease-in-out infinite;
+}
+.theme-toggle:hover .moon-star path:first-child,
+.theme-toggle:focus-visible .moon-star path:first-child {
+  animation: icon-twinkle 1.1s ease-in-out infinite;
+}
+@keyframes icon-moon {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-14deg); }
+}
+@keyframes icon-twinkle {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.55); opacity: 0.6; }
+}
+/* sun: the rays turn slowly */
+.theme-toggle:hover .sun-icon path:nth-child(2),
+.theme-toggle:focus-visible .sun-icon path:nth-child(2) {
+  animation: icon-spin 5s linear infinite;
+}
+.theme-toggle:hover .sun-icon path:first-child,
+.theme-toggle:focus-visible .sun-icon path:first-child {
+  animation: icon-pulse 1.6s ease-in-out infinite;
+}
+@keyframes icon-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes icon-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.86); }
+}
+/* menu lines: slide back and forth, staggered */
+.menu-button:hover .menu-icon:not(.menu-icon--close) path,
+.menu-button:focus-visible .menu-icon:not(.menu-icon--close) path {
+  animation: icon-line 1.1s ease-in-out infinite;
+}
+.menu-button:hover .menu-icon:not(.menu-icon--close) path:nth-child(2),
+.menu-button:focus-visible .menu-icon:not(.menu-icon--close) path:nth-child(2) { animation-delay: -0.35s; }
+.menu-button:hover .menu-icon:not(.menu-icon--close) path:nth-child(3),
+.menu-button:focus-visible .menu-icon:not(.menu-icon--close) path:nth-child(3) { animation-delay: -0.7s; }
+@keyframes icon-line {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-3px); }
+}
+/* close cross: a quarter turn */
+.menu-icon--close {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.menu-button:hover .menu-icon--close,
+.menu-button:focus-visible .menu-icon--close {
+  transform: rotate(90deg);
+}
+/* back to top: the arrow nudges upwards */
+.back-to-top:hover .back-to-top__icon,
+.back-to-top:focus-visible .back-to-top__icon {
+  animation: icon-up 0.9s ease-in-out infinite;
+}
+@keyframes icon-up {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle svg,
+  .theme-toggle svg path {
+    animation: none !important;
+    transition: none !important;
+  }
+}

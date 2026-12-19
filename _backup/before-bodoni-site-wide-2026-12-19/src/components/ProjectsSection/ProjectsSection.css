@@ -1,0 +1,387 @@
+
+.projects {
+  position: relative;
+  z-index: 2; /* above the background and the projects (pinned text dissolves over them) */
+  width: 100%;
+  /* Transparent so <RevealBackground /> can show through. The page white
+     (#fffafa) comes from RevealBackground / the body. */
+  background: transparent;
+  overflow-x: clip; /* no horizontal scrollbar… */
+  overflow-y: visible; /* …but the pinned, dissolving text may extend below the section */
+  pointer-events: none; /* never blocks clicks on the projects underneath */
+}
+
+/* 1440 × 1206 Figma artboard, centred, scaled down on small screens */
+.projects__artboard {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1440px;
+  height: 845px; /* keep in sync with ARTBOARD_H in ProjectsSection.jsx */
+  transform-origin: top center;
+}
+
+/* Header (INNOWAFT + sound + theme toggles): fixed to the top of the screen.
+   Slides up out of view while scrolling down, back in while scrolling up. */
+.projects__header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  overflow: visible;
+  pointer-events: none; /* only the toggles take clicks */
+  background: transparent;
+  transform: translateY(0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.projects__header.is-hidden {
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .projects__header { transition: none; }
+}
+
+/* Sticky pin for the hero text (smoke dissolve on scroll) */
+.projects__pin-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.projects__pin {
+  position: sticky;
+  top: 0;
+  width: 100%;
+}
+
+/* Menu, at the right edge of the header row */
+.projects__menu-button {
+  position: absolute;
+  top: 29px;
+  right: 20px;
+}
+
+/* Light / Dark switch, directly left of Menu (right offset set from Menu's width) */
+.projects__theme-toggle {
+  position: absolute;
+  top: 29px;
+  right: 20px;
+}
+
+/* menu-03.svg: red → burnt orange → navy → black, as in the file */
+.menu-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.menu-icon__s0 { stop-color: #ff0000; }
+.menu-icon__s1 { stop-color: #b64000; }
+.menu-icon__s2 { stop-color: #0e005b; }
+.menu-icon__s3 { stop-color: #000000; }
+/* on the dark pill navy/black would vanish → end in the light text colour (like the moon icon) */
+[data-theme="dark"] .menu-icon__s2 { stop-color: #e0556a; }
+[data-theme="dark"] .menu-icon__s3 { stop-color: var(--text-strong); }
+
+/* Sound on/off, directly beside the theme toggle (right offset set from its width) */
+.projects__sound-toggle {
+  position: absolute;
+  top: 29px;
+}
+
+/* INNOWAFT */
+.projects__brand {
+  position: absolute;
+  left: 20px;
+  top: 33px;
+  height: 24px;
+  margin: 0;
+  line-height: 0;
+  color: var(--logo); /* pure black in Light, pure white in Dark */
+  transition: color 0.3s ease;
+}
+
+/* Innowaft wordmark (Group.svg) */
+.projects__brand {
+  pointer-events: auto; /* the header ignores the mouse except here + the toggles */
+  cursor: default;
+}
+/* the logo is a link back to the top */
+.projects__brand-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.projects__brand-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+/* hover: the logo crossfades into the EXPERIENCE gradient */
+.projects__brand-grad {
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.projects__brand:hover .projects__brand-grad {
+  opacity: 1;
+}
+.projects__brand-logo {
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 5.654; /* the wordmark's width / height */
+  fill: currentColor;
+}
+
+/* The logo's letters are drawn by the blended ink copies below (SiteHeader.jsx → LogoInk):
+   black over light, white over dark, whatever theme or picture is behind them. The
+   header's own copy keeps only the link, the focus ring and the hover gradient. */
+.projects__header:not(.projects__header--ink) .projects__brand-solid {
+  fill: transparent;
+}
+.projects__header--ink {
+  z-index: 1; /* just under .projects (z 2): the real header + open menu stay on top */
+}
+.projects__header--ink .projects__brand {
+  pointer-events: none;
+  color: var(--ink);
+  transition: none;
+}
+.projects__header--ink-sat { --ink: #808080; mix-blend-mode: saturation; } /* backdrop → grey */
+.projects__header--ink-burn { --ink: #a8a8a8; mix-blend-mode: color-burn; } /* darks → black */
+.projects__header--ink-dodge { --ink: #efefef; mix-blend-mode: color-dodge; } /* lights → white */
+.projects__header--ink-top { --ink: #ffffff; mix-blend-mode: difference; } /* flip: black on light, white on dark */
+/* phones: every blended layer re-composites the page behind it on each scroll frame, so only the
+   single "difference" copy (black on light, white on dark) is kept there */
+@media (pointer: coarse), (max-width: 899px) {
+  .projects__header--ink-sat,
+  .projects__header--ink-burn,
+  .projects__header--ink-dodge { display: none; }
+}
+
+
+/* hero content, on the 1440 × 845 artboard */
+.projects__intro {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 845px;
+}
+
+/* hero paragraph: shared base (size and position are set in the V3 rules below) */
+.projects__copy {
+  position: absolute; /* also anchors its fluid text layer */
+  left: 20px;
+  top: 508px;
+  width: 1164px;
+  margin: 0;
+  font-family: "Poppins", sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 50px;
+  line-height: 65px;
+  text-align: left;
+  color: #8e8e8e; /* Sub text color */
+}
+
+/* Figma "Frame 1": WE CRAFT + the rotating word on one row, 20px apart, centred
+   (the shared base; V3 stacks the lines, see below) */
+.projects__headline {
+  position: absolute;
+  left: calc(50% - 1406px / 2);
+  top: 217px;
+  width: 1406px;
+  height: 158px;
+  margin: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  font-family: "Anton SC", sans-serif;
+  font-weight: 400;
+  text-align: left;
+}
+
+.projects__line {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+}
+
+/* the rotating word (RotatingWord.jsx): second in the row, in a fixed box as wide
+   as the widest word, so WE CRAFT never moves when the word changes */
+.projects__experience {
+  position: relative;
+  flex: none;
+  order: 1;
+}
+
+/* Fluid copy of WE WORK / ON THE (FluidTextLayer.jsx); hidden until ready */
+.fluid-text-layer {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+
+.projects__line--we-work {
+  font-size: 167px; /* Figma 176px; 167px so WE CRAFT + EXPERIENCES fit the 1406px row */
+  line-height: 100%;
+  /* Figma's leading-trim/text-edge shipped in browsers as `text-box` */
+  text-box: trim-both cap alphabetic;
+}
+
+.projects__line--we-work {
+  position: relative; /* in the row (flex), first */
+  flex: none;
+  order: 0;
+  width: max-content; /* "WE CRAFT" (sized to its text) */
+  color: #8e8e8e; /* Sub text color */
+}
+
+.projects__line--on-the {
+  /* "on the" lettering (on the.svg, 333 × 110), centred where the ON THE line was */
+  left: 197.5px;
+  top: 68.5px; /* raised 18px above centre between WE WORK and EXPERIENCE */
+  width: 333px;
+  height: 110px;
+  color: var(--text-ghost); /* light grey #b6b6b6, as in on the.svg (muted grey in Dark Mode) */
+}
+
+.projects__on-the-art {
+  display: block;
+  overflow: visible;
+}
+
+/* Fallback when the WebGL copy can't run: the file's 5px outer band, in the page colour */
+.projects__on-the-art path {
+  fill: currentColor;
+  stroke: var(--text-stroke);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Fallback for browsers without `text-box` (approximates the cap trim) */
+@supports not (text-box: trim-both cap alphabetic) {
+  .projects__line--we-work {
+    line-height: 143px; /* ≈ the cap height at 167px */
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+
+
+
+/* ---- V3: WE CRAFT stacked over the rotating word at the bottom-left (176px), a longer
+   paragraph at the top-right — on the site's 20px margins (1440 × 845 frame). ---- */
+.projects--v3 .projects__artboard {
+  height: 965px; /* keep in sync with ARTBOARD_H */
+}
+.projects--v3 .projects__headline {
+  left: 0;
+  top: 401px; /* 40px above the mockup position (440) */
+  width: 900px;
+  height: 330px;
+  display: block;
+}
+.projects--v3 .projects__line--we-work {
+  position: absolute;
+  left: 20px; /* 20px margin (the W's own side bearing puts its ink at ~22px) */
+  top: 0;
+  font-family: "Montserrat", sans-serif; /* V3 heading: Montserrat Black */
+  font-weight: 900;
+  font-size: 166px; /* 20px smaller than the rotating word (186px) */
+  color: var(--text-strong);
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .projects--v3 .projects__line--we-work {
+    line-height: 116px; /* ≈ the cap height at 166px */
+  }
+}
+.projects--v3 .projects__experience {
+  position: absolute;
+  left: 25px; /* the artwork starts at the first letter's ink: lines up with the W's ink (x 25) */
+  top: 141px; /* letters 29px under WE CRAFT (116px cap + 29px − 4px inside the artwork) */
+}
+/* the rotating word (RotatingWord.jsx): Montserrat ExtraBold in a fixed box (as wide as
+   the widest word, so nothing shifts). Normally drawn by its WebGL layer like WE CRAFT;
+   the DOM letters below are the fallback (same letter-by-letter in / out). */
+.rotating-word {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.rotating-word__text {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: "Montserrat", sans-serif;
+  font-weight: 900; /* Montserrat Black (was ExtraBold 800) */
+  font-size: 186px;
+  line-height: 138px;
+  text-box: trim-both cap alphabetic;
+  color: var(--text-strong);
+}
+.rotating-word__source {
+  opacity: 0; /* only measured and copied by the WebGL layer */
+}
+.rotating-word__letter {
+  display: inline-block;
+  opacity: 0;
+}
+.rotating-word__letters.is-in .rotating-word__letter {
+  animation: rotating-letter-in 0.55s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--i) * 50ms) both;
+}
+.rotating-word__letters.is-out .rotating-word__letter {
+  opacity: 1;
+  animation: rotating-letter-out 0.4s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--i) * 50ms) both;
+}
+@keyframes rotating-letter-in {
+  from { opacity: 0; transform: translateY(0.04em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rotating-letter-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-0.025em); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotating-word__letters .rotating-word__letter { animation: none !important; opacity: 1; }
+}
+.projects--v3 .projects__copy {
+  left: auto;
+  right: 20px;
+  top: 160px; /* raised 40px from the mockup position */
+  width: 500px;
+  font-weight: 500;
+  font-size: 16px; /* 2px smaller than the mockup's 18px */
+  line-height: 21px;
+  text-align: right;
+  color: #333333;
+}
+[data-theme="dark"] .projects--v3 .projects__copy {
+  color: var(--text-copy);
+}
+/* theme-toggle hover preview: the menu icon follows the previewed theme */
+[data-theme="dark"] [data-theme-preview="light"] .menu-icon__s2 { stop-color: #0e005b; }
+[data-theme="dark"] [data-theme-preview="light"] .menu-icon__s3 { stop-color: #000000; }
+[data-theme-preview="dark"] .menu-icon__s2 { stop-color: #e0556a; }
+[data-theme-preview="dark"] .menu-icon__s3 { stop-color: var(--text-strong); }
+/* …and the hero paragraph's own light colour (light rule is a fixed #333) */
+[data-theme="dark"] .projects--v3 .projects__copy[data-theme-preview="light"] { color: #333333; }
+[data-theme-preview="dark"].projects__copy { color: var(--text-copy); }

@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<!-- Dev-only pose lab for the macaw (not part of the build). Open /tools/macaw-lab.html on the
+     dev server. window.lab.pose({...}) sets the rig state; window.lab.view(yawDeg, pitchDeg). -->
+<head>
+  <meta charset="utf-8" />
+  <title>Macaw lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #e9e6e1; font: 12px system-ui; }
+    #ui { position: fixed; top: 8px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+    button { padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <div id="ui"></div>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+    import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+    import { loadMacaw, FOLDED, LEGS } from "/src/components/Macaw/macawRig.js";
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe9e6e1);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+    const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 20);
+    cam.position.set(0, 0.1, 1.6);
+    const ctl = new OrbitControls(cam, renderer.domElement);
+    ctl.target.set(0, 0, 0);
+    scene.add(new THREE.HemisphereLight(0xfff4e8, 0x40302a, 0.7));
+    const key = new THREE.DirectionalLight(0xfff1e0, 2.6);
+    key.position.set(-0.8, 1.4, 1.2);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -0.6, right: 0.6, top: 0.6, bottom: -0.6, near: 0.1, far: 5 });
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.01;
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xcfe0ff, 1.2);
+    rim.position.set(1, 0.6, -1.2);
+    scene.add(rim);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.ShadowMaterial({ opacity: 0.2 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.45;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const rig = await loadMacaw("/models/macaw.glb");
+    scene.add(rig.object);
+    let state = { t: 0, phase: 0, amp: 0, fold: 0, legs: { tuck: 1 } };
+    let anim = null;
+    let bodyPitch = 0;
+    const presets = {
+      bind: () => ({ amp: 0, fold: 0, legs: { tuck: 0, reach: 0, grip: 1 } }),
+      perch: () => ({ amp: 0, fold: 1, legs: { grip: 1 }, bodyPitch: 62 * Math.PI / 180, tail: { pitch: -0.25, fan: 0, yaw: 0 } }),
+      flap: () => ({ amp: 1, fold: 0, legs: { tuck: 1 }, anim: "flap" }),
+      glide: () => ({ amp: 0.2, glide: 1, fold: 0, legs: { tuck: 1 } }),
+      flare: () => ({ amp: 1.1, flare: 1, fold: 0, legs: { reach: 1 }, bodyPitch: 50 * Math.PI / 180, tail: { pitch: -0.4, fan: 0.6, yaw: 0 }, anim: "flap" }),
+    };
+    window.lab = {
+      rig, THREE, scene, cam, ctl, FOLDED, LEGS,
+      pose(s) { anim = s.anim || null; state = { t: 0, phase: 0, ...s }; bodyPitch = s.bodyPitch || 0; },
+      preset(n) { this.pose(presets[n]()); },
+      view(yaw = 0, pitch = 0, dist = 1.6) {
+        const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180;
+        cam.position.set(Math.sin(y) * Math.cos(p) * dist, Math.sin(p) * dist, Math.cos(y) * Math.cos(p) * dist);
+        cam.lookAt(0, 0, 0); ctl.update();
+      },
+      freeze(phase) { anim = null; state.phase = phase; },
+    };
+    const ui = document.getElementById("ui");
+    for (const n of Object.keys(presets)) {
+      const b = document.createElement("button");
+      b.textContent = n;
+      b.onclick = () => lab.preset(n);
+      ui.appendChild(b);
+    }
+    lab.preset("perch");
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = clock.getDelta();
+      state.t += dt;
+      if (anim === "flap") state.phase += dt * Math.PI * 2 * 3.2;
+      rig.object.rotation.set(-bodyPitch, 0, 0, "YXZ");
+      rig.apply(state);
+      renderer.render(scene, cam);
+    });
+    addEventListener("resize", () => {
+      renderer.setSize(innerWidth, innerHeight);
+      cam.aspect = innerWidth / innerHeight;
+      cam.updateProjectionMatrix();
+    });
+  </script>
+</body>
+</html>

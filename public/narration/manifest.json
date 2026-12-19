@@ -1,0 +1,280 @@
+{
+  "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb",
+  "projects": {
+    "planet-animora": {
+      "beats": [
+        {
+          "src": "planet-animora/0.mp3",
+          "hash": "70156c73",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "planet-animora/1.mp3",
+          "hash": "666ac543",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "sri-venkateswara-sweets": {
+      "beats": [
+        {
+          "src": "sri-venkateswara-sweets/0.mp3",
+          "hash": "752458a4",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "sri-venkateswara-sweets/1.mp3",
+          "hash": "9fa38780",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "sri-venkateswara-sweets/2.mp3",
+          "hash": "83dbb934",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "sri-venkateswara-sweets/3.mp3",
+          "hash": "bbe5cb8b",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "sri-venkateswara-sweets/4.mp3",
+          "hash": "79b01a97",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "murmur": {
+      "beats": [
+        {
+          "src": "murmur/0.mp3",
+          "hash": "9278b630",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "murmur/1.mp3",
+          "hash": "c8e0fdc4",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "murmur/2.mp3",
+          "hash": "7d0bb81c",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "murmur/3.mp3",
+          "hash": "3ae1a18e",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "murmur/4.mp3",
+          "hash": "880a7631",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "fixnest": {
+      "beats": [
+        {
+          "src": "fixnest/0.mp3",
+          "hash": "2b91508f",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "fixnest/1.mp3",
+          "hash": "23de203b",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "fixnest/2.mp3",
+          "hash": "1a904cd9",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "fixnest/3.mp3",
+          "hash": "6919233a",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "fixnest/4.mp3",
+          "hash": "3af6fc94",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "calm-corner": {
+      "beats": [
+        {
+          "src": "calm-corner/0.mp3",
+          "hash": "b74b1c0e",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "calm-corner/1.mp3",
+          "hash": "8a593aa8",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "calm-corner/2.mp3",
+          "hash": "1d057077",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "calm-corner/3.mp3",
+          "hash": "0a52f1ff",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "calm-corner/4.mp3",
+          "hash": "352a6fb2",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "stitchbook": {
+      "beats": [
+        {
+          "src": "stitchbook/0.mp3",
+          "hash": "705e30af",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "stitchbook/1.mp3",
+          "hash": "374c81ea",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "stitchbook/2.mp3",
+          "hash": "0e8ae2c4",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "stitchbook/3.mp3",
+          "hash": "22d1bb41",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "stitchbook/4.mp3",
+          "hash": "0dfa0f6a",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "routeline": {
+      "beats": [
+        {
+          "src": "routeline/0.mp3",
+          "hash": "1cbc4ccf",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "routeline/1.mp3",
+          "hash": "8e410cd8",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "routeline/2.mp3",
+          "hash": "4bc2e3f7",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "routeline/3.mp3",
+          "hash": "3b24be72",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "routeline/4.mp3",
+          "hash": "54ce76ca",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "nightreel": {
+      "beats": [
+        {
+          "src": "nightreel/0.mp3",
+          "hash": "c7f50dbe",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "nightreel/1.mp3",
+          "hash": "bf4caaa1",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "nightreel/2.mp3",
+          "hash": "3913a5dc",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "nightreel/3.mp3",
+          "hash": "58559ec7",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "nightreel/4.mp3",
+          "hash": "5534f0b5",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "goldledger": {
+      "beats": [
+        {
+          "src": "goldledger/0.mp3",
+          "hash": "b5f0173b",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "goldledger/1.mp3",
+          "hash": "ffe83ea3",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "goldledger/2.mp3",
+          "hash": "8378ae18",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "goldledger/3.mp3",
+          "hash": "f17c4c3a",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "goldledger/4.mp3",
+          "hash": "7351b0d9",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    },
+    "forgemart": {
+      "beats": [
+        {
+          "src": "forgemart/0.mp3",
+          "hash": "df3c8534",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "forgemart/1.mp3",
+          "hash": "8ec10dc4",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "forgemart/2.mp3",
+          "hash": "4de0a51f",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "forgemart/3.mp3",
+          "hash": "c3220aa0",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        },
+        {
+          "src": "forgemart/4.mp3",
+          "hash": "c6832be9",
+          "voice": "elevenlabs:eleven_multilingual_v2:JBFqnCBsd6RMkjVDRZzb"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,341 @@
+/* Projects — one section per project, Figma "Projects Section" (1440 × 970 each).
+   Transparent so the page's white surface (#fffafa) and the background reveal
+   continue behind it, exactly like the hero. */
+.showcase {
+  position: relative;
+  z-index: 1; /* above the fluid background */
+  width: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+.showcase__artboard {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1440px;
+  height: 970px;
+  transform-origin: top center;
+}
+
+/* Project image: 1096 × 622 (size/position set inline), square corners, no shadow.
+   overflow visible: while scrolling in, the image is drawn wider + waving. */
+.showcase__image {
+  position: absolute;
+}
+
+.wave-in__canvas {
+  transform: translateZ(0); /* own GPU layer: composited, not repainted, while the page scrolls */
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.showcase-list {
+  position: relative;
+  z-index: 1; /* above the fluid background */
+}
+
+.showcase__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.showcase__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: repeating-linear-gradient(45deg, var(--placeholder-a) 0 12px, var(--placeholder-b) 12px 24px);
+  color: var(--placeholder-text);
+  font-family: "Poppins", sans-serif;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.showcase__placeholder span {
+  font-family: "Anton SC", sans-serif;
+  font-style: normal;
+  font-size: 22px;
+  color: var(--placeholder-title);
+}
+
+.showcase__placeholder small {
+  font-size: 12px;
+}
+
+/* Caption: title + tags (auto layout, column, gap 3) */
+.showcase__caption {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.showcase__title {
+  margin: 0;
+  font-family: "Montserrat", sans-serif; /* project names: Montserrat Bold */
+  font-style: normal;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.showcase__tags {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Pill: padding 5 × 10, white, soft shadow, fully rounded */
+.showcase__tag {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 10px;
+  background: var(--surface);
+  box-shadow: 0 2px 4px var(--surface-shadow);
+  border-radius: 999px;
+  font-family: "Poppins", sans-serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.showcase-list .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Project name: condenses out of smoke while scrolling in (SmokeTitle.jsx).
+   --p (0 → 1) is set per title from the scroll position; each letter forms over
+   58% of that range, starting at its own --s (they overlap: one haze thickening). */
+.smoke-title {
+  --p: 0;
+  --mx: -999px;
+  --my: -999px;
+  position: relative;
+}
+/* hover: the EXPERIENCE gradient (same as the header logo) only in a soft spotlight
+   around the cursor — a gradient copy of the letters on top, masked by the spot.
+   It only shows once the title has formed out of the smoke (--p ≈ 1). */
+.smoke-title__grad {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  white-space: nowrap;
+  pointer-events: none;
+  color: transparent;
+  background: linear-gradient(90deg, #a00000 0%, #aa0272 28%, #b64000 61%, #0e005b 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-mask: radial-gradient(circle 22px at var(--mx) var(--my), #000 50%, transparent 100%);
+  mask: radial-gradient(circle 22px at var(--mx) var(--my), #000 50%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.smoke-title__gch {
+  display: inline-block; /* same letter boxes as the smoke letters, so they line up exactly */
+  white-space: pre;
+}
+.smoke-title:hover .smoke-title__grad {
+  opacity: clamp(0, calc((var(--p) - 0.95) * 20), 1);
+}
+.smoke-title__ch {
+  --l: clamp(0, calc((var(--p) - var(--s)) / 0.58), 1);
+  --m: calc(1 - var(--l)); /* how much smoke is left */
+  display: inline-block;
+  white-space: pre;
+  opacity: calc(var(--l) * (2 - var(--l))); /* eases in: visible as haze early */
+  filter: blur(calc(var(--m) * 9px));
+  transform: translate(calc(var(--dx) * var(--m)), calc(var(--dy) * var(--m))) rotate(calc(var(--r) * var(--m)))
+    scale(calc(1 + var(--m) * 0.35));
+}
+/* phones: no per-letter blur (it is re-rasterised every frame); the letters still fade, drift
+   and settle, which the GPU compositor handles */
+@media (pointer: coarse), (max-width: 899px) {
+  .smoke-title__ch { filter: none; }
+  /* blur reveal on phones too: ONE blur on the whole title (one layer, not one per letter),
+     fading from soft to sharp as the title forms; dropped once it has settled */
+  .smoke-title__letters {
+    display: inline-block;
+    --b: clamp(0, 1 - var(--p), 1);
+    filter: blur(calc(var(--b) * var(--b) * 10px));
+  }
+  .smoke-title.is-live:not(.is-formed) .smoke-title__letters { will-change: filter; }
+  .smoke-title.is-formed .smoke-title__letters { filter: none; }
+}
+/* settled titles: no blur filter, no transforms, no GPU layers per letter */
+.smoke-title.is-formed .smoke-title__ch {
+  filter: none;
+  transform: none;
+  opacity: 1;
+  will-change: auto;
+}
+/* only a title that is mid-formation promotes its letters (is-live is set by SmokeTitle) */
+.smoke-title.is-live:not(.is-formed) .smoke-title__ch { will-change: transform, opacity; }
+
+/* ---- Project index (ProjectIndex.jsx): thumbnails on the left, navigation only.
+   The strip position and each thumbnail's size are driven continuously from the scroll
+   (--k: 1 at the centre → 0 away from it), so nothing steps or restarts. ---- */
+.project-index {
+  --h: 48px; /* one thumbnail's slot */
+  position: fixed;
+  left: 12px;
+  top: 50%;
+  z-index: 5;
+  height: min(78vh, 560px);
+  width: 88px;
+  transform: translateY(-50%);
+  overflow: hidden;
+  /* the strip fades out above and below */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+}
+.project-index.is-shown {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s ease, visibility 0s;
+}
+.project-index__track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  will-change: transform; /* moved every frame from JS (no CSS transition: no stepping) */
+}
+.project-index__item {
+  --k: 0;
+  position: relative;
+  height: var(--h);
+}
+.project-index__thumb {
+  display: block;
+  width: 50px;
+  height: var(--h);
+  position: relative;
+  top: calc(var(--h) * var(--k) * 0.22); /* centred in its grown slot (not margin: it would collapse) */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 0 50%;
+  /* size follows the scroll continuously; only the hover nudge is a transition */
+  transform: scale(calc(1 + var(--k) * 0.44));
+  translate: 0 0;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, calc(var(--k) * 0.22));
+  filter: saturate(calc(0.85 + var(--k) * 0.15)) brightness(calc(0.97 + var(--k) * 0.03));
+  transition: translate 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.project-index__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+/* hover: a gentle nudge and full colour (independent of the size) */
+.project-index__thumb:hover,
+.project-index__thumb:focus-visible {
+  translate: 4px 0;
+  filter: none;
+}
+.project-index__thumb:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* first appearance (after Project 01 has been introduced): thumbnails slide in, staggered */
+.project-index.is-intro .project-index__item {
+  animation: project-index-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 35ms);
+}
+@keyframes project-index-in {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: none; }
+}
+/* small screens: the projects fill the width — no room for the index */
+@media (max-width: 760px) {
+  .project-index { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-index__thumb { transition: none; }
+  .project-index.is-intro .project-index__item { animation: none; }
+}
+
+/* ---- Back to top (BackToTop.jsx): after the third project, bottom-right ---- */
+.back-to-top {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 6;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 12px;
+  transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.4s,
+    background-color 0.45s ease, color 0.35s ease, box-shadow 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.back-to-top.is-shown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: 0 0;
+  transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s,
+    background-color 0.45s ease, color 0.35s ease, box-shadow 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top { translate: none; }
+}
+
+/* the project image opens the project's page (#project/<id>) */
+.showcase__open { display: contents; cursor: pointer; }
+.showcase__open:focus-visible .showcase__image { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
+.showcase__image { cursor: pointer; }
+
+/* ---- Responsive ---- */
+/* scaled artboard (desktop narrower than 1440px): the caption keeps a readable size */
+.showcase__caption { zoom: var(--cap, 1); }
+.smoke-title__word { white-space: nowrap; }
+
+/* compact layout (phones, small tablets, short screens; sizes set in ProjectsShowcase.jsx) */
+.showcase--compact .showcase__caption { gap: 8px; }
+.showcase--compact .showcase__title {
+  font-size: clamp(17px, 4.6vw, 22px);
+  line-height: 1.3;
+  white-space: normal; /* long names wrap between words */
+  text-wrap: balance;
+}
+.showcase--compact .smoke-title__grad { width: 100%; white-space: normal; }
+.showcase--compact .showcase__tags { flex-wrap: wrap; gap: 6px; }
+.showcase--compact .showcase__tag { padding: 5px 11px; font-size: 12px; line-height: 16px; }
+/* the thumbnail index needs the side margin the desktop layout has */
+@media (max-width: 899px), (max-height: 559px) {
+  .project-index { display: none; }
+}

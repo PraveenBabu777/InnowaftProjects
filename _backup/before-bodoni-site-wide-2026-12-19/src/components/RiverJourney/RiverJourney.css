@@ -1,0 +1,132 @@
+/* River journey (RiverJourney.jsx). Page-long layer above the fluid background, below the
+   projects (images/captions are later in the DOM) and the hero text. */
+.river-journey {
+  /* light theme: soft sky blue → deep ocean blue (painterly, like an ink-and-wash river) */
+  --rv-body: #8db2d8;
+  --rv-deep: #1f4f86;
+  --rv-mid: #5a8cc0;
+  --rv-light: #eef5fb;
+  --rv-rim: #2b5b8f;
+  --rv-fleck: #a9c7e6;
+  --rv-wood: #d8d0c4;
+  --rv-wood-dark: #6c5e50;
+  --rv-wood-line: #4b4037;
+  --rv-person: #1b2331;
+  --rv-person-2: #2b3950;
+  --rv-ripple: #f4f9ff;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0; /* set to the footer's top from JS */
+  z-index: 1;
+  overflow: clip; /* never adds to the page's scroll size */
+  pointer-events: none;
+}
+[data-theme="dark"] .river-journey {
+  --rv-body: #3d6b9a;
+  --rv-deep: #0f2c52;
+  --rv-mid: #2c5786;
+  --rv-light: #a9c8e6;
+  --rv-rim: #163a63;
+  --rv-fleck: #4f7cab;
+  --rv-wood: #b9ad9e;
+  --rv-wood-dark: #51463c;
+  --rv-wood-line: #2b241f;
+  --rv-person: #0b0f16;
+  --rv-person-2: #1b2433;
+  --rv-ripple: #cfe2f5;
+}
+
+.river-journey__tiles { position: absolute; inset: 0; }
+.rv-tile {
+  position: absolute;
+  left: 0;
+  display: block;
+  overflow: visible;
+}
+
+/* the water */
+.rv-body { fill: var(--rv-body); }
+.rv-deep { fill: var(--rv-deep); }
+.rv-deep--1 { opacity: 0.22; }
+.rv-deep--2 { opacity: 0.3; }
+.rv-deep--3 { opacity: 0.42; }
+.rv-sheen { fill: var(--rv-light); opacity: 0.2; }
+.rv-streak { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rv-streak--light { stroke: var(--rv-light); opacity: 0.34; }
+.rv-streak--deep { stroke: var(--rv-deep); opacity: 0.24; }
+.rv-streak--mid { stroke: var(--rv-mid); opacity: 0.38; }
+.rv-grain { opacity: 0.55; mix-blend-mode: soft-light; }
+.rv-rim { fill: none; stroke: var(--rv-rim); stroke-width: 1.3; opacity: 0.55; stroke-dasharray: 60 3 22 2 90 4; }
+.rv-fleck { fill: none; stroke: var(--rv-body); stroke-width: 1.8; opacity: 0.4; stroke-linecap: round; stroke-dasharray: 14 9 3 23 31 6 2 41; }
+.rv-fleck--b { stroke-dasharray: 26 11 4 37 9 7 2 29; }
+/* reveal mask: white = drawn */
+.rv-mask { fill: none; stroke: #fff; stroke-linecap: butt; stroke-linejoin: round; }
+.rv-mask--soft { opacity: 0.4; stroke-linecap: round; }
+
+/* the boat (positioned at its page point from JS; the SVG is centred on that point) */
+.rv-boat {
+  --k: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+.rv-boat__svg {
+  position: absolute;
+  left: -120px;
+  top: -120px;
+  overflow: visible;
+}
+.rv-boat__scale { transform: scale(var(--k)); }
+.rv-boat__shell { fill: var(--rv-wood); stroke: var(--rv-wood-line); stroke-width: 1.1; }
+.rv-boat__floor { fill: var(--rv-wood-dark); }
+.rv-boat__plank { fill: none; stroke: var(--rv-wood); stroke-width: 0.7; opacity: 0.5; }
+.rv-boat__seat { fill: var(--rv-wood); }
+.rv-boat__shadow { fill: var(--rv-deep); opacity: 0.28; }
+.rv-boat__legs { fill: var(--rv-person); }
+.rv-boat__body { fill: var(--rv-person-2); }
+.rv-boat__head { fill: var(--rv-person); }
+.rv-boat__arm { fill: none; stroke: var(--rv-person-2); stroke-width: 2; stroke-linecap: round; }
+.rv-boat__oar { stroke: var(--rv-wood-line); stroke-width: 1.3; stroke-linecap: round; }
+.rv-boat__blade ellipse { fill: var(--rv-wood-line); }
+.rv-boat__reflection { opacity: 0.24; filter: blur(0.8px); }
+.rv-boat__wake path { fill: none; stroke: var(--rv-ripple); stroke-width: 1.2; stroke-linecap: round; stroke-dasharray: 9 4 14 5; opacity: 0.8; }
+.rv-boat__wake-c { stroke-width: 0.9 !important; opacity: 0.5; }
+.rv-boat__wake { transition: opacity 0.4s ease; }
+
+/* ripples: rings spreading out from the hull, one after another */
+.rv-boat__ripples ellipse {
+  fill: none;
+  stroke: var(--rv-ripple);
+  stroke-width: 1.1;
+  opacity: 0;
+  animation: rv-ripple 4.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+.rv-boat__ripples ellipse:nth-child(2) { animation-delay: 1.4s; }
+.rv-boat__ripples ellipse:nth-child(3) { animation-delay: 2.8s; }
+@keyframes rv-ripple {
+  0% { transform: scale(0.72); opacity: 0.75; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.rv-boat__splash {
+  fill: none;
+  stroke: var(--rv-ripple);
+  stroke-width: 0.8;
+  opacity: 0;
+  animation: rv-splash 1.6s ease-out infinite;
+}
+@keyframes rv-splash {
+  0% { transform: scale(0.3); opacity: 0.7; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-boat__ripples ellipse,
+  .rv-boat__splash { animation: none; }
+  .rv-boat__ripples ellipse:first-child { opacity: 0.4; }
+}

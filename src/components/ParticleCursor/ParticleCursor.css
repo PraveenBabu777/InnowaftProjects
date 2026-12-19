@@ -1,0 +1,17 @@
+/* Particle-wave cursor: one full-viewport canvas on top of everything.
+   It never receives clicks, so the site underneath works normally. */
+.particle-cursor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+
+/* Hide the native cursor only while the particle cursor is active
+   (mouse/trackpad users without reduced-motion). */
+.has-particle-cursor,
+.has-particle-cursor * {
+  cursor: none !important;
+}

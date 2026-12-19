@@ -1,0 +1,90 @@
+/* =============================================================================
+ * Theme tokens
+ * Light values are EXACTLY the colours the Light design already used (moved
+ * here from the component CSS, unchanged). Dark is a translation of the same
+ * hierarchy into a dark environment — not an inversion.
+ * ========================================================================== */
+:root {
+  color-scheme: light;
+  --bg-primary: #fffafa; /* page / white surface */
+  --text-strong: #141414; /* WE WORK */
+  --text-primary: #272727; /* body copy, titles, tags */
+  --text-copy: #272727; /* hero paragraphs (same as body copy in light) */
+  --logo: #000000; /* Innowaft logo in the header: pure black */
+  --text-secondary: #8e8e8e; /* INNOWAFT, muted labels */
+  --text-ghost: #b6b6b6; /* ON THE (de-emphasised headline line) */
+  --text-stroke: #fffafa; /* ON THE outline = page colour */
+  --surface: #ffffff; /* pills / raised surfaces */
+  --surface-shadow: rgba(0, 0, 0, 0.05);
+  --placeholder-a: #f4efef;
+  --placeholder-b: #efe9e9;
+  --placeholder-text: #8e8e8e;
+  --placeholder-title: #6f6f6f;
+  --border-color: rgba(0, 0, 0, 0.08);
+  --focus-ring: #141414;
+  --accent: #950606; /* the EXPERIENCE red */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-primary: #121010; /* deep warm dark (the light page has a warm #fffafa tint) */
+  --text-strong: #f4efef;
+  --text-primary: #d6d0d0;
+  --text-copy: #a8a2a2; /* hero paragraphs: soft grey, 7.5:1 on the dark page (WCAG AAA) */
+  --logo: #ffffff; /* Innowaft logo in the header: pure white */
+  --text-secondary: #8a8484;
+  --text-ghost: #5f5a5a; /* stays the quieter line, as in light */
+  --text-stroke: #121010; /* outline = page colour, same logic as light */
+  --surface: #1e1b1b; /* slightly elevated dark surface */
+  --surface-shadow: rgba(0, 0, 0, 0.45);
+  --placeholder-a: #1a1717;
+  --placeholder-b: #1e1b1b;
+  --placeholder-text: #807a7a;
+  --placeholder-title: #a29c9c;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --focus-ring: #f4efef;
+  --accent: #c0392b;
+}
+
+/* Hover preview of the theme toggle (theme.js → previewTheme): controls the smoke has
+   reached carry the OTHER theme's tokens until the preview ends. Same values as above. */
+[data-theme-preview="light"] {
+  color-scheme: light;
+  --bg-primary: #fffafa; /* page / white surface */
+  --text-strong: #141414; /* WE WORK */
+  --text-primary: #272727; /* body copy, titles, tags */
+  --text-copy: #272727; /* hero paragraphs (same as body copy in light) */
+  --logo: #000000; /* Innowaft logo in the header: pure black */
+  --text-secondary: #8e8e8e; /* INNOWAFT, muted labels */
+  --text-ghost: #b6b6b6; /* ON THE (de-emphasised headline line) */
+  --text-stroke: #fffafa; /* ON THE outline = page colour */
+  --surface: #ffffff; /* pills / raised surfaces */
+  --surface-shadow: rgba(0, 0, 0, 0.05);
+  --placeholder-a: #f4efef;
+  --placeholder-b: #efe9e9;
+  --placeholder-text: #8e8e8e;
+  --placeholder-title: #6f6f6f;
+  --border-color: rgba(0, 0, 0, 0.08);
+  --focus-ring: #141414;
+  --accent: #950606; /* the EXPERIENCE red */
+}
+[data-theme-preview="dark"] {
+  color-scheme: dark;
+  --bg-primary: #121010; /* deep warm dark (the light page has a warm #fffafa tint) */
+  --text-strong: #f4efef;
+  --text-primary: #d6d0d0;
+  --text-copy: #a8a2a2; /* hero paragraphs: soft grey, 7.5:1 on the dark page (WCAG AAA) */
+  --logo: #ffffff; /* Innowaft logo in the header: pure white */
+  --text-secondary: #8a8484;
+  --text-ghost: #5f5a5a; /* stays the quieter line, as in light */
+  --text-stroke: #121010; /* outline = page colour, same logic as light */
+  --surface: #1e1b1b; /* slightly elevated dark surface */
+  --surface-shadow: rgba(0, 0, 0, 0.45);
+  --placeholder-a: #1a1717;
+  --placeholder-b: #1e1b1b;
+  --placeholder-text: #807a7a;
+  --placeholder-title: #a29c9c;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --focus-ring: #f4efef;
+  --accent: #c0392b;
+}

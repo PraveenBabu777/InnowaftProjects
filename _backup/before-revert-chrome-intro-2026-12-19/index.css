@@ -1,0 +1,10 @@
+/* Phones: never let the page get wider than the screen. A few px of overflow (e.g. a
+   scroll-wave canvas reaching past an image's edge) makes mobile browsers zoom the whole
+   page out to fit it, so all the text "shrinks" mid-scroll and pops back afterwards.
+   `clip` (not hidden) keeps position: sticky working. Also stop the browser from
+   resizing text on its own (iOS/Android text autosizing). */
+html{overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg-primary);overflow-x:hidden;overflow-x:clip}
+
+/* Home (empty for now, owner 2026-12-19): one screen of background under the header */
+.home-page { position: relative; min-height: 100vh; min-height: 100svh; }

@@ -1,0 +1,98 @@
+/* Home opening screen: the fog-forest "photograph" (see FogForest.jsx). */
+.fog-forest {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #d9d7d2; /* the light fog tone, until the picture is painted */
+}
+[data-theme="dark"] .fog-forest { background: #3a3938; }
+
+/* the picture itself: rises gently out of the fog, then stays still */
+.fog-forest__photo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 1.6s ease, transform 7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fog-forest.is-painted .fog-forest__photo {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fog-forest__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.6s ease;
+}
+.fog-forest__canvas--dark { opacity: 0; }
+[data-theme="dark"] .fog-forest__canvas--dark { opacity: 1; }
+[data-theme="dark"] .fog-forest__canvas--light { opacity: 0; }
+
+/* liquid cursor layer (ForestLiquid.jsx): only visible while the water is moving */
+.fog-forest__liquid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.fog-forest__liquid.is-on { opacity: 1; transition-duration: 0.12s; }
+
+/* two bands of fog drifting slowly across, at different heights and speeds */
+.fog-forest__drift {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  display: block;
+  opacity: 0.55;
+  will-change: transform;
+  animation: fog-drift 120s linear infinite;
+}
+.fog-forest__drift--a { top: 46%; height: 38%; }
+.fog-forest__drift--b {
+  top: 62%;
+  height: 46%;
+  opacity: 0.4;
+  animation-duration: 170s;
+  animation-direction: reverse;
+}
+[data-theme="dark"] .fog-forest__drift { opacity: 0.16; }
+[data-theme="dark"] .fog-forest__drift--b { opacity: 0.11; }
+@keyframes fog-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* moving film grain */
+.fog-forest__grain {
+  position: absolute;
+  inset: -50%;
+  background-image: var(--fog-grain);
+  background-size: 160px 160px;
+  opacity: 0.55;
+  animation: fog-grain 0.9s steps(6) infinite;
+}
+[data-theme="dark"] .fog-forest__grain { opacity: 0.35; }
+@keyframes fog-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-3%, 2%, 0); }
+  40% { transform: translate3d(2%, -4%, 0); }
+  60% { transform: translate3d(-4%, -1%, 0); }
+  80% { transform: translate3d(3%, 3%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fog-forest__photo { transition: opacity 0.6s ease; transform: none; }
+  .fog-forest__drift,
+  .fog-forest__grain { animation: none; }
+}

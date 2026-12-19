@@ -1,0 +1,13 @@
+/* Large 3D plaster globe on the Home screen (Figma mockup): a full-screen canvas behind
+   the headline; the sphere itself sits in the bottom-right and runs off the edges.
+   Placement and size are set in ReliefGlobe.jsx (LAYOUT). */
+.relief-globe {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 1200ms ease;
+  touch-action: none;
+}
+.relief-globe.is-ready { opacity: 1; }
+.relief-globe canvas { display: block; width: 100%; height: 100%; }

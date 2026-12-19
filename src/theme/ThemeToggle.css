@@ -1,0 +1,59 @@
+/* Uses the same pill language as the project tags (Poppins italic 14px, soft surface) */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 2px 4px var(--surface-shadow);
+  color: var(--text-primary);
+  font-family: "Poppins", sans-serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 18px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.theme-toggle__icon {
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Mode icons: sun (sun-01.svg) for Light, moon-star (moon-star.svg) for Dark */
+.sun-icon,
+.moon-star {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+/* gradient from the file: red → deep red → black */
+.moon-star__s0 { stop-color: #d30e0e; }
+.moon-star__s1 { stop-color: #950a0a; }
+.moon-star__s2 { stop-color: #000000; }
+/* on the dark pill black would vanish → end in the light text colour */
+[data-theme="dark"] .moon-star__s1 { stop-color: #e0556a; }
+[data-theme="dark"] .moon-star__s2 { stop-color: var(--text-strong); }
+
+/* Phones and small screens (the compact layout, layout/viewport.js): icon-only header
+   pills — the Light/Dark and Menu/Close words are hidden; the buttons keep aria-labels. */
+@media (max-width: 899px), (max-height: 559px) {
+  .theme-toggle { gap: 0; padding: 6px 9px; }
+  .theme-toggle__label { display: none; }
+  /* header icons a little larger on mobile (16px → 20px; sound 18px → 22px) */
+  .theme-toggle .sun-icon,
+  .theme-toggle .moon-star,
+  .theme-toggle .menu-icon { width: 20px; height: 20px; }
+  .theme-toggle .theme-toggle__icon { font-size: 19px; }
+  .sound-toggle .sound-wave { width: 24px; height: 22px; }
+  .sound-toggle .sound-note { width: 22px; height: 22px; }
+}
