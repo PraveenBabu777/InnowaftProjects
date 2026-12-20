@@ -35,8 +35,8 @@ export default function App({ onMounted }) {
     // Home screen: header + the opening headline over the same artwork background
     return (
       <>
-        {/* home: no cursor reveal on the artwork */}
-        <FluidBackground src={architecturalBg} reveal={false} />
+        {/* home: the same cursor reveal and still-mouse ghost reveals as the projects screen */}
+        <FluidBackground src={architecturalBg} />
         <SiteHeader />
         <HomeScreen />
         {/* condensation-covered glass with engraved type; drag to wipe it away */}

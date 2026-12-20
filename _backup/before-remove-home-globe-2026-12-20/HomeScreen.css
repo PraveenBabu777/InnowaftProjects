@@ -1,0 +1,23 @@
+.home-screen {
+  position: relative;
+  z-index: 1; /* above the fixed fluid background, under the header / projects section (z 2) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.home-screen__headline {
+  position: relative;
+  z-index: 1; /* over the globe canvas */
+  pointer-events: none; /* drags pass through to the globe */
+  margin: 0;
+  font-family: "Montserrat", sans-serif;
+  font-style: normal;
+  font-weight: 900; /* Montserrat Black */
+  line-height: 120%;
+  text-align: center;
+  color: var(--text-strong); /* #141414 light, off-white dark */
+  text-wrap: balance;
+  /* Trim the space above the caps and below the baseline (draft CSS; ignored where unsupported). */
+  text-box: trim-both cap alphabetic;
+}

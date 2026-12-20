@@ -1,0 +1,16 @@
+/* Koi cursor layer: above everything, never catches the mouse */
+.koi-cursor-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2147483647; /* same as the preloader; added later in the DOM, so on top */
+}
+
+/* While the fish is out of the water it is the cursor; links, buttons and text
+   fields keep the system cursor so they stay precise to use. */
+html.koi-cursor-on:not(.koi-cursor--native),
+html.koi-cursor-on:not(.koi-cursor--native) * {
+  cursor: none !important;
+}

@@ -8,8 +8,6 @@
 }
 .home-screen__headline {
   position: relative;
-  z-index: 1; /* over the globe canvas */
-  pointer-events: none; /* drags pass through to the globe */
   margin: 0;
   font-family: "Montserrat", sans-serif;
   font-style: normal;
@@ -20,4 +18,20 @@
   text-wrap: balance;
   /* Trim the space above the caps and below the baseline (draft CSS; ignored where unsupported). */
   text-box: trim-both cap alphabetic;
+}
+
+/* 3D bronze letters (BronzeHeadline.jsx): a canvas laid over the headline, a little larger
+   on every side for the bevels and contact shadows. Once it has rendered, the HTML text
+   turns transparent but stays for screen readers, selection and as the no-WebGL fallback. */
+.home-screen__bronze {
+  position: absolute;
+  pointer-events: none;
+}
+.home-screen__bronze canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.home-screen__headline.is-bronze {
+  color: transparent;
 }

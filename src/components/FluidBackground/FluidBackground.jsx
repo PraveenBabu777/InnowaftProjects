@@ -368,7 +368,7 @@ void main() {
   gl_FragColor = vec4(mix(pg, col, alpha), 1.0);
 }`;
 
-export default function FluidBackground({ src, fluidOnly = false, reveal = true }) {
+export default function FluidBackground({ src, fluidOnly = false, reveal = true, ambient = true }) {
   const ref = useRef(null);
   // read live by the render loop (the canvas is kept when switching pages, not rebuilt)
   const fluidOnlyRef = useRef(fluidOnly);
@@ -376,6 +376,9 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true 
   // reveal={false}: the cursor never reveals the artwork (no trail, no live reveal, no ripples)
   const revealOffRef = useRef(!reveal);
   revealOffRef.current = !reveal;
+  // ambient={false}: no ghost reveals while the mouse is still (the cursor reveal still works)
+  const ambientOffRef = useRef(!reveal || !ambient);
+  ambientOffRef.current = !reveal || !ambient;
   const [fallback, setFallback] = useState(false);
   const [gen, setGen] = useState(0); // bumped if the browser drops the WebGL context → fresh canvas
 
@@ -781,8 +784,8 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true 
       const active = fluidLeft > 0 || now < activeUntil;
       // publish this frame's input so other layers (wordmark, headline) warp identically
       // ambient ghosts: only while the mouse has been still for a while (or is off the page)
-      // reveal={false} (home screen): no ghost reveals either, the artwork stays hidden without the cursor
-      const ambientOn = AMBIENT_REVEAL && !reduce && !revealOffRef.current && imgTex && !isLoading() && (!hasPointer || now - lastMoveAt > AMBIENT_DELAY);
+      // reveal={false} or ambient={false} (home screen): no ghost reveals, the artwork shows only under the cursor
+      const ambientOn = AMBIENT_REVEAL && !reduce && !ambientOffRef.current && imgTex && !isLoading() && (!hasPointer || now - lastMoveAt > AMBIENT_DELAY);
       stepGhosts(dt, ambientOn);
       if (ghosts.length) {
         maskLeft = Math.max(maskLeft, 1.1);
@@ -931,7 +934,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true 
         if (isLoading()) canvas.style.transition = "none";
         canvas.classList.add("is-ready");
         ready.done();
-        if (AMBIENT_REVEAL && !reduce && !revealOffRef.current) wake(); // ambient ghosts run even before the mouse moves
+        if (AMBIENT_REVEAL && !reduce && !ambientOffRef.current) wake(); // ambient ghosts run even before the mouse moves
       })
       .catch(() => {
         ready.done(); // never block the reveal
@@ -954,7 +957,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true 
     document.addEventListener("mouseout", onLeave);
     // the ambient reveal begins together with the site reveal
     whenRevealed().then(() => {
-      if (!disposed && imgTex && AMBIENT_REVEAL && !reduce && !revealOffRef.current) wake();
+      if (!disposed && imgTex && AMBIENT_REVEAL && !reduce && !ambientOffRef.current) wake();
     });
     // redraw while the theme switch animates (even if nothing else is moving)
     // another layer needs the background redrawn (the footer's inverse-theme band)

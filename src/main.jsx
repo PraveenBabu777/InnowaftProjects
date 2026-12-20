@@ -19,6 +19,7 @@ import { initPreloader } from './loading/preloader'
 import { initClickBlobs } from './effects/clickBlob'
 import { initGlassCursor } from './effects/glassCursor'
 import { initHeroReveal } from './effects/heroReveal'
+import { initKoiCursor } from './effects/koiCursor'
 import App from './App.jsx'
 
 initHeroReveal() // before the preloader: it may announce the entry at once
@@ -26,6 +27,7 @@ const preloader = initPreloader()
 initTheme()
 initClickBlobs()
 initGlassCursor()
+initKoiCursor() // sculpted 3D koi that surfaces on mouse movement and dives when the mouse rests
 initSmoothScroll()
 
 createRoot(document.getElementById('root')).render(
