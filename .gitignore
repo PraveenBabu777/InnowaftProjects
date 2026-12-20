@@ -27,3 +27,4 @@ dist-ssr
 # TTS keys for tools/generate-narration.mjs
 .env
 .env.*
+.env*
