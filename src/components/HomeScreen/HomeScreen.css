@@ -61,7 +61,13 @@
   font-size: calc(236 * var(--u));
 }
 .home-screen__dot {
-  color: #a30000;
+  color: #000;
+}
+
+/* dark mode: the word and the dot invert to white */
+[data-theme="dark"] .home-screen__script,
+[data-theme="dark"] .home-screen__dot {
+  color: #fff;
 }
 
 /* "Design's" — script, 250px, red, soft shadow; top-left at (519, 265) in the frame. */
@@ -79,7 +85,7 @@
   font-weight: 400;
   font-size: calc(250 * var(--u));
   line-height: 90%;
-  color: #a30000;
+  color: #000;
   text-shadow: 0 calc(4 * var(--u)) calc(74 * var(--u)) rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }

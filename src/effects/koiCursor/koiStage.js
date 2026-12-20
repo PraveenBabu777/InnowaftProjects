@@ -60,7 +60,6 @@ export function startKoiStage() {
     // name, geometry, kind, look, grooves, bump, ao, order, offset
     ["body", G.buildBody(), KIND.rigid, "pearl", 30, 1.3, 1, 0],
     ["head", G.buildHead(), KIND.rigid, "pearl", 30, 1.3, 1, 0],
-    ["foreheadMarking", G.buildForehead(), KIND.rigid, "red", 2.2, 0.9, 1, 2, 2],
     ["redOrnament", G.buildOrnament(), KIND.rigid, "red", 3, 0.7, 0.9, 2, 2],
     ["leftPectoralFin", G.buildPectoral(1), KIND.pectoral, "fin", 10, 1.2, 1, 3],
     ["rightPectoralFin", G.buildPectoral(-1), KIND.pectoral, "fin", 10, 1.2, 1, 3],
