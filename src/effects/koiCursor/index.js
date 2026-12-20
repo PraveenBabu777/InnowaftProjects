@@ -3,8 +3,8 @@ import "./koiCursor.css";
 /* =============================================================================
  * Koi cursor entry point. The koi lives only on the project details pages
  * (#project/<id>); Home and the projects list keep the normal cursor.
- * three.js and the fish load only on mouse/trackpad devices, the first time a
- * project page is shown, and never with reduced motion. Until the stage is ready
+ * three.js and the fish load the first time a project page is shown (mouse,
+ * trackpad and touch screens; on touch it follows the finger), and never with reduced motion. Until the stage is ready
  * (and whenever the fish is under water) the normal cursor shows.
  * Turn off for a visit with ?koi=off.
  * ========================================================================== */
@@ -13,7 +13,6 @@ const onProjectPage = () => /^#project\//.test(window.location.hash || "");
 export function initKoiCursor() {
   if (typeof window === "undefined") return;
   if (new URLSearchParams(location.search).get("koi") === "off") return;
-  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   let stage = null;

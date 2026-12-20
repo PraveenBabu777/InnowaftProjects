@@ -10,7 +10,7 @@
  * ========================================================================== */
 export const KOI = {
   /* size */
-  bodyLength: (w) => Math.max(110, Math.min(165, w * 0.1)), // px, snout → base of the tail plume
+  bodyLength: (w) => (w < 600 ? Math.max(78, w * 0.22) : Math.max(110, Math.min(165, w * 0.1))), // px, snout → base of the tail plume (phones: ~82 px)
   plume: 0.95, // tail plume length, in body lengths (total fish ≈ 1.95 body lengths)
 
   /* swimming */

@@ -319,25 +319,36 @@ export function startKoiStage() {
   const now = () => performance.now() / 1000;
 
   let enabled = true;
-  function onMove(e) {
+  /* pointer input: mouse/pen moves, and on touch screens the finger (touch or drag) */
+  function feed(clientX, clientY, target, touch) {
     if (!enabled) return;
-    if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
     const t = now();
-    const x = e.clientX - W / 2, y = H / 2 - e.clientY;
+    const x = clientX - W / 2, y = H / 2 - clientY;
     if (ptr.has) {
       const dt = Math.max(t - ptr.lastT, 1 / 240);
       const dx = x - ptr.lastX, dy = y - ptr.lastY, d = Math.hypot(dx, dy);
-      if (d < 0.5) return;
+      if (d < 0.5 && !touch) return;
       ptr.speed = damp(ptr.speed, Math.min(d / dt, 6000), 10, dt);
       if (d > 2) { ptr.dirX = dx / d; ptr.dirY = dy / d; }
     }
     ptr.x = x; ptr.y = y; ptr.lastX = x; ptr.lastY = y; ptr.lastT = t; ptr.last = t; ptr.has = true;
+    ptr.touch = touch;
     // keep the system cursor where precision matters (links, buttons, text fields)
-    const keep = e.target instanceof Element && e.target.closest(KOI.keepCursorOn);
-    root.classList.toggle("koi-cursor--native", !!keep);
+    if (!touch) {
+      const keep = target instanceof Element && target.closest(KOI.keepCursorOn);
+      root.classList.toggle("koi-cursor--native", !!keep);
+    }
     if (state === S.UNDER || state === S.DIVE) emerge();
     if (state === S.IDLE) setState(S.SWIM);
     wake();
+  }
+  function onMove(e) {
+    if (e.pointerType === "touch") return; // fingers come through onTouch (keeps working while the page scrolls)
+    feed(e.clientX, e.clientY, e.target, false);
+  }
+  function onTouch(e) {
+    const f = e.touches[0];
+    if (f) feed(f.clientX, f.clientY, e.target, true);
   }
   function onLeave(e) {
     if (e.relatedTarget) return;
@@ -460,7 +471,7 @@ export function startKoiStage() {
     }
 
     // cursor: hidden once the head is out of the water, back when the fish is gone
-    if (state !== S.UNDER && head.z > 0) root.classList.add("koi-cursor-on");
+    if (state !== S.UNDER && head.z > 0 && !ptr.touch) root.classList.add("koi-cursor-on");
 
     // swimming rhythm follows speed
     const v = head.v;
@@ -555,6 +566,8 @@ export function startKoiStage() {
   setState(S.UNDER);
   window.addEventListener("resize", resize);
   window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("touchstart", onTouch, { passive: true });
+  window.addEventListener("touchmove", onTouch, { passive: true });
   document.addEventListener("mouseout", onLeave);
   window.addEventListener("blur", onBlur);
 
@@ -581,6 +594,8 @@ export function startKoiStage() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
       document.removeEventListener("mouseout", onLeave);
       window.removeEventListener("blur", onBlur);
       root.classList.remove("koi-cursor-on", "koi-cursor--native");
