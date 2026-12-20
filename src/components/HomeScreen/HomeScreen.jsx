@@ -1,6 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useViewport } from "../../layout/viewport";
 import FluidTextLayer from "../ProjectsSection/FluidTextLayer";
+import { useScriptInk } from "./ScriptWriting";
+import { OUTRO_SCROLL, outroOf } from "./homeOutro";
 import "./HomeScreen.css";
 
 /* Home screen (Figma "Projects Section" frame, 1440 x 845): the screen that opens after the
@@ -9,7 +11,11 @@ import "./HomeScreen.css";
    menu) is rendered by App. The project list is a separate screen (#projects), opened from
    the menu. Every size below is the Figma pixel value times --s (viewport width / 1440).
    Each text has a warped copy (FluidTextLayer) that moves with the cursor's liquid, like the
-   headline on the projects screen. */
+   headline on the projects screen.
+   Scrolling closes the screen: the hero stays pinned while the page scrolls OUTRO_SCROLL screens, and
+   the opening plays backwards (homeOutro.js) — handwriting, tagline, then UNCOMMON. */
+const headOutro = () => outroOf(0, 1.8);
+const taglineOutro = () => outroOf(0.9, 2.1);
 export default function HomeScreen() {
   const vp = useViewport();
   const s = Math.min(vp.w / 1440, vp.h / 760); // fits any viewport, wide or short
@@ -20,7 +26,11 @@ export default function HomeScreen() {
   const scriptRef = useRef(null);
   const headTargets = useMemo(() => [unRef, commonRef, dotRef], []);
   const scriptTargets = useMemo(() => [scriptRef], []);
+  const scriptInk = useScriptInk(scriptRef, s); // the handwriting: the warped copy shows only what is written
+  const taglineRef = useRef(null);
+  const taglineTargets = useMemo(() => [taglineRef], []);
   return (
+    <div className="home-scroll" style={{ height: vp.h * (1 + OUTRO_SCROLL) }}>
     <main className="home-screen" style={{ height: vp.h, "--s": s }}>
       <div className="home-screen__stage">
         <h1 ref={headRef} className="home-screen__headline" aria-label="Uncommon Design’s.">
@@ -29,16 +39,20 @@ export default function HomeScreen() {
             <span ref={commonRef}>COMMON</span>
             <span ref={dotRef} className="home-screen__dot">.</span>
           </span>
-          <FluidTextLayer containerRef={headRef} targets={headTargets} introDelay={0.1} introDuration={1.2} />
+          {/* UNCOMMON: letter by letter (U N C O M M O N .), 0.125 s apart, each 0.8 s out of an 18px-ish
+              blur, 105 % → 100 %, no drift; the whole word takes 1.8 s */}
+          <FluidTextLayer containerRef={headRef} targets={headTargets} introDelay={0} introDuration={1.8} introSpan={0.444} introBlur={26} introDrift={0} introScale={0.05} outro={headOutro} />
         </h1>
         <span ref={scriptRef} className="home-screen__script" aria-hidden="true">
           Design’s
-          <FluidTextLayer containerRef={scriptRef} targets={scriptTargets} introDelay={0.5} introDuration={1.4} />
+          <FluidTextLayer containerRef={scriptRef} targets={scriptTargets} introDelay={0} introDuration={0.01} mask={scriptInk} />
         </span>
       </div>
-      <p className="home-screen__tagline">
+      <p ref={taglineRef} className="home-screen__tagline">
         We imagine, design and engineer digital experiences that move businesses beyond the ordinary.
+        <FluidTextLayer containerRef={taglineRef} targets={taglineTargets} introDelay={0.9} introDuration={1.2} outro={taglineOutro} />
       </p>
     </main>
+    </div>
   );
 }

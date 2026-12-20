@@ -56,7 +56,7 @@ const PREVIEW_OUT = 0.3; // s, time constant of the dissolve when the cursor lea
 // smoke map below per pixel, and header controls the smoke reaches switch their tokens
 // (data-theme-preview). Nothing is inverted or faked.
 const PREVIEW_FOLLOW =
-  ".projects__header .projects__artboard > *:not(.projects__theme-toggle), .showcase__caption, .project-index, .back-to-top";
+  ".projects__header .projects__artboard > *:not(.projects__theme-toggle), .showcase__caption, .project-index, .back-to-top, .home-screen__headline, .home-screen__tagline";
 
 /** Shared smoke map of the hover preview (read by the WebGL layers). */
 export const themePreview = {

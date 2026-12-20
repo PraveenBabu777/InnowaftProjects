@@ -14,6 +14,7 @@
   --text-secondary: #8e8e8e; /* INNOWAFT, muted labels */
   --text-ghost: #b6b6b6; /* ON THE (de-emphasised headline line) */
   --text-stroke: #fffafa; /* ON THE outline = page colour */
+  --home-ink: #c8c8c8; /* Home headline "UN COMMON." */
   --surface: #ffffff; /* pills / raised surfaces */
   --surface-shadow: rgba(0, 0, 0, 0.05);
   --placeholder-a: #f4efef;
@@ -35,6 +36,7 @@
   --text-secondary: #8a8484;
   --text-ghost: #5f5a5a; /* stays the quieter line, as in light */
   --text-stroke: #121010; /* outline = page colour, same logic as light */
+  --home-ink: #3a3636; /* Home headline "UN COMMON." */
   --surface: #1e1b1b; /* slightly elevated dark surface */
   --surface-shadow: rgba(0, 0, 0, 0.45);
   --placeholder-a: #1a1717;
@@ -58,6 +60,7 @@
   --text-secondary: #8e8e8e; /* INNOWAFT, muted labels */
   --text-ghost: #b6b6b6; /* ON THE (de-emphasised headline line) */
   --text-stroke: #fffafa; /* ON THE outline = page colour */
+  --home-ink: #c8c8c8; /* Home headline "UN COMMON." */
   --surface: #ffffff; /* pills / raised surfaces */
   --surface-shadow: rgba(0, 0, 0, 0.05);
   --placeholder-a: #f4efef;
@@ -78,6 +81,7 @@
   --text-secondary: #8a8484;
   --text-ghost: #5f5a5a; /* stays the quieter line, as in light */
   --text-stroke: #121010; /* outline = page colour, same logic as light */
+  --home-ink: #3a3636; /* Home headline "UN COMMON." */
   --surface: #1e1b1b; /* slightly elevated dark surface */
   --surface-shadow: rgba(0, 0, 0, 0.45);
   --placeholder-a: #1a1717;

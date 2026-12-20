@@ -45,9 +45,9 @@ export const KOI = {
   /* water */
   ripple: {
     max: 32, // simultaneous ripples
-    speed: 95, // px/s, ring growth
-    life: 2.6, // s
-    wakeEvery: 0.32, // s, small wake rings at the head while swimming fast
+    speed: 70, // px/s, ring growth
+    life: 3.2, // s
+    wakeEvery: 0.6, // s, small wake rings at the head while swimming fast
   },
   waterTint: [0.62, 0.72, 0.76], // colour things fade towards under water
   clarity: 15, // px, the fish fades by e every this many px of depth

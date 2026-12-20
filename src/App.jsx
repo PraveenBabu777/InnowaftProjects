@@ -5,7 +5,6 @@ import HomeScreen from "./components/HomeScreen/HomeScreen";
 import ProjectsSection from "./components/ProjectsSection/ProjectsSection";
 import ProjectsShowcase from "./components/ProjectsShowcase/ProjectsShowcase";
 import SiteFooter from "./components/SiteFooter/SiteFooter";
-import FoggedGlass from "./components/FoggedGlass/FoggedGlass";
 import ProjectPage from "./components/ProjectPage/ProjectPage";
 import SiteHeader from "./components/ProjectsSection/SiteHeader";
 import { useProjectRoute, usePage } from "./router/useRoute";
@@ -39,8 +38,6 @@ export default function App({ onMounted }) {
         <FluidBackground src={architecturalBg} />
         <SiteHeader />
         <HomeScreen />
-        {/* condensation-covered glass with engraved type; drag to wipe it away */}
-        <FoggedGlass />
       </>
     );
   }

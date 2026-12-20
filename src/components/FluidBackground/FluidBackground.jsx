@@ -490,6 +490,8 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
       ghosts.push(g);
     };
     const samplePath = (t) => {
+      // the history can hold a single point (the pointer rested for longer than its 6 s window): nothing to interpolate
+      if (pathHistory.length < 2) return pathHistory[0] ? { x: pathHistory[0].x, y: pathHistory[0].y } : { x: mouseX, y: mouseY };
       let i = 1;
       while (i < pathHistory.length - 1 && pathHistory[i].t < t) i++;
       const a = pathHistory[i - 1], b = pathHistory[i];

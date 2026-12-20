@@ -155,13 +155,13 @@ export function startKoiStage() {
           float k = age / uLife;
           float rad = 4.0 + uSpeed * age * (1.0 - 0.3 * k) * (0.6 + 0.4 * r.w);
           float d = length(vXY - r.xy) - rad;
-          float w = 2.5 + 1.6 * age; // thin, crisp rings (wide ones read as a blurred smear)
-          float env = exp(-d * d / (w * w * 2.0)) * (1.0 - k) * (1.0 - k) * r.w;
-          h += env * sin(d / w * 2.8);
+          float w = 5.0 + 3.0 * age; // wide, soft rings
+          float env = exp(-d * d / (w * w * 2.0)) * (1.0 - k) * (1.0 - k) * smoothstep(0.0, 0.18, age) * r.w * 0.55;
+          h += env * sin(d / w * 1.9);
         }
         vec2 g = vec2(dFdx(h), dFdy(h));
-        float s = dot(g, vec2(-0.6, 0.8)) * 7.0;
-        float a = clamp(abs(s), 0.0, 1.0) * 0.16 + abs(h) * 0.012;
+        float s = dot(g, vec2(-0.6, 0.8)) * 3.0;
+        float a = clamp(abs(s), 0.0, 1.0) * 0.07 + abs(h) * 0.006;
         vec3 lit = vec3(1.0);
         vec3 dim = mix(vec3(0.2, 0.26, 0.3), vec3(0.0), uDark);
         gl_FragColor = vec4(s > 0.0 ? lit : dim, a);
@@ -451,21 +451,20 @@ export function startKoiStage() {
     for (let i = 0; i < N; i += 3) {
       const z = sim[i * 3 + 2];
       if ((prevZ[i] > 0) !== (z > 0)) {
-        const amp = i === 0 ? 0.9 : 0.35 + 0.4 * (1 - i / N);
+        const amp = i === 0 ? 0.5 : 0.2 + 0.25 * (1 - i / N);
         addRipple(sim[i * 3], sim[i * 3 + 1], amp);
       }
       prevZ[i] = z;
     }
     const tail = (N - 1) * 3;
     if ((prevZ[N - 1] > 0) !== (sim[tail + 2] > 0)) {
-      addRipple(sim[tail], sim[tail + 1], 1.0);
-      addRipple(sim[tail] + 6, sim[tail + 1] - 4, 0.5);
+      addRipple(sim[tail], sim[tail + 1], 0.6);
     }
     prevZ[N - 1] = sim[tail + 2];
     wakeT -= dt;
     if ((state === S.SWIM || state === S.IDLE) && head.v > 260 && wakeT <= 0) {
       wakeT = R.wakeEvery;
-      addRipple(head.x, head.y, clamp(head.v / 1500, 0.12, 0.4));
+      addRipple(head.x, head.y, clamp(head.v / 2500, 0.08, 0.2));
     }
 
     // cursor: hidden once the head is out of the water, back when the fish is gone

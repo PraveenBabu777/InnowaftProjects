@@ -6,8 +6,13 @@
   font-display: swap;
 }
 
-.home-screen {
+/* scroll room for closing the screen (HomeScreen.jsx); the screen itself stays pinned */
+.home-scroll {
   position: relative;
+}
+.home-screen {
+  position: sticky;
+  top: 0;
   z-index: 1; /* above the fixed fluid background, under the header / projects section (z 2) */
   overflow: hidden;
 }
@@ -36,15 +41,14 @@
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
-  color: #c8c8c8;
 }
-[data-theme="dark"] .home-screen__headline {
-  color: #3a3636;
-}
+/* the ink comes from --home-ink (theme.css), so the hover preview and the switch recolour
+   it like the Projects heading; the spans set it themselves so each can be previewed */
 .home-screen__un,
 .home-screen__common {
   position: absolute;
   display: block;
+  color: var(--home-ink);
 }
 .home-screen__un {
   left: calc(32 * var(--u));
@@ -98,6 +102,13 @@
   font-size: calc(18 * var(--u));
   line-height: 1.28;
   color: var(--text-primary, #3a3a3a);
+}
+/* Portrait phones: the stage is width-limited and tiny, so drop it below the header
+   (logo + buttons) instead of letting "UN" run underneath the logo. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .home-screen__stage {
+    top: 15vh;
+  }
 }
 @media (max-width: 767px) {
   .home-screen__tagline {

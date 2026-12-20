@@ -24,12 +24,26 @@ import { knockout, KNOCKOUT_GLSL, createKnockoutSampler, publishKnockout, clearK
  *   knockedOut      this text is cut by the knockout source above it (WE WORK)
  *   introDelay      s after the visitor enters the site before this text's entrance starts
  *   introDuration   s the entrance takes
+ *   introSpan       0..1, one letter's share of the entrance (default 0.4; the rest is the stagger)
+ *   introBlur       px: how soft a letter is when it starts (default 0.09 × font size)
+ *   introDrift      × font size: upward drift into place (default 0.045)
+ *   introScale      how much bigger a letter starts, scaling down onto its place (0 = none; the
+ *                   per-letter centre needs a short text: at most 12 letters)
+ *   hold            ref; while hold.current is true the copy stays invisible (something else, e.g. the
+ *                   handwriting on the home screen, draws the text) and appears when it turns false
  *   letters         optional sequence object for text that changes (the rotating word):
  *                   { version, inAt, outAt } (performance.now() ms). Each letter fades in
  *                   left → right with a small upward drift from inAt, and fades out the same
  *                   way from outAt. Bumping version repaints the text (new word).
  *                   Replaces the one-time entrance.
  *   onReady         called once the warped copy is showing
+ *   outro           optional () => 0..1: the entrance played backwards (1 = gone; last letter leaves
+ *                   first). The home screen closes this way on scroll; it replaces the smoke dissolve.
+ *   mask            optional (ctx, now) => 'hide' | 'mask' | 'full'. Called every frame with a 2D
+ *                   context for the mask canvas (already cleared, in this layer's CSS px). 'mask':
+ *                   the copy shows only where the mask paints (the handwriting, drawn as it goes);
+ *                   'hide': nothing shows; 'full': the copy shows as it is. The mask is warped with
+ *                   the copy, so a stroke moves with the fluid as it is drawn.
  *
  * Entrance (once, after the entry screen): like the rotating word's change — the
  * letters fade in out of a soft blur one after another (reading order), drifting
@@ -42,7 +56,8 @@ const PAD = 28; // px of room around the text for the fluid warp
 const OUTLINE_BOLD = 1.0; // px each letter edge grows outward (0 = Anton SC's normal weight)
 const OUTLINE_GAP = 0.6; // transparent gap = this × the CSS -webkit-text-stroke width (5px → 3px)
 const TEXT_FLUID = 1.0; // how strongly the text follows the background fluid (1 = same as background)
-const INTRO_SPAN = 0.4; // one letter's share of the entrance (the rest is the left → right stagger)
+const INTRO_SPAN = 0.4; // default: one letter's share of the entrance (the rest is the left → right stagger)
+const MAX_CENTRES = 12; // letters whose centre the shader knows (for the entrance's scale)
 const INTRO_BLUR = 0.09; // × font size: how soft a letter is when it starts to appear
 const INTRO_DRIFT = 0.045; // × font size: how far a letter drifts up into place
 // Per-letter sequence (the rotating word, `letters` prop) — shared with RotatingWord's timing
@@ -57,6 +72,15 @@ const entered = { t: 0 };
 if (typeof window !== "undefined") {
   if (window.__innowaftEntered) entered.t = performance.now();
   else window.addEventListener("innowaft:entered", () => { entered.t = performance.now(); }, { once: true });
+}
+
+/** Runs cb once the visitor is in the site (now, if already); returns a cancel function. */
+export function onSiteEntered(cb) {
+  if (typeof window === "undefined") return () => {};
+  if (window.__innowaftEntered) { cb(); return () => {}; }
+  const h = () => cb();
+  window.addEventListener("innowaft:entered", h, { once: true });
+  return () => window.removeEventListener("innowaft:entered", h);
 }
 
 const VERT = `
@@ -76,11 +100,17 @@ uniform float u_dispPx;   // displacement → CSS px
 uniform sampler2D u_order; // entrance: each letter's turn (0 first … 1 last)
 uniform float u_intro;     // entrance progress 0 → 1 (1 = done)
 uniform float u_blur, u_drift; // px
+uniform float u_span;      // entrance: one letter's share of the progress
+uniform float u_scaleAmt;  // entrance: extra size a letter starts with (0.05 = 105 %)
+uniform float u_count;     // entrance: number of letters in the order map - 1
+uniform vec2 u_ctr[${MAX_CENTRES}];  // entrance: letter centres, 0..1 of the canvas
 uniform sampler2D u_reveal;  // the background's reveal map (Dark mode), screen space, rows bottom-up
 uniform vec4 u_rect;         // this canvas on screen: left, top, width, height (CSS px)
 uniform vec2 u_view;         // viewport size (CSS px)
 uniform float u_adapt;       // 0..1: how much the letters darken over the revealed artwork
 uniform vec3 u_prevColor;    // the text's colour in the previewed theme (theme-toggle hover)
+uniform sampler2D u_mask;    // the copy's visibility mask (the handwriting), same space as u_tex
+uniform float u_masked;      // 1 = the copy is cut by u_mask (0 = the whole copy shows)
 uniform float u_letters;     // 1 = per-letter in/out sequence (the rotating word)
 uniform float u_inT, u_outT; // s since this word's reveal / departure started (< 0 = not yet)
 uniform float u_stagger, u_durIn, u_durOut, u_driftOut;
@@ -111,19 +141,34 @@ void main() {
     col = texture2D(u_tex, suv) * a;
   } else if (u_intro < 1.0) {
     // entrance: this letter's turn → it fades in out of a soft blur, drifting up into place
-    float o = texture2D(u_order, uv).r;
-    float t = clamp((u_intro - o * (1.0 - ${INTRO_SPAN.toFixed(2)})) / ${INTRO_SPAN.toFixed(2)}, 0.0, 1.0);
-    t = t * t * (3.0 - 2.0 * t);
-    if (t <= 0.0) { gl_FragColor = vec4(0.0); return; }
-    vec2 suv = uv - vec2(0.0, (1.0 - t) * u_drift) / u_size;
-    float r = (1.0 - t) * u_blur;
+    vec4 ov = texture2D(u_order, uv);
+    // (letters painted as shapes + a wide halo: outside the halo nothing can show, skip the blur)
+    if (u_scaleAmt > 0.0 && ov.a < 0.004) { gl_FragColor = vec4(0.0); return; }
+    float o = ov.r;
+    float lt = clamp((u_intro - o * (1.0 - u_span)) / u_span, 0.0, 1.0);
+    if (lt <= 0.0) { gl_FragColor = vec4(0.0); return; }
+    float t = lt * lt * (3.0 - 2.0 * lt);           // opacity: soft in, soft out
+    float k = 1.0 - lt;
+    float m = 1.0 - k * k * k;                       // motion, size and focus: ease-out, a long gentle settle
+    vec2 suv = uv - vec2(0.0, (1.0 - m) * u_drift) / u_size;
+    if (u_scaleAmt > 0.0) {
+      // starts a little larger, scaling down onto its place around its own centre
+      float idx = floor(o * u_count + 0.5);
+      vec2 c = vec2(0.5);
+      for (int i = 0; i < ${MAX_CENTRES}; i++) if (float(i) == idx) c = u_ctr[i];
+      suv = c + (suv - c) / (1.0 + u_scaleAmt * (1.0 - m));
+    }
+    float r = (1.0 - m) * u_blur;
     if (r < 0.35) col = texture2D(u_tex, suv);
     else {
       vec4 acc = vec4(0.0); float ws = 0.0;
-      for (int i = 0; i < 16; i++) {
+      // the spiral is turned by a fixed per-pixel angle: no visible tap pattern that crawls as the
+      // radius shrinks (it read as shimmer); stable per pixel, so it never flickers between frames
+      float rot = fract(sin(dot(floor(px * 2.0), vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+      for (int i = 0; i < 24; i++) {
         float fi = float(i);
-        float rr = r * sqrt((fi + 0.5) / 16.0);
-        float a = fi * 2.3999632;
+        float rr = r * sqrt((fi + 0.5) / 24.0);
+        float a = fi * 2.3999632 + rot;
         float wt = 1.0 - 0.55 * rr / r;
         acc += texture2D(u_tex, suv + vec2(cos(a), sin(a)) * rr / u_size) * wt;
         ws += wt;
@@ -134,6 +179,8 @@ void main() {
   } else {
     col = texture2D(u_tex, uv);
   }
+  // the handwriting: sampled at the same warped uv, so the written strokes move with the fluid too
+  if (u_masked > 0.5) col *= texture2D(u_mask, uv).a;
   // over the revealed (light) artwork the light letters turn dark, so they stay readable
   if (u_adapt > 0.0) {
     vec2 sp = u_rect.xy + v_uv * u_rect.zw;
@@ -202,12 +249,15 @@ function paintGlyph(ctx, svg, box, scale, mask) {
 
 /** Entrance order map: every letter's box painted with its position in the reading order
     (0 = first … 1 = last; white = anything outside the letters, which appears last). */
-function paintOrder(ctx, container, elements, scale, res, byIndex = false) {
+function paintOrder(ctx, container, elements, scale, res, byIndex = false, halo = 0) {
   const box = container.getBoundingClientRect();
   ctx.setTransform(res, 0, 0, res, 0, 0);
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, ctx.canvas.width / res, ctx.canvas.height / res);
   const boxes = [];
+  const glyphs = []; // each letter's outline position (for the halo mode)
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
   for (const el of elements) {
     const node = el.firstChild;
     if (!node || node.nodeType !== 3) continue;
@@ -239,17 +289,39 @@ function paintOrder(ctx, container, elements, scale, res, byIndex = false) {
       for (let k = 0; k < it.text.length; k++) {
         const next = ctx.measureText(it.text.slice(0, k + 1)).width;
         boxes.push([x + prev, y - asc - padY, next - prev, asc + desc + 2 * padY]);
+        glyphs.push([it.text[k], x + prev, y, ctx.font]);
         prev = next;
       }
     }
   }
   const n = Math.max(1, boxes.length - 1);
+  const grey = (i) => (byIndex ? Math.min(250, i) : Math.round((i / n) * 254)); // index mode: 0, 1, 2 … per letter
+  if (halo > 0) {
+    // Big letters that overlap each other's boxes (UN over COMMON): paint the letters' own shapes.
+    // First a thick margin around every letter (the soft edge of its blur reaches past it, and
+    // anti-aliased edges must blend with the letter's own turn, not the white), then the exact
+    // shapes on top, so a neighbour's margin never takes over a letter.
+    ctx.lineJoin = "round";
+    glyphs.forEach(([ch, gx, gy, font], i) => {
+      ctx.font = font;
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${grey(i)},${grey(i)},${grey(i)})`;
+      ctx.lineWidth = 2 * halo;
+      ctx.strokeText(ch, gx, gy);
+      ctx.fillText(ch, gx, gy);
+    });
+    glyphs.forEach(([ch, gx, gy, font], i) => {
+      ctx.font = font;
+      ctx.fillStyle = `rgb(${grey(i)},${grey(i)},${grey(i)})`;
+      ctx.fillText(ch, gx, gy);
+    });
+    return boxes.map(([bx, by, bw, bh]) => [bx + bw / 2, by + bh / 2]);
+  }
   boxes.forEach(([bx, by, bw, bh], i) => {
-    const g = byIndex ? Math.min(250, i) : Math.round((i / n) * 254); // index mode: 0, 1, 2 … per letter
-    ctx.fillStyle = `rgb(${g},${g},${g})`;
+    ctx.fillStyle = `rgb(${grey(i)},${grey(i)},${grey(i)})`;
     // a touch wider so neighbouring letters meet (no gaps); later letters paint over earlier ones
     ctx.fillRect(bx - 0.5, by, bw + 1, bh);
   });
+  return boxes.map(([bx, by, bw, bh]) => [bx + bw / 2, by + bh / 2]); // letter centres (canvas CSS px)
 }
 
 /** Draw copies of the text elements into a 2D canvas, matching the page exactly. */
@@ -315,7 +387,7 @@ function paintText(ctx, container, elements, scale, res, mask = false) {
   }
 }
 
-export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, knockoutSource = false, knockedOut = false, introDelay = 0, introDuration = 1.2, letters = null, onReady = null }) {
+export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, knockoutSource = false, knockedOut = false, introDelay = 0, introDuration = 1.2, introSpan = INTRO_SPAN, introBlur = null, introDrift = INTRO_DRIFT, introScale = 0, hold = null, letters = null, onReady = null, outro = null, mask = null }) {
   const ref = useRef(null);
   const [gen, setGen] = useState(0); // bumped if the browser drops the WebGL context → fresh canvas
 
@@ -412,7 +484,15 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
       order.height = cssH * res;
       const orderTex = gl.createTexture();
       const paintOrderTex = (sc) => {
-        paintOrder(order.getContext("2d"), container, elements, sc, res, !!letters);
+        const centres = paintOrder(order.getContext("2d"), container, elements, sc, res, !!letters, introScale > 0 ? (introBlur ?? 0) * 1.3 : 0);
+        if (introScale > 0 && !letters && centres.length <= MAX_CENTRES) {
+          const flat = new Float32Array(MAX_CENTRES * 2);
+          centres.forEach(([cx, cy], i) => { flat[i * 2] = cx / cssW; flat[i * 2 + 1] = cy / cssH; });
+          gl.useProgram(prog);
+          gl.uniform2fv(gl.getUniformLocation(prog, "u_ctr"), flat);
+          gl.uniform1f(gl.getUniformLocation(prog, "u_count"), Math.max(1, centres.length - 1));
+          gl.uniform1f(gl.getUniformLocation(prog, "u_scaleAmt"), introScale);
+        }
         gl.activeTexture(gl.TEXTURE3);
         gl.bindTexture(gl.TEXTURE_2D, orderTex);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -453,6 +533,24 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
       gl.uniform1i(u("u_tex"), 0);
       gl.uniform1i(u("u_disp"), 1);
       gl.uniform1i(u("u_order"), 3);
+      // the visibility mask (unit 6), only for a copy that is cut by one (the home screen's handwriting)
+      const uMasked = u("u_masked");
+      const maskTex = gl.createTexture();
+      let maskCv = null, maskCtx = null, maskState = "full";
+      if (mask) {
+        maskCv = document.createElement("canvas");
+        maskCv.width = cssW * res;
+        maskCv.height = cssH * res;
+        maskCtx = maskCv.getContext("2d");
+        gl.uniform1i(u("u_mask"), 6);
+        gl.activeTexture(gl.TEXTURE6);
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       // the background's reveal map (unit 4): a black 1×1 until the background shares one
       gl.uniform1i(u("u_reveal"), 4);
       const revealTex = gl.createTexture();
@@ -469,8 +567,9 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
       const uPrevColor = u("u_prevColor");
       let prevFor = null;
       let revealSeen = -1;
-      gl.uniform1f(u("u_blur"), fontPx * INTRO_BLUR);
-      gl.uniform1f(u("u_drift"), fontPx * (letters ? LETTER_DRIFT_IN : INTRO_DRIFT));
+      gl.uniform1f(u("u_blur"), introBlur ?? fontPx * INTRO_BLUR);
+      gl.uniform1f(u("u_drift"), fontPx * (letters ? LETTER_DRIFT_IN : introDrift));
+      gl.uniform1f(u("u_span"), introSpan);
       gl.uniform1f(u("u_letters"), letters ? 1 : 0);
       gl.uniform1f(u("u_stagger"), LETTER_STAGGER);
       gl.uniform1f(u("u_durIn"), LETTER_IN);
@@ -479,11 +578,22 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
       const uInT = u("u_inT"), uOutT = u("u_outT");
       let lettersSeen = letters ? letters.version : 0;
       const uIntro = u("u_intro");
+      // The entrance runs on this layer's own clock, advanced frame by frame with each step capped
+      // at 1/30 s: a slow frame (the entry screen leaving, a texture upload) delays the letters a
+      // little instead of making them jump, so the reveal stays fluid.
+      let introClock = -1, clockAt = 0;
       const introAt = () => {
         if (!entered.t) return 0; // still behind the entry screen: hidden
-        const t = (performance.now() - entered.t) / 1000 - introDelay;
-        return Math.min(1, Math.max(0, t / introDuration));
+        const now = performance.now();
+        if (introClock < 0) introClock = Math.max(0, (now - entered.t) / 1000);
+        else introClock += Math.min(1 / 30, Math.max(0, (now - clockAt) / 1000));
+        clockAt = now;
+        if (hold?.current) return 0; // drawn by something else for now (the handwriting)
+        const t = introClock - introDelay;
+        const intro = Math.min(1, Math.max(0, t / introDuration));
+        return outro ? Math.min(intro, 1 - outro()) : intro;
       };
+      const outroRef = outro; // read in the frame loop (the effect does not re-run for it)
       uSize = u("u_size");
       gl.uniform2f(uSize, cssW, cssH);
       gl.uniform1f(u("u_koOn"), 0);
@@ -510,6 +620,22 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
         gl.bindTexture(gl.TEXTURE_2D, fluid.texture);
         gl.activeTexture(gl.TEXTURE3);
         gl.bindTexture(gl.TEXTURE_2D, orderTex);
+        if (maskCv) {
+          // the copy shows where the mask paints (the handwriting, as it is drawn; the whole word once written)
+          maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+          maskCtx.clearRect(0, 0, maskCv.width, maskCv.height);
+          maskCtx.setTransform(res, 0, 0, res, PAD * res, PAD * res); // the container's CSS px
+          const st = mask(maskCtx, now);
+          gl.uniform1f(uMasked, st === "full" ? 0 : 1);
+          if (st !== "full" && (st === "mask" || st !== maskState)) {
+            gl.activeTexture(gl.TEXTURE6);
+            gl.bindTexture(gl.TEXTURE_2D, maskTex);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, maskCv);
+            gl.activeTexture(gl.TEXTURE0);
+          }
+          maskState = st;
+        }
         gl.uniform1f(uIntro, introAt());
         if (letters) {
           if (letters.version !== lettersSeen) {
@@ -542,7 +668,7 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
         const toCss = cssW / Math.max(1, rect.width);
         gl.uniform1f(uDispPx, DISPLACEMENT * TEXT_FLUID * toCss);
         ko?.update(rect, toCss, DISPLACEMENT * TEXT_FLUID * toCss, smokeAmount(knockout.delay));
-        gl.uniform1f(uSmoke, smokeAmount(smokeDelay));
+        gl.uniform1f(uSmoke, outroRef || mask ? 0 : smokeAmount(smokeDelay)); // the home screen's copies close by their own outro / handwriting, not by smoke
         const pinTop = heroPin.el ? heroPin.el.getBoundingClientRect().top : -window.scrollY;
           gl.uniform2f(uSmokeOrigin, rect.left * toCss, (rect.top - pinTop) * toCss); // locked to the letters
         gl.clear(gl.COLOR_BUFFER_BIT);
@@ -576,6 +702,10 @@ export default function FluidTextLayer({ containerRef, targets, smokeDelay = 0, 
         order.width = cssW * res;
         order.height = cssH * res;
         paintOrderTex(sc);
+        if (maskCv) {
+          maskCv.width = cssW * res;
+          maskCv.height = cssH * res;
+        }
       };
       ro = new ResizeObserver(() => relayout());
       ro.observe(container);
