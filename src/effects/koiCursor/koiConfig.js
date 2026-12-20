@@ -53,13 +53,13 @@ export const KOI = {
   clarity: 15, // px, the fish fades by e every this many px of depth
 
   /* look */
-  shadow: { offset: [10, -15], blur: 8, opacity: 0.34, opacityDark: 0.5 },
+  shadow: { offset: [6, -9], blur: 2.2, opacity: 0.3, opacityDark: 0.45 }, // short, tight contact shadow
   colors: {
     pearl: "#f5f0e6",
     pearlShade: "#e9e1d3",
-    vermilion: "#e0140c",
-    red: "#c80f0b",
-    crimson: "#8f070b",
+    vermilion: "#ec140c",
+    red: "#d40f0a",
+    crimson: "#7a0508",
   },
 
   /* pointer targets where the system cursor stays visible (text carets, links, buttons) */

@@ -8,9 +8,6 @@
   z-index: 2147483647; /* same as the preloader; added later in the DOM, so on top */
 }
 
-/* While the fish is out of the water it is the cursor; links, buttons and text
-   fields keep the system cursor so they stay precise to use. */
-html.koi-cursor-on:not(.koi-cursor--native),
-html.koi-cursor-on:not(.koi-cursor--native) * {
-  cursor: none !important;
-}
+/* The system cursor stays visible on project pages, alongside the fish (no
+   `cursor: none` rule here any more). The koi-cursor-on / --native classes that
+   koiStage.js still toggles are harmless: they have no styles attached. */

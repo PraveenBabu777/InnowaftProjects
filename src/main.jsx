@@ -5,6 +5,7 @@ import "@fontsource/poppins/latin-600-italic.css"; // projects copy (heavy itali
 import "@fontsource/montserrat/500.css"; // project overview text (Montserrat Medium)
 import "@fontsource/montserrat/700.css"; // project titles (Montserrat Bold)
 import "@fontsource/montserrat/800.css"; // rotating hero word (Montserrat ExtraBold)
+import "@fontsource/dm-sans/latin-500-italic.css"; // home hero tagline
 import "@fontsource/montserrat/900.css"; // V3 hero heading (Montserrat Black)
 import "@fontsource/poppins/latin-400.css"; // footer labels (Latin only: all the footer needs)
 import "@fontsource/poppins/latin-500.css"; // footer text + links

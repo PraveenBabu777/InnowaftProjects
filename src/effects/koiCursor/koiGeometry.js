@@ -45,10 +45,10 @@ const shadeC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 /** half width of the body at u: round blunt head, broad shoulders, long taper. */
 export function halfW(u) {
-  const head = Math.sqrt(clamp01(1 - (1 - Math.min(u / 0.17, 1)) ** 2));
-  const taper = 1 - 0.75 * sstep(0.2, 1.02, u);
+  const head = Math.sqrt(clamp01(1 - (1 - Math.min(u / 0.3, 1)) ** 2.0)); // egg-shaped, rounded snout
+  const taper = 1 - 0.8 * sstep(0.26, 1.02, u);
   const close = 1 - sstep(0.985, 1.07, u); // closes the body under the tail plume
-  return (0.104 * head * taper + 0.0015) * (0.06 + 0.94 * close);
+  return (0.124 * head * taper + 0.0015) * (0.06 + 0.94 * close);
 }
 const topH = (u) => halfW(u) * 0.84 * (1 + 0.08 * (1 - u));
 const botH = (u) => halfW(u) * 0.62;
@@ -176,11 +176,11 @@ export function buildBody() {
 
 export function buildForehead() {
   const b = new Builder();
-  const uc = 0.112, ax = 0.05, by = 0.06, LAYERS = 7;
+  const uc = 0.175, ax = 0.078, by = 0.086, LAYERS = 10;
   for (let i = 0; i < LAYERS; i++) {
-    const s = 1 - i * 0.118;
-    const shift = -i * 0.0045;
-    const lift = i * 0.0042;
+    const s = 1 - i * 0.088;
+    const shift = -i * 0.004;
+    const lift = i * 0.0036;
     b.grid(12, 72, (r, k) => {
       const th = k * TAU;
       const edge = 1 + 0.03 * Math.sin(th * 7 + i * 1.3) + 0.018 * Math.sin(th * 13 + i * 2.1);
@@ -202,18 +202,18 @@ export function buildOrnament() {
   const b = new Builder();
   const rand = rng(7);
   const ribbons = [
-    { start: 0.4, off: 0.006, w: 1.0, tone: 0 },
-    { start: 0.56, off: 0.016, w: 0.55, tone: 1 },
-    { start: 0.66, off: -0.01, w: 0.5, tone: 2 },
-    { start: 0.74, off: 0.024, w: 0.45, tone: 1 },
-    { start: 0.8, off: -0.018, w: 0.42, tone: 0 },
+    { start: 0.3, off: -0.024, w: 1.0, tone: 0 },
+    { start: 0.5, off: -0.012, w: 0.6, tone: 1 },
+    { start: 0.62, off: 0.006, w: 0.7, tone: 2 },
+    { start: 0.72, off: 0.02, w: 0.6, tone: 1 },
+    { start: 0.8, off: -0.004, w: 0.8, tone: 0 },
   ];
   ribbons.forEach((rb, k) => {
     b.grid(70, 6, (t, sa) => {
       const s = sa * 2 - 1;
       const u = rb.start + (1.06 - rb.start) * t;
       // a thin red line along the back that swells towards the tail, as in the reference
-      let w = (0.0025 + 0.05 * t ** 2.2) * rb.w * (1 + 0.22 * Math.sin(t * 23 + k * 2.3));
+      let w = (0.007 + 0.1 * t ** 1.8) * rb.w * (1 + 0.22 * Math.sin(t * 23 + k * 2.3));
       w = Math.min(w, halfW(u) * 0.92);
       const yc = rb.off * sstep(0, 0.4, t) + 0.013 * Math.sin(t * 7 + k * 1.7) * t;
       let y = yc + s * w;
@@ -226,10 +226,10 @@ export function buildOrnament() {
     });
   });
   // flecks: small red chips scattered on the upper body, mostly on one flank (as in the reference)
-  for (let f = 0; f < 110; f++) {
-    const u = 0.5 + rand() * 0.52;
-    const side = rand() < 0.72 ? 1 : -1;
-    const yc = side * halfW(u) * (0.2 + rand() * 0.75);
+  for (let f = 0; f < 70; f++) {
+    const u = 0.42 + rand() * 0.6;
+    const side = rand() < 0.75 ? -1 : 1;
+    const yc = -0.02 + side * halfW(u) * (0.05 + rand() * 0.6) * (rand() < 0.5 ? 0.5 : 1);
     const r = 0.0035 + rand() * 0.009 * (0.5 + u);
     const rot = rand() * TAU, ell = 0.5 + rand() * 0.5;
     const tone = mixC(C.vermilion, C.crimson, rand() * 0.6);
@@ -248,55 +248,22 @@ export function buildOrnament() {
 /* ---------- 6 + 7. pectoral fins: broad, swept, finely grooved pearl lobes ---------- */
 
 export function buildPectoral(side) {
+  // a fan of grooved rays from a narrow root: straight-ish leading edge, swept trailing edge,
+  // rounded outer rim with a few soft scallops (as the reference's piped wings)
   const b = new Builder();
-  const root = 0.185;
-  b.grid(26, 18, (a, bb) => {
-    const tipRound = a > 0.78 ? Math.sqrt(clamp01(1 - ((a - 0.78) / 0.22) ** 2)) : 1;
-    const chord = (0.125 * (1 - 0.42 * a) + 0.025 * Math.sin(Math.PI * a)) * (0.25 + 0.75 * tipRound);
-    const lead = root + 0.11 * a ** 1.35 + 0.018 * a;
-    const frill = 0.011 * Math.sin(a * 27 + side) * bb ** 4 + 0.006 * Math.sin(a * 61) * bb ** 6;
-    const x = lead + bb * chord + frill + (1 - tipRound) * 0.04 * bb;
-    const y = side * (halfW(root + 0.05) * 0.78 + 0.235 * a * (1 - 0.1 * bb));
-    const z = -0.004 + 0.026 * a * a + 0.011 * Math.sin(Math.PI * bb) * (1 - 0.5 * a) - 0.008 * bb * a;
-    const edge = Math.max(sstep(0.72, 1, bb), sstep(0.8, 1, a));
-    const c = mixC(C.pearl, C.pearlShade, 0.25 * bb);
-    return { p: [x, y, z], uv: [a, bb + 0.05 * Math.sin(a * 5)], c: [...c, 1 - 0.28 * edge], a: [a, bb, side, 0] };
+  const root = 0.26;
+  const x0 = root, y0 = side * halfW(root) * 0.72;
+  b.grid(28, 40, (a, bb) => {
+    const th = -0.12 + 1.02 * bb; // ray angle from straight sideways (0) towards the tail
+    const R = (0.27 - 0.11 * bb ** 1.3) * (1 + 0.05 * Math.abs(Math.sin(bb * Math.PI * 3.5)) ** 0.6);
+    const rr = R * (0.1 + 0.9 * a);
+    const bow = -0.018 * Math.sin(Math.PI * a) * (1 - bb); // leading edge bows forward a little
+    const x = x0 + rr * Math.sin(th) + bow;
+    const y = y0 + side * rr * Math.cos(th);
+    const z = -0.006 + 0.03 * a * a + 0.008 * Math.sin(Math.PI * bb) * a;
+    const c = mixC(C.pearl, C.pearlShade, 0.15 + 0.25 * bb * a);
+    return { p: [x, y, z], uv: [a, bb * 1.7], c: [...c, 1 - 0.22 * sstep(0.88, 1, a)], a: [a, bb, side, 0] };
   });
-  return b.build(true);
-}
-
-/* ---------- 8. dorsal fin: a low, translucent fringe along the back with red tips ---------- */
-
-export function buildDorsal() {
-  const b = new Builder();
-  const u0 = 0.33, u1 = 0.76;
-  b.grid(60, 8, (t, h) => {
-    const u = u0 + (u1 - u0) * t;
-    const height = 0.05 * Math.sin(Math.PI * t) ** 0.8 * (1 + 0.28 * Math.sin(t * 70) * h);
-    const x = u + 0.03 * h * h; // swept back
-    const z = topZ(u, 0) - 0.006 + height * h;
-    const y = 0.004 * Math.sin(t * 9) * h;
-    const c = mixC(C.pearl, C.vermilion, sstep(0.55, 1, h) * 0.75);
-    return { p: [x, y, z], uv: [t, t * 9.0 + h * 0.2], c: [...c, 1 - 0.35 * h], a: [t, h, 0, 0] };
-  });
-  return b.build(true);
-}
-
-/* ---------- 9. pelvic fins: a small swept pair under the body, red-tipped ---------- */
-
-export function buildPelvic() {
-  const b = new Builder();
-  for (const side of [1, -1]) {
-    const root = 0.5;
-    b.grid(14, 10, (a, bb) => {
-      const chord = 0.07 * (1 - 0.5 * a);
-      const x = root + 0.08 * a ** 1.2 + bb * chord + 0.006 * Math.sin(a * 20) * bb ** 3;
-      const y = side * (halfW(root) * 0.55 + 0.09 * a);
-      const z = -botH(root) * 0.55 + 0.012 * a - 0.006 * Math.sin(Math.PI * bb);
-      const c = mixC(C.pearl, C.vermilion, sstep(0.55, 1, a) * 0.7);
-      return { p: [x, y, z], uv: [a, bb], c: [...c, 1 - 0.3 * sstep(0.7, 1, a)], a: [a, bb, side, 0] };
-    });
-  }
   return b.build(true);
 }
 
@@ -321,27 +288,40 @@ function strand(b, o) {
 export function buildTail() {
   const b = new Builder();
   const rand = rng(31);
-  const N = 26;
+  const P = KOI.plume;
+  // the plume's core: one broad sheet that fans out and swings to one side (as the reference)
+  b.grid(70, 16, (t, sa) => {
+    const s = sa * 2 - 1;
+    const ragged = 1 - 0.14 * Math.abs(Math.sin(s * 5.3 + 1.1)) ** 2; // uneven, torn-looking tip
+    const x = 0.8 + (P + 0.14) * t * ragged;
+    const half = halfW(0.8) * 0.8 * (1 - t) ** 2 + 0.27 * P * Math.sin(Math.PI * (0.03 + 0.97 * t ** 1.35)) ** 0.75; // widest high up
+    const yc = -0.015 - 0.3 * P * t ** 1.3 + 0.03 * P * Math.sin(TAU * t); // sweeps to the fish's right
+    const edge = 1 + 0.12 * Math.sin(t * 19 + s * 3) * Math.abs(s) ** 3;
+    const y = yc + s * half * edge;
+    const z = 0.012 + 0.028 * (1 - s * s) * (1 - t) + 0.01 * Math.sin(t * 13 + s * 5);
+    const c = mixC(mixC(C.red, C.vermilion, 0.5 + 0.5 * Math.sin(s * 7 + t * 9)), C.crimson, 0.35 * s * s + 0.15 * (1 - t));
+    return { p: [x, y, z], uv: [t * P * 1.4, sa * 2.2 + 0.25 * Math.sin(t * 6)], c: [...c, sstep(0, 0.08, t) * (1 - sstep(0.95, 1, t) * 0.6)], a: [s * 1.3, 0.05, 0.8, yc] };
+  });
+  // layered ribbons over the sheet: the curling, piped strands of the sculpture
+  const N = 44;
   for (let k = 0; k < N; k++) {
-    const r1 = rand(), r2 = rand(), r3 = rand();
-    const rootU = 0.84 + 0.16 * r1;
-    const rootY = (r2 - 0.5) * 1.7 * halfW(rootU);
-    const spread = (rand() - 0.5) * 0.85 + 0.07;
-    const len = (0.5 + 0.45 * r3) * (1 - 0.25 * Math.abs(spread)) * KOI.plume;
-    const red = Math.abs(rootY) < halfW(rootU) * 0.45 || rand() < 0.68;
+    const r1 = rand(), r3 = rand();
+    const rootU = 0.82 + 0.2 * r1;
+    const rootY = -0.02 + (rand() - 0.5) * 1.5 * halfW(rootU);
+    const spread = (rand() - 0.72) * 0.75;
+    const len = (0.5 + 0.6 * r3) * (1 - 0.15 * Math.abs(spread)) * P;
     const tint = rand();
-    const color = red
-      ? (t, s) => [...mixC(mixC(C.crimson, C.vermilion, sstep(0.0, 0.35, t)), C.red, tint * 0.6 * (1 - Math.abs(s) * 0.3)), 1]
-      : (t) => [...mixC(C.pearl, C.vermilion, sstep(0.55, 1, t) * (tint > 0.5 ? 0.85 : 0.15)), 1];
+    const color = (t, s) => [...mixC(mixC(C.crimson, C.vermilion, sstep(0.0, 0.3, t) * (0.6 + 0.4 * tint)), C.red, tint * 0.5 * (1 - Math.abs(s) * 0.4)), 1];
     strand(b, {
       rootU, rootY, len, spread, k,
-      wmax: 0.012 + 0.024 * rand(),
-      twist: (rand() - 0.5) * 3.2,
-      z: 0.008 + k * 0.0017 + (rand() - 0.5) * 0.01,
-      lift: rand() - 0.5,
+      wmax: 0.018 + 0.035 * rand(),
+      twist: (rand() - 0.5) * 1.6,
+      curl: 0.025 + 0.02 * rand(),
+      z: 0.02 + k * 0.0011 + (rand() - 0.5) * 0.008,
+      lift: rand() - 0.3,
       color,
       phase: rand() * TAU,
-      amp: 0.05 + 0.06 * rand(),
+      amp: 0.04 + 0.05 * rand(),
     });
   }
   return b.build(true);
@@ -352,17 +332,17 @@ export function buildTail() {
 export function buildFilaments() {
   const b = new Builder();
   const rand = rng(53);
-  for (let k = 0; k < 46; k++) {
-    const fromPlume = k > 26;
-    const side = rand() < 0.66 ? 1 : -1;
-    const rootU = fromPlume ? 0.95 + rand() * 0.35 : 0.42 + rand() * 0.55;
+  for (let k = 0; k < 18; k++) {
+    const fromPlume = k > 8;
+    const side = rand() < 0.8 ? -1 : 1;
+    const rootU = fromPlume ? 0.95 + rand() * 0.35 : 0.6 + rand() * 0.4;
     const rootY = fromPlume ? (rand() - 0.5) * 0.12 : side * halfW(rootU) * 0.9;
-    const red = rand() < 0.8;
+    const red = true;
     const tone = mixC(C.vermilion, C.crimson, rand() * 0.5);
     strand(b, {
       rootU, rootY, k, side,
-      len: fromPlume ? 0.25 + 0.45 * rand() : 0.18 + 0.45 * rand(),
-      spread: side * (fromPlume ? 0.3 + 0.6 * rand() : 0.35 + 0.7 * rand()),
+      len: fromPlume ? 0.15 + 0.25 * rand() : 0.1 + 0.18 * rand(),
+      spread: side * (fromPlume ? 0.3 + 0.5 * rand() : 0.3 + 0.5 * rand()),
       wmax: 0.0022 + 0.0022 * rand(),
       twist: 0,
       curl: 0.03 + 0.03 * rand(),
@@ -382,15 +362,15 @@ export function buildFilaments() {
 export function buildPetals() {
   const b = new Builder();
   const rand = rng(97);
-  for (let p = 0; p < 300; p++) {
-    const d = rand() ** 0.85; // 0 = tail root … 1 = furthest
-    const u = 0.88 + (KOI.plume + 0.08) * d;
-    const spread = 0.03 + 0.5 * d * KOI.plume;
-    const y = (rand() - 0.47) * 2 * spread;
+  for (let p = 0; p < 240; p++) {
+    const d = rand() ** 0.6; // 0 = tail root … 1 = furthest
+    const u = 0.7 + (KOI.plume + 0.3) * d;
+    const spread = 0.06 + 0.3 * d * KOI.plume;
+    const y = (rand() < 0.78 ? -1 : 0.6) * (0.6 + 0.6 * rand()) * spread - 0.04 * d;
     const z = 0.014 + 0.05 * rand();
     const r = (0.006 + 0.016 * rand()) * (1.1 - 0.5 * d);
     const rot = rand() * TAU, ell = 0.45 + 0.55 * rand();
-    const ivory = rand() < 0.2;
+    const ivory = d < 0.45 && rand() < 0.55;
     const tone = ivory ? mixC(C.pearl, C.pearlShade, rand()) : mixC(C.vermilion, C.crimson, rand() * 0.65);
     const phase = rand() * TAU, amp = 0.07 + 0.07 * rand();
     b.grid(2, 7, (rr, k) => {

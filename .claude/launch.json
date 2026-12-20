@@ -23,6 +23,28 @@
         "--bypass-lock"
       ],
       "port": 5174
+    },
+    {
+      "name": "local",
+      "runtimeExecutable": "/opt/anaconda3/bin/node",
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "--port",
+        "5175",
+        "--strictPort"
+      ],
+      "port": 5175
+    },
+    {
+      "name": "koi-studio",
+      "runtimeExecutable": "/opt/anaconda3/bin/node",
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "--port",
+        "5176",
+        "--strictPort"
+      ],
+      "port": 5176
     }
   ]
 }

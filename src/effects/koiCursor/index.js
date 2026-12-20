@@ -10,6 +10,15 @@ import "./koiCursor.css";
  * ========================================================================== */
 const onProjectPage = () => /^#project\//.test(window.location.hash || "");
 
+/* The loading screen (#preloader: "LOADING..." and the "Let the experience begin" entry
+   screen) must stay clean: no koi over it. The koi comes back once the preloader starts
+   leaving (pl--exit) and is gone. */
+const onLoadingScreen = () => {
+  const p = document.getElementById("preloader");
+  return !!p && !p.classList.contains("pl--exit");
+};
+const koiActive = () => onProjectPage() && !onLoadingScreen();
+
 export function initKoiCursor() {
   if (typeof window === "undefined") return;
   if (new URLSearchParams(location.search).get("koi") === "off") return;
@@ -25,18 +34,20 @@ export function initKoiCursor() {
         stage = startKoiStage();
         if (!stage) return;
         window.__koi = stage;
-        stage.setEnabled(onProjectPage());
+        stage.setEnabled(koiActive());
       })
       .catch(() => {
         /* fish failed to load: keep the normal cursor */
       });
   };
   const sync = () => {
-    if (!onProjectPage()) return stage?.setEnabled(false);
+    if (!koiActive()) return stage?.setEnabled(false);
     if (stage) stage.setEnabled(true);
     else load();
   };
   window.addEventListener("hashchange", sync);
+  const preloader = document.getElementById("preloader");
+  if (preloader) new MutationObserver(sync).observe(preloader, { attributes: true, attributeFilter: ["class"] });
   const later = () => ("requestIdleCallback" in window ? requestIdleCallback(sync, { timeout: 1500 }) : setTimeout(sync, 300));
   if (document.readyState === "complete") later();
   else window.addEventListener("load", later, { once: true });

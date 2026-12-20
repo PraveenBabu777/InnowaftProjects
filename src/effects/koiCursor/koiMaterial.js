@@ -175,12 +175,14 @@ function patch(shader, shared, own, kind) {
 export function makeKoiMaterial(shared, opts) {
   const looks = {
     pearl: { roughness: 0.4, clearcoat: 0.75, clearcoatRoughness: 0.2, sheen: 0.55, sheenRoughness: 0.45, sheenColor: new THREE.Color("#fff1e2"), iridescence: 0.14, iridescenceIOR: 1.3 },
-    red: { roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.28, sheen: 0.45, sheenRoughness: 0.6, sheenColor: new THREE.Color("#ff6a4a") },
+    red: { roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.35, sheen: 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color("#ff2a10"), specularIntensity: 0.35, envMapIntensity: 0.45 },
     fin: { roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.22, sheen: 0.7, sheenRoughness: 0.4, sheenColor: new THREE.Color("#fff6ec"), iridescence: 0.1 },
-    strand: { roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ffb39c") },
+    strand: { roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.35, sheen: 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color("#ff2a10"), specularIntensity: 0.35, envMapIntensity: 0.45 },
   };
+  const reds = opts.look === "red" || opts.look === "strand";
   const m = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
+    // reds are lit darker so the tone mapper keeps them a deep, saturated red (not salmon)
+    color: reds ? new THREE.Color().setScalar(0.62) : 0xffffff,
     vertexColors: true,
     transparent: true,
     side: opts.kind === KIND.rigid ? THREE.FrontSide : THREE.DoubleSide,
@@ -220,7 +222,7 @@ export function makeShadowMaterial(shared, kind) {
       uniform float uClarity, uFade;
       varying float vKoiZ;
       void main() {
-        float a = exp(-max(-vKoiZ, 0.0) / uClarity) * uFade;
+        float a = exp(-max(-vKoiZ, 0.0) / (uClarity * 0.35)) * uFade;
         gl_FragColor = vec4(a, a, a, a);
       }`,
     side: THREE.DoubleSide,

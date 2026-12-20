@@ -58,15 +58,13 @@ export function startKoiStage() {
   const U = shared.uniforms;
   const parts = [
     // name, geometry, kind, look, grooves, bump, ao, order, offset
-    ["body", G.buildBody(), KIND.rigid, "pearl", 30, 0.75, 1, 0],
-    ["head", G.buildHead(), KIND.rigid, "pearl", 30, 0.75, 1, 0],
-    ["pelvicFins", G.buildPelvic(), KIND.pelvic, "fin", 9, 0.5, 0.8, 1],
+    ["body", G.buildBody(), KIND.rigid, "pearl", 30, 1.3, 1, 0],
+    ["head", G.buildHead(), KIND.rigid, "pearl", 30, 1.3, 1, 0],
     ["foreheadMarking", G.buildForehead(), KIND.rigid, "red", 2.2, 0.9, 1, 2, 2],
     ["redOrnament", G.buildOrnament(), KIND.rigid, "red", 3, 0.7, 0.9, 2, 2],
-    ["leftPectoralFin", G.buildPectoral(1), KIND.pectoral, "fin", 15, 0.7, 1, 3],
-    ["rightPectoralFin", G.buildPectoral(-1), KIND.pectoral, "fin", 15, 0.7, 1, 3],
-    ["dorsalFin", G.buildDorsal(), KIND.dorsal, "fin", 1, 0.5, 0.7, 4],
-    ["tail", G.buildTail(), KIND.strand, "strand", 4, 0.6, 0.9, 5],
+    ["leftPectoralFin", G.buildPectoral(1), KIND.pectoral, "fin", 10, 1.2, 1, 3],
+    ["rightPectoralFin", G.buildPectoral(-1), KIND.pectoral, "fin", 10, 1.2, 1, 3],
+    ["tail", G.buildTail(), KIND.strand, "strand", 7, 1.0, 1, 5],
     ["filaments", G.buildFilaments(), KIND.strand, "strand", 0, 0, 0, 6],
     ["petals", G.buildPetals(), KIND.strand, "strand", 2.5, 0.5, 0.8, 7],
   ];
@@ -157,13 +155,13 @@ export function startKoiStage() {
           float k = age / uLife;
           float rad = 4.0 + uSpeed * age * (1.0 - 0.3 * k) * (0.6 + 0.4 * r.w);
           float d = length(vXY - r.xy) - rad;
-          float w = 5.0 + 6.0 * age;
+          float w = 2.5 + 1.6 * age; // thin, crisp rings (wide ones read as a blurred smear)
           float env = exp(-d * d / (w * w * 2.0)) * (1.0 - k) * (1.0 - k) * r.w;
           h += env * sin(d / w * 2.8);
         }
         vec2 g = vec2(dFdx(h), dFdy(h));
         float s = dot(g, vec2(-0.6, 0.8)) * 7.0;
-        float a = clamp(abs(s), 0.0, 1.0) * 0.2 + abs(h) * 0.025;
+        float a = clamp(abs(s), 0.0, 1.0) * 0.16 + abs(h) * 0.012;
         vec3 lit = vec3(1.0);
         vec3 dim = mix(vec3(0.2, 0.26, 0.3), vec3(0.0), uDark);
         gl_FragColor = vec4(s > 0.0 ? lit : dim, a);
@@ -197,7 +195,7 @@ export function startKoiStage() {
     camera.position.set(0, 0, H / 2 / Math.tan((camera.fov * Math.PI) / 360)); // 1 unit = 1 css px at z = 0
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
-    shadowRT.setSize(Math.ceil((W * dpr) / 2), Math.ceil((H * dpr) / 2));
+    shadowRT.setSize(Math.ceil(W * dpr), Math.ceil(H * dpr)); // full resolution: a crisp, sculpture-like shadow
     shadowMat.uniforms.uBuf.value.set(W * dpr, H * dpr);
     if (state === S.UNDER) setLength(KOI.bodyLength(W));
   }
@@ -212,7 +210,7 @@ export function startKoiStage() {
   function setLength(l) {
     L = l;
     // the body's ridge count follows its size so they stay ~3 px apart on screen
-    mats[0].userData.own.uGrooveFreq.value = mats[1].userData.own.uGrooveFreq.value = Math.round(l * 0.2);
+    mats[0].userData.own.uGrooveFreq.value = mats[1].userData.own.uGrooveFreq.value = Math.round(l * 0.13);
     seg = (total * L) / (N - 1);
     U.uL.value = L;
   }
@@ -588,6 +586,23 @@ export function startKoiStage() {
       renderer.clear();
     },
     fish,
+    /** debug: window.__koi.studio(400) holds a big, still fish head-down in the middle of the screen */
+    studio(length = 400) {
+      enabled = true;
+      api.hold = true;
+      setLength(length);
+      head.x = ptr.x = 0;
+      head.y = ptr.y = -H / 2 + length * 0.3;
+      head.heading = -Math.PI / 2;
+      head.z = KOI.surfaceZ;
+      head.v = head.vz = 0;
+      ptr.has = true;
+      ptr.last = now();
+      layStraight();
+      for (let i = 0; i < N; i++) sim[i * 3 + 2] = KOI.surfaceZ;
+      setState(S.SWIM);
+      wake();
+    },
     get head() { return { ...head }; },
     get spine() { return Array.from(ren); }, // debug: drawn spine nodes (x, y, z)…
     destroy() {
