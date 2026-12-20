@@ -28,6 +28,8 @@
 /* "UN COMMON." — Montserrat ExtraBold, #C8C8C8, tight tracking. The first line is set larger
    than the second, as drawn in the design. */
 .home-screen__headline {
+  position: absolute; /* covers the stage: anchors the fluid text layer */
+  inset: 0;
   margin: 0;
   font-family: "Montserrat", sans-serif;
   font-style: normal;
@@ -52,8 +54,7 @@
 .home-screen__common {
   left: calc(27 * var(--u));
   top: calc(397 * var(--u));
-  font-size: calc(240 * var(--u));
-  letter-spacing: -0.02em;
+  font-size: calc(236 * var(--u));
 }
 .home-screen__dot {
   color: #a30000;
@@ -62,8 +63,13 @@
 /* "Design's" — script, 250px, red, soft shadow; top-left at (519, 265) in the frame. */
 .home-screen__script {
   position: absolute;
-  left: calc(519 * var(--u));
-  top: calc(265 * var(--u));
+  /* padding gives the warped canvas room for the swashes and descenders (D, g); the
+     negative offsets keep the letters exactly where the design puts them */
+  --pad-t: calc(0.3 * 250 * var(--u));
+  --pad-x: calc(0.15 * 250 * var(--u));
+  padding: var(--pad-t) var(--pad-x) calc(0.55 * 250 * var(--u));
+  left: calc(519 * var(--u) - var(--pad-x));
+  top: calc(265 * var(--u) - var(--pad-t));
   margin: 0;
   font-family: "Rustic Roadway", "Pinyon Script", cursive;
   font-weight: 400;
@@ -72,6 +78,10 @@
   color: #a30000;
   text-shadow: 0 calc(4 * var(--u)) calc(74 * var(--u)) rgba(0, 0, 0, 0.25);
   pointer-events: none;
+}
+/* the warped copy is a canvas, so it carries the shadow as a filter instead */
+.home-screen__script .fluid-text-layer {
+  filter: drop-shadow(0 calc(4 * var(--u)) calc(37 * var(--u)) rgba(0, 0, 0, 0.25));
 }
 
 /* Tagline — DM Sans Medium Italic 18/23px, bottom left, at (34, 678). */
