@@ -49,6 +49,8 @@ Reference copies of old entry files: `index.example.html`, `src/App.example.jsx`
 
 ## 1.3 Current state (as of 2026-12-09; list images and loading screen updated 2026-12-17)
 
+- **The Expedition (2026-12-22):** a separate 3D Himalayan portfolio page at `/expedition/` (live, but not linked from the Innowaft pages; its personal details are still placeholders). See Part 4.
+
 - **River journey (2026-12-19):** the projects screen (`#projects`) has a winding painted SVG river from the hero to the footer, drawn with the scroll, with a tiny rower boat travelling on it (`src/components/RiverJourney/`). Project images there are smaller (920×556) and alternate left/right around it.
 
 - **Loader wordmark (2026-12-19):** the plaster "Innowaft" logo shows only in a drifting/cursor patch (`REVEAL_BASE = 0`), as before; the "always visible" attempt was reverted the same day.
@@ -371,6 +373,12 @@ UI changes), not this site. Ignore them for this project.
 | "Design's" reveal: no edges ahead of the pen (2026-12-20) | "the design's word reveal animation is not working properly, some edges are revealing before the letter starts its reveal" | Cause: the reveal map (`ScriptWriting.jsx`, `getReveal`) gave each ink pixel to the nearest pen point with a 4 px tie rule and a "swept width" rule that followed the ink up to 30 px along the normal. Thin parts that touch another stroke (the g's bar beside the stem and bowl, the dot beside the i) were therefore revealed long before their own pen. Fix: the pen is now a brush as wide as the stroke: at each pen point (1 px apart) the largest disc that fits inside the ink is written at once, so the front is a clean round cut. Pixels no disc reaches (corners, tips) take the nearest written ink, measured through the ink only, and the 6 px margin takes the nearest ink of its own letter. Pens, timing, ease and the scroll close are unchanged; map build ~0.4 s on idle. Checked in the built-in browser (5175): reveal map drawn at several points of D, e, s, i, g: no slivers ahead of the pen; at 100 % every ink pixel is covered (0 of 133,502 missing); real page writes the whole word, no console errors. Not verified: the live animation by eye (too fast for the pane), scroll close, phones, Safari/Firefox. Not committed or deployed. |
 | Push sub-branch and deploy (2026-12-20) | "push to git the change as sub branch and deploy to vercel all the changes" | Committed all pending work (Design's black / dark-mode white, g and s reveal fixes, koi red forehead mark removed, README rows) on new branch `koi-cursor-design-updates` cut from `koi-cursor`, pushed to origin, then `npx vercel@latest deploy --prod --yes`. |
 
+## 2.8 Day 8: 2026-12-22
+
+| Chat | Asked | Outcome |
+| --- | --- | --- |
+| Himalayan 3D portfolio "The Expedition" (2026-12-22) | Long master prompt + mountain reference photo: turn the portfolio into one continuous, scroll-driven 3D flight through the Himalayas with six mountains = six sections (Home, About, Skills, Experience, Projects, Contact) | Built as a **second page at `/expedition/`** (own Vite entry `expedition/index.html`, code in `src/expedition/`), so the Innowaft site is untouched: its wheel engine, preloader and koi cursor would fight with Lenis. "View case study" opens the existing `#project/<id>` pages. **Words are placeholders in [brackets]** in `src/expedition/data/portfolioData.js` (name, role, about, experience, email, LinkedIn); nothing personal was invented. The page is `noindex` until they are filled in. See "The Expedition page" in Part 4. Checked in the built-in browser: 1440x860, 1280x620, 768x1024, 375x812, fast scroll, scroll back, long jumps, reduced motion (`?motion=reduce`), no WebGL (`?nowebgl`), no console errors; 145 fps on the owner's Mac. **Not verified:** real phones, Safari, Firefox, weaker laptops. Then "deploy to vercel and push to git": live at https://projects-section-ten.vercel.app/expedition/ and pushed on branch `himalayan-expedition` (not merged into `main`). |
+
 ---
 
 # PART 3: TRIED AND ROLLED BACK (do not redo unless asked)
@@ -567,6 +575,27 @@ project, **not** one tour across all projects (the owner corrected this on the f
 - A chapter plays voice only if its file hash matches the current text; otherwise it plays
   silently on a reading-pace clock (no on-screen captions or chip since 2026-12-11; screen readers still get the text). It never falls back to the browser's built-in voices.
 - Keys are read from the environment / `.env.local` only, never committed or sent to the site.
+
+## The Expedition page (`/expedition/`)
+
+One continuous 3D landscape; the scroll flies the camera, normal HTML carries the words.
+
+| To change | Edit |
+| --- | --- |
+| Any word, project, link | `src/expedition/data/portfolioData.js` |
+| The flight: stops, lens, framing, shading, time of day, points in between | `src/expedition/data/mountainWaypoints.js` (then run `node tools/check-flight.mjs`) |
+| Light, sky and haze colours | `src/expedition/components/Experience/uniforms.js` |
+| Snow and rock look; clouds | `src/expedition/shaders/terrain.js`; `src/expedition/shaders/clouds.js` |
+| The mountains themselves | `PEAKS` in `tools/bake-himalaya.mjs`, then `node tools/bake-himalaya.mjs` (25 s) and `node tools/check-flight.mjs` |
+| Quality tiers | `src/expedition/utils/quality.js` |
+| Layout and type | `src/expedition/styles/expedition.css` |
+
+- **Terrain** is simulated (uplift against river erosion), not modelled: about 2.5 MB in `public/expedition/*.dat`. No GLB, Draco or KTX2, because there are no mesh or image assets: heights are delta-coded + gzip, and normals, rock detail and cloud noise are made on the GPU at start.
+- **Rendering:** tiles at 4 levels of detail, instanced, culled; self-shadowing from a baked horizon map (no shadow maps); volumetric clouds at half resolution; resolution adapts to the frame rate; half frame rate when nobody scrolls.
+- **Scroll:** Lenis on GSAP's ticker, one ScrollTrigger timeline, `journey.c`, `CameraRig`. Leaps over a whole mountain go through a white-out.
+- `tools/check-flight.mjs` checks ground clearance and turns, and writes the loader's skyline (the outline of the first view) into `expedition/index.html`.
+- `public/expedition/still.webp` is a picture of the scene for browsers without WebGL 2.
+- URL switches: `?quality=low|high`, `?motion=reduce`, `?nowebgl`.
 
 ## Sound
 
