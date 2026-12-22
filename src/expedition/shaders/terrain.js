@@ -28,7 +28,7 @@ uniform float uPaperFrom; // km from the camera: a little behind the hero's summ
 vec3 gWeights;
 // three projections of the surface texture: returns a slope in world space, and its height
 vec4 surface(vec3 p, float s) {
-  vec4 a = texture(uDetail, p.zy * vec2(1.0, 0.55) * s), b = texture(uDetail, p.xz * s + 0.37), c = texture(uDetail, p.xy * vec2(1.0, 0.55) * s + 0.71);
+  vec4 a = texture(uDetail, p.zy * vec2(1.0, 0.8) * s), b = texture(uDetail, p.xz * s + 0.37), c = texture(uDetail, p.xy * vec2(1.0, 0.8) * s + 0.71);
   vec3 g = vec3(0.0, a.g - 0.5, a.r - 0.5) * gWeights.x + vec3(b.r - 0.5, 0.0, b.g - 0.5) * gWeights.y + vec3(c.r - 0.5, c.g - 0.5, 0.0) * gWeights.z;
   return vec4(g, dot(vec3(a.b, b.b, c.b), gWeights));
 }
@@ -49,36 +49,56 @@ void main() {
   g += d3.xyz * 0.6 * f3; relief += (d3.a - 0.4) * 0.2 * f3;
 #endif
 
-  // snow lies where it can hold; steep, exposed rock breaks through along the relief
-  float steep = 1.0 - N.y;
-  float line = 0.495 + 0.05 * sin(vPos.y * 5.0 + relief * 6.0) + 0.05 * smoothstep(3.0, 5.5, vPos.y);
-  float bare = steep - line + (relief - 0.36) * 0.62 + (m.b - 0.74) * 0.62; // gullies fill with snow, spurs are swept clean
-  bare -= smoothstep(1.6, 0.4, vPos.y) * 0.05;
-  float w = 0.035 + 0.05 * (1.0 - f2);
-  float rock = smoothstep(-w, w, bare);
+  float steep = 1.0 - N.y, high = smoothstep(2.6, 5.2, vPos.y);
+  // the rock is laid down in tilted beds (tools/bake-himalaya.mjs cuts its ledges along the same ones)
+  vec4 wide = texture(uDetail, vPos.xz * 0.045 + 0.2), mid = texture(uDetail, vPos.xy * 0.13 + vPos.zy * 0.11);
+  float bed = vPos.y + 0.16 * vPos.x - 0.10 * vPos.z + 0.55 * (wide.b - 0.4) + 0.24 * (mid.b - 0.4) + 0.08 * (d1.a - 0.4);
+  float bedded = smoothstep(0.30, 0.62, wide.b * 0.5 + mid.b * 0.7); // bedding shows in some walls, not in others
+  float near = exp(-dist * 0.045 * uDetailScale);
+  float shelf = abs(fract(bed * 7.7 + 0.35 * d1.a) - 0.5) * 2.0, thin = abs(fract(bed * 21.0 + 0.8 * d1.a) - 0.5) * 2.0;
+  float tone = texture(uDetail, vec2(bed * 0.21, 0.13)).b; // some beds are pale, some nearly black
 
-  vec3 rockN = normalize(N - g * 2.1);
-  vec3 snowN = normalize(N - g * 0.62);
+  // Snow lies where it can hold: in gullies, on ledges, in the lee. Wind strips the high ribs bare.
+  float line = 0.475 - 0.125 * high + 0.05 * smoothstep(2.4, 1.2, vPos.y);
+  float bare = steep - line + (relief - 0.36) * 0.85 + (mid.b - 0.42) * 0.22 + (m.b - 0.70) * 0.60 + 0.07 * high * dot(nxz, vec2(-0.45, 0.9));
+  bare -= 0.115 * bedded * smoothstep(0.55, 0.98, shelf) * smoothstep(0.75, 0.35, steep);
+  bare -= 0.075 * bedded * smoothstep(0.5, 0.98, thin) * near * smoothstep(0.8, 0.4, steep);
+  float w = 0.022 + 0.045 * (1.0 - f2);
+  float rock = smoothstep(-w, w, bare);
+  float dusted = smoothstep(0.16, 0.0, bare) * rock; // spindrift caught in the cracks next to the snow
+
+  // steep snow is combed into flutes by sliding powder
+  float flute = (1.0 - rock) * smoothstep(0.24, 0.42, steep) * near;
+  vec4 fa = texture(uDetail, vPos.zy * vec2(2.3, 0.16)), fb = texture(uDetail, vPos.xy * vec2(2.3, 0.16) + 0.31);
+  vec3 comb = vec3(0.0, 0.0, fa.r - 0.5) * gWeights.x + vec3(fb.r - 0.5, 0.0, 0.0) * gWeights.z;
+
+  vec3 rockN = normalize(N - g * 2.5 + vec3(0.0, bedded * (0.40 * (smoothstep(0.5, 0.95, shelf) - 0.3) + 0.25 * near * (thin - 0.5)), 0.0));
+  vec3 snowN = normalize(N - g * 0.55 - comb * 2.2 * flute);
   vec3 n = normalize(mix(snowN, rockN, rock));
 
-  float strata = 0.5 + 0.5 * sin(vPos.y * 26.0 + d1.a * 9.0 + vPos.x * 1.5);
-  vec3 rockC = mix(vec3(0.038, 0.047, 0.064), vec3(0.108, 0.114, 0.126), relief * 0.7 + strata * 0.3);
-  vec3 snowC = vec3(0.86, 0.90, 0.95) * (0.93 + 0.07 * relief);
+  vec3 rockC = mix(vec3(0.026, 0.029, 0.035), vec3(0.120, 0.122, 0.128), clamp(relief * 0.55 + tone * 0.75 - 0.12, 0.0, 1.0));
+  rockC *= 0.50 + 1.15 * relief; // cracks are dark, edges catch dust and light
+  rockC = mix(rockC, vec3(0.34, 0.36, 0.40), dusted * 0.55);
+  vec3 snowC = vec3(0.84, 0.88, 0.93) * (0.88 + 0.12 * relief) * mix(1.0, 0.90, flute * smoothstep(0.5, 0.2, relief));
   vec3 albedo = mix(snowC, rockC, rock);
 
   float elev = asin(clamp(uSun.y, 0.0, 1.0));
   float lit = smoothstep(-0.035, 0.045, elev - m.a * 1.4);
   float ndl = dot(n, uSun);
   float diff = mix(max((ndl + 0.12) / 1.12, 0.0), max(ndl, 0.0), rock) * smoothstep(-0.12, 0.10, dot(N, uSun));
-  float ao = m.b * m.b * mix(1.0, 0.55 + 0.75 * relief, 0.55);
+  float ao = m.b * m.b * mix(1.0, 0.42 + 0.95 * relief, mix(0.45, 0.85, rock));
 
-  vec3 amb = uAmbient * (0.55 + 0.45 * n.y) + uHorizon * 0.16 * (0.6 - 0.4 * n.y); // sky above, bright cloud sea below
+  // the open sky opposite the sun models the shadows; without it they are flat
+  float fill = 0.72 + 0.85 * dot(n, normalize(vec3(-0.55, 0.35, 0.75)));
+  vec3 amb = uAmbient * (0.55 + 0.45 * n.y) * fill + uHorizon * 0.16 * (0.6 - 0.4 * n.y); // sky above, bright cloud sea below
   vec3 col = albedo * (uSunColor * diff * lit + amb * ao);
   // light passing through snow crests, and a cold sheen on wind-packed slopes
   vec3 hv = normalize(uSun - V);
   col += uSunColor * lit * (1.0 - rock) * (0.05 * pow(max(dot(n, hv), 0.0), 24.0) + 0.05 * pow(clamp(1.0 - dot(n, -V), 0.0, 1.0), 4.0));
 
   vec4 h = haze(cameraPosition, V, dist);
+  // hero: the page's own light lies between the ridges, so each one stands off the next
+  col = mix(col, uSunColor * 0.36, uPaper * 0.20 * smoothstep(5.0, uPaperFrom, dist) * smoothstep(5.2, 2.8, vPos.y));
   // hero: whatever stands behind the main summit dissolves (colours here are premultiplied by it)
   float keep = 1.0 - uPaper * smoothstep(uPaperFrom, uPaperFrom + 2.6, dist);
   outColor = vec4(mix(col, h.rgb, h.a) * keep, keep);

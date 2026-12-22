@@ -4,7 +4,7 @@ import { ATMOSPHERE } from "./common";
 export const CLOUD_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D; precision highp sampler3D;
 uniform sampler2D tDepth; uniform sampler3D uNoise;
-uniform mat4 uInvProj, uCamWorld; uniform vec3 uCam; uniform float uCover;
+uniform mat4 uInvProj, uCamWorld; uniform vec3 uCam; uniform float uCover, uPaperFrom;
 in vec2 vUv; out vec4 outColor;
 ${ATMOSPHERE}
 const float LOW = 0.7, HIGH = 3.5;
@@ -16,9 +16,15 @@ float density(vec3 p, bool fine) {
   float big = texture(uNoise, vec3(q.xz * 0.021, 0.35 + uTime * 0.0006)).b;
   float s = texture(uNoise, vec3(q.x, q.y * 1.7, q.z) * 0.095).r;
   // a closed sea low down, thinning to loose towers and wisps above
-  float need = mix(0.05, 1.05, smoothstep(0.34, 0.98, h - (big - 0.5) * 0.8 - uCover * 2.0));
-  float d = s - need;
-  if (fine && d > -0.12) d -= (1.0 - texture(uNoise, vec3(q.x, q.y * 1.3, q.z) * 0.43 + uTime * 0.002).g) * 0.20;
+  float need = mix(0.05, 1.05, smoothstep(0.34, 0.98, h - (big - 0.5) * 1.25 - uCover * 2.0));
+  float d = (s - 0.5) * 1.5 + 0.5 - need; // billowing tops, not a flat lid
+  // thin banks drifting along the walls, higher and sparser than the sea
+  float bank = texture(uNoise, vec3(q.x * 0.16, q.y * 0.55, q.z * 0.16) + vec3(0.4, 0.1, uTime * 0.0010)).b;
+  d = max(d, (bank - 0.50 - 0.42 * abs(h - 0.62)) * 0.75);
+  if (fine && d > -0.12) {
+    vec3 e = vec3(q.x, q.y * 1.3, q.z);
+    d -= (1.0 - texture(uNoise, e * 0.43 + uTime * 0.002).g) * 0.26 + (1.0 - texture(uNoise, e * 1.37 - uTime * 0.003).g) * 0.07;
+  }
   return clamp(d * 3.2, 0.0, 1.0);
 }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
@@ -31,7 +37,8 @@ void main() {
   float scene = length(dv.xyz / dv.w);
 
   float a = (LOW - ro.y) / rd.y, b = (HIGH - ro.y) / rd.y;
-  float t0 = max(0.0, min(a, b)), t1 = min(min(max(a, b), scene), 75.0);
+  float far = mix(75.0, uPaperFrom + 2.0, step(0.5, uPaper)); // hero: no clouds beyond the summit
+  float t0 = max(0.0, min(a, b)), t1 = min(min(max(a, b), scene), far);
   if (t1 <= t0) { outColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
 
   float mu = dot(rd, uSun);
@@ -57,9 +64,12 @@ void main() {
     t += dt;
   }
   if (W > 1e-4) {
+    // hero: vapour lit from every side by the white page; only its hollows stay grey
+    float lum = dot(L, vec3(0.2126, 0.7152, 0.0722)) / W;
+    L = mix(L, uSunColor * 0.36 * W * smoothstep(0.05, 0.85, lum + 0.22), 0.85 * uPaper);
     vec4 hz = haze(ro, rd, meanT / W);
     L = mix(L, hz.rgb * W, hz.a);
-    float edge = smoothstep(75.0, 45.0, meanT / W); L *= edge; T = mix(1.0, T, edge);
+    float edge = smoothstep(far, far * 0.6, meanT / W); L *= edge; T = mix(1.0, T, edge);
   }
   outColor = vec4(L, T);
 }`;
@@ -91,9 +101,11 @@ void main() {
     cl += texture(tCloud, uv) * w; W += w;
   }
   cl /= W;
-  c = c * cl.a + cl.rgb * (1.0 - uPaper); cover = mix(1.0, cover, uPaper) * mix(1.0, cl.a, uPaper);
-  cover *= 1.0 - uPaper * smoothstep(0.24, 0.05, vUv.y); // hero: clouds and the foot of the mountain melt into the page
-  if (uPaper > 0.0) c /= max(sc.a * mix(1.0, cl.a, uPaper), 1e-3);
+  // hero: clouds are half page, half vapour, so they keep their own soft shading on the white
+  float body = mix(1.0, 0.90, uPaper);
+  c = c * cl.a + cl.rgb * body; cover = mix(1.0, sc.a * cl.a + (1.0 - cl.a) * body, uPaper);
+  cover *= 1.0 - uPaper * smoothstep(0.17, 0.03, vUv.y); // hero: clouds and the foot of the mountain melt into the page
+  if (uPaper > 0.0) c /= max(mix(1.0, sc.a * cl.a + (1.0 - cl.a) * body, uPaper), 1e-3);
   c = mix(c, uVeilColor, uVeil); cover = mix(cover, 1.0, uVeil);
 
   // shade the side the words are on (they are real HTML above the canvas)
@@ -111,7 +123,7 @@ void main() {
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   // hero: a high-key print, white snow with grey shadows; by night the same in silver
   float k = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = mix(c, vec3(mix(0.55 + 0.40 * k, 0.10 + 0.60 * k, uNight)), uPaper);
+  c = mix(c, vec3(mix(0.27 + 0.70 * k, 0.05 + 0.70 * k, uNight)), uPaper);
   c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
   // premultiplied, like the canvas on the page
   outColor = vec4(clamp(c, 0.0, 1.0) * cover * uFade, cover * mix(1.0, uFade, uPaper)) * show;

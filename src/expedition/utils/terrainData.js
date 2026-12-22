@@ -4,7 +4,7 @@ import { quality } from "./quality";
 /* Downloads and unpacks the baked terrain (tools/bake-himalaya.mjs). */
 const url = (f) => `${import.meta.env.BASE_URL}expedition/${f}`;
 
-async function download(file, onBytes) {
+async function download(file) {
   const res = await fetch(url(file));
   if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
   const chunks = [];
@@ -13,7 +13,6 @@ async function download(file, onBytes) {
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);
-    onBytes(value.length);
   }
   const blob = new Blob(chunks);
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
@@ -67,11 +66,8 @@ export function makeSampler({ h, n, size }) {
   };
 }
 
-export async function loadTerrain(onProgress) {
-  const total = Object.values(info.bytes).reduce((a, b) => a + b, 0);
-  let got = 0;
-  const add = (n) => onProgress(Math.min(1, (got += n) / total));
-  const [near, light, far, farLight] = await Promise.all(["near.dat", "light.dat", "far.dat", "farlight.dat"].map((f) => download(f, add)));
+export async function loadTerrain() {
+  const [near, light, far, farLight] = await Promise.all(["near.dat", "light.dat", "far.dat", "farlight.dat"].map((f) => download(f)));
   let h = unpackHeights(near, info.n, info.step), n = info.n;
   for (let q = quality.heights; q > 1; q /= 2) { h = halve(h, n); n /= 2; }
   const nearT = { h, n, size: info.size, light: unpackLight(light, info.lightN), lightN: info.lightN };

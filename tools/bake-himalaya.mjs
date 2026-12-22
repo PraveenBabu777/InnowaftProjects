@@ -1,25 +1,33 @@
 /* Bakes the terrain of the Himalayan expedition (/expedition/). No dependencies.
  *
- *   node tools/bake-himalaya.mjs            full bake, about 25 s
+ *   node tools/bake-himalaya.mjs            full bake, about 12 s
+ *   node tools/bake-himalaya.mjs --near     only the land the camera flies through
  *   node tools/bake-himalaya.mjs --far      only the distant ranges, a few seconds
  *   node tools/bake-himalaya.mjs --preview  low resolution, plus a hillshade PNG in $PREVIEW_DIR
  *
- * The ridges are not noise: mountains are lifted (UPLIFT, below) while rivers cut them down
- * (stream-power erosion, solved implicitly over the drainage tree) and faces steeper than
- * the rock can hold collapse. That is what gives real ridgelines, spurs and gullies.
+ * The mountains are REAL: Mount Everest with its West Shoulder, Nuptse and Lhotse, then Ama
+ * Dablam, Makalu, Pumori, Kangtega and Gyachung Kang, from satellite elevation data. Each is
+ * turned to its best-known side and set down where the flight expects a summit. What a 30 m
+ * grid cannot hold (gullies, snow flutes, rock ledges) is added by eroding it a little further.
+ * The distant ranges are simulated: uplift against river erosion.
+ *
+ * Input: tools/everest-dem.dat, Copernicus DEM GLO-30, cut to 27.67-28.22 N, 86.52-87.22 E.
+ *   Credit (required by the licence): "(c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space
+ *   GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
  *
  * Output (public/expedition/):
  *   near.dat  2048² heights, the 40 × 40 km the camera flies through
  *   light.dat 1024² × 2: ambient occlusion, and the horizon angle towards the sun
  *                (one map gives correct self-shadowing for ANY sun height at that azimuth)
  *   far.dat   768² heights of the surrounding 240 km
- * and src/expedition/data/terrain.json (real summit positions; the camera is aimed with it).
+ * and src/expedition/data/terrain.json (summit positions; the camera is aimed with it).
  *
  * World: 1 unit = 1 km, x = east, z = south, y = up. Region is centred on (0, 0).
  */
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { registerHooks } from "node:module";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 
 const PREVIEW = process.argv.includes("--preview");
@@ -29,15 +37,18 @@ const PREVIEW_DIR = process.env.PREVIEW_DIR;
 
 // ---- what to build ---------------------------------------------------------
 export const SIZE = 40; // km
-/* horn: km added as a sharp point, the way ice carves a summit from several sides.
-   arms: [bearing in degrees (0 = east, 90 = south), length km, strength]: the ridges */
+/* at:    summit in the world [x, y, z]. The camera is aimed at these: moving one moves the flight.
+   real:  the summit's latitude and longitude
+   turn:  degrees the real mountain is turned, so the flight meets its famous side
+   tall:  vertical exaggeration
+   sink:  [km, from, to]: neighbours this far from the summit are lowered, so it stays dominant */
 const PEAKS = [
-  { id: "summit", x: 0, z: 9, height: 5.9, horn: 0.12, radius: 6.0, arms: [[172, 8, 0.8], [18, 9, 0.72], [285, 7, 0.62], [98, 3.6, 0.5]] },
-  { id: "climb", x: 10.5, z: 2.5, height: 4.7, horn: 0.62, radius: 4.4, arms: [[205, 7, 0.85], [20, 7, 0.8], [110, 5, 0.6]] },
-  { id: "toolkit", x: 1, z: -5, height: 4.5, horn: 0.12, radius: 5.0, arms: [[0, 7, 0.86], [60, 5, 0.75], [130, 6, 0.8], [190, 7, 0.86], [285, 5, 0.7]] },
-  { id: "expedition", x: -11, z: -1.5, height: 5.0, horn: 0.42, radius: 5.0, arms: [[70, 7, 0.8], [185, 6, 0.7], [310, 7, 0.76]] },
-  { id: "achievements", x: -9.5, z: -12.5, height: 5.4, horn: 0.8, radius: 5.2, arms: [[25, 8, 0.74], [150, 7, 0.7], [265, 6, 0.65]] },
-  { id: "beyond", x: 5, z: -14, height: 5.2, horn: 0.55, radius: 5.0, arms: [[170, 8, 0.78], [350, 9, 0.8], [80, 6, 0.65]] },
+  { id: "summit", name: "Everest", at: [-0.068, 6.198, 8.74], real: [27.9892, 86.9256], turn: 96, tall: 1.12, sink: [0.5, 2.6, 4.4], reach: 1.35 },
+  { id: "climb", name: "Ama Dablam", at: [9.99, 5.341, 2.549], real: [27.8617, 86.8608], turn: 58, tall: 1.2, sink: [0.8, 2.2, 5], reach: 1 },
+  { id: "toolkit", name: "Makalu", at: [0.83, 5.117, -4.854], real: [27.8914, 87.0886], turn: 95, tall: 1.12, sink: [0.9, 2.5, 5], reach: 1 },
+  { id: "expedition", name: "Pumori", at: [-9.951, 5.502, -1.162], real: [28.0161, 86.8275], turn: 0, tall: 1.2, sink: [0.9, 2.2, 5], reach: 1 },
+  { id: "achievements", name: "Kangtega", at: [-9.365, 5.426, -12.471], real: [27.7917, 86.8175], turn: 120, tall: 1.2, sink: [0.9, 1.6, 4.5], reach: 1 },
+  { id: "beyond", name: "Gyachung Kang", at: [4.951, 5.466, -12.607], real: [28.0981, 86.7447], turn: 0, tall: 1.15, sink: [0.9, 2, 5], reach: 1 },
 ];
 const SUN_AZIMUTH = 22; // degrees, bearing of the sun as above (from the east, a little south)
 
@@ -145,28 +156,39 @@ function upsample(h, n) { // ×2, Catmull-Rom
 }
 const coord = (i, n, size) => ((i + 0.5) / n - 0.5) * size;
 
-/* uplift from the peaks: a broad body plus a ridge line along each arm, all bent by noise */
-function nearUplift(n, gains) {
-  const U = new Float32Array(n * n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x0 = coord(i, n, SIZE), z0 = coord(j, n, SIZE);
-    const x = x0 + 1.5 * fbm(x0 * 0.17 + 40, z0 * 0.17, 3), z = z0 + 1.5 * fbm(x0 * 0.17, z0 * 0.17 + 80, 3);
-    let u = 0.1 + 0.16 * ridged(x * 0.1 + 3, z * 0.1 + 7, 4);
-    PEAKS.forEach((p, pi) => {
-      const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
-      let v = 0.52 * Math.exp(-((d / (p.radius * 0.62)) ** 2)) + 0.75 * Math.exp(-((d / (p.radius * 0.2)) ** 2));
-      for (const [deg, len, str] of p.arms) {
-        const a = (deg * Math.PI) / 180, cx = Math.cos(a), cz = Math.sin(a);
-        const t = Math.min(len, Math.max(0, dx * cx + dz * cz));
-        const off = Math.hypot(dx - cx * t, dz - cz * t);
-        v = Math.max(v, str * (1 - 0.72 * (t / len)) * Math.exp(-((off / (0.55 + 0.1 * t)) ** 2)) + 0.4 * str * (1 - t / len) * Math.exp(-((off / 2) ** 2)));
+// ---- the real mountains ----------------------------------------------------
+const DEM = { w: 2520, h: 1980, north: 28.22, west: 86.52, perDeg: 3600 };
+function loadDem() {
+  const b = zlib.gunzipSync(fs.readFileSync(path.join(import.meta.dirname, "everest-dem.dat"))), { w, h } = DEM, N = w * h, q = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const x = i % w, y = i >= w, z = (b[i] << 8) | b[N + i], d = z & 1 ? -((z + 1) >> 1) : z >> 1; q[i] = d + (x && y ? q[i - 1] + q[i - w] - q[i - w - 1] : x ? q[i - 1] : y ? q[i - w] : 0); }
+  const cr = (t, a, b, c, d) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  return (lat, lon) => { // km, Catmull-Rom
+    const u = (lon - DEM.west) * DEM.perDeg, v = (DEM.north - lat) * DEM.perDeg;
+    const i = Math.max(1, Math.min(w - 3, Math.floor(u))), j = Math.max(1, Math.min(h - 3, Math.floor(v))), f = Math.min(1, Math.max(0, u - i)), g = Math.min(1, Math.max(0, v - j));
+    const row = (k) => cr(f, q[k - 1], q[k], q[k + 1], q[k + 2]), k = j * w + i;
+    return cr(g, row(k - w), row(k), row(k + w), row(k + 2 * w)) / 1000;
+  };
+}
+/* The ground must stay clear of the flight: the height it may not pass, near the camera's path. */
+async function ceiling(n) {
+  registerHooks({
+    resolve(s, c, next) { try { return next(s, c); } catch (e) { if (s.startsWith(".")) return next(`${s}.js`, c); throw e; } },
+    load(u, c, next) { return u.endsWith(".json") ? { format: "module", shortCircuit: true, source: `export default ${fs.readFileSync(new URL(u), "utf8")}` } : next(u, c); },
+  });
+  const { buildCameraPath, makeSample } = await import("../src/expedition/components/Experience/CameraPath.js");
+  const top = new Float32Array(n * n).fill(99), dx = SIZE / n, R = 2.4, r = Math.ceil(R / dx), s = makeSample();
+  for (const mobile of [false, true]) {
+    const p = buildCameraPath({ mobile });
+    for (let k = 0; k <= 700; k++) {
+      p.sample((k / 700) * p.max, s);
+      const ci = Math.round((s.pos.x / SIZE + 0.5) * n - 0.5), cj = Math.round((s.pos.z / SIZE + 0.5) * n - 0.5);
+      for (let j = Math.max(0, cj - r); j <= Math.min(n - 1, cj + r); j++) for (let i = Math.max(0, ci - r); i <= Math.min(n - 1, ci + r); i++) {
+        const d = Math.hypot(i - ci, j - cj) * dx; if (d > R) continue;
+        const y = s.pos.y - 0.85 + 0.75 * Math.max(0, d - 0.35), q = j * n + i; if (y < top[q]) top[q] = y;
       }
-      u = Math.max(u, v * gains[pi]) + 0.12 * Math.min(u, v * gains[pi]);
-    });
-    const e = Math.max(Math.abs(x0), Math.abs(z0)) / (SIZE / 2);
-    U[j * n + i] = u * (1 - 0.75 * smooth(0.72, 1, e));
+    }
   }
-  return U;
+  return top;
 }
 function talusMap(n, size, h) {
   const T = new Float32Array(n * n);
@@ -178,31 +200,42 @@ function talusMap(n, size, h) {
   }
   return T;
 }
-function localMax(h, n, p) {
-  let best = -1, bi = 0;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = coord(i, n, SIZE), z = coord(j, n, SIZE); if (Math.hypot(x - p.x, z - p.z) < 2.6 && h[j * n + i] > best) { best = h[j * n + i]; bi = j * n + i; } }
-  return { x: coord(bi % n, n, SIZE), z: coord((bi / n) | 0, n, SIZE), y: best };
-}
-
 const K = 0.42, M = 0.42;
-function buildNear(target) {
-  let n = 256, gains = PEAKS.map((p) => p.height / 5), h;
-  for (let round = 0; round < 5; round++) { // tune the uplift until each summit has its height
-    const U = nearUplift(n, gains), e = new Eroder(n, SIZE / n);
-    h = new Float32Array(n * n);
-    for (let i = 0; i < h.length; i++) h[i] = U[i] * 2.2 + 0.03 * R();
-    let T;
-    for (let s = 0; s < 60; s++) { if (s % 10 === 0) T = talusMap(n, SIZE, h); e.step(h, U, 0.12, K, M, T); }
-    gains = gains.map((g, i) => g * Math.min(1.6, Math.max(0.6, PEAKS[i].height / localMax(h, n, PEAKS[i]).y)));
+async function buildNear(n) {
+  const dem = loadDem(), cap = await ceiling(n), h = new Float32Array(n * n), dx = SIZE / n, KY = 110.8, KX = 111.32 * Math.cos((27.95 * Math.PI) / 180);
+  const P = PEAKS.map((p) => { const a = (p.turn * Math.PI) / 180; return { ...p, c: Math.cos(a), s: Math.sin(a), top: dem(...p.real) }; });
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = coord(i, n, SIZE), z = coord(j, n, SIZE); let sum = 0, W = 0;
+    for (const p of P) {
+      const ex = x - p.at[0], ez = z - p.at[2], d = Math.hypot(ex, ez), w = Math.pow(p.reach / (d + 0.4), 5);
+      const down = p.top - dem(p.real[0] - (ex * p.s + ez * p.c) / KY, p.real[1] + (ex * p.c - ez * p.s) / KX);
+      // valleys are cut deeper than they are, to hold the cloud sea
+      const y = p.at[1] - down * p.tall - 0.25 * Math.pow(Math.max(0, down - 1.3), 1.3) - p.sink[0] * smooth(p.sink[1], p.sink[2], d);
+      sum += w * y; W += w;
+    }
+    let y = sum / W;
+    y = 0.12 + 0.5 * (y - 0.12 + Math.hypot(y - 0.12, 0.35)); // never below the valley floor
+    const over = cap[j * n + i] - y; y = cap[j * n + i] > 90 ? y : y + 0.5 * (over - Math.hypot(over, 0.25)); // smooth minimum
+    const e = Math.max(Math.abs(x), Math.abs(z)) / (SIZE / 2);
+    h[j * n + i] = y * (1 - 0.75 * smooth(0.8, 1, e));
   }
-  while (n < target) {
-    h = upsample(h, n); n *= 2;
-    const U = nearUplift(n, gains), e = new Eroder(n, SIZE / n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const f = 5.5 * n / 512 / 4; h[j * n + i] += (0.55 * SIZE / n) * fbm(i / f / 4, j / f / 4, 3) * smooth(0.2, 1.5, h[j * n + i]); }
-    const T = talusMap(n, SIZE, h), steps = n === 512 ? 22 : n === 1024 ? 14 : 8;
-    for (let s = 0; s < steps; s++) e.step(h, U, 0.05, K, M, T);
-    diffuse(h, n, 0.1, n === 2048 ? 2 : 1);
-    console.log("  near", n);
+  // rock ledges along tilted strata, and roughness, on what is too steep for deep snow
+  const o = h.slice();
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+    const k = j * n + i, x = coord(i, n, SIZE), z = coord(j, n, SIZE), slope = Math.hypot(o[k + 1] - o[k - 1], o[k + n] - o[k - n]) / (2 * dx), steep = smooth(0.45, 1.1, slope);
+    const bed = (o[k] + 0.16 * x - 0.1 * z + 0.34 * fbm(x * 0.7, z * 0.7, 4)) / 0.15, t = bed - Math.floor(bed);
+    h[k] += steep * (0.020 * (t < 0.72 ? t / 0.72 : (1 - t) / 0.28) - 0.010) * 1.15 * smooth(-0.02, 0.6, fbm(x * 0.8 + 5, z * 0.8, 2) + 0.12);
+    h[k] += (0.10 + 0.9 * steep) * (0.045 * (ridged(x * 2.6, z * 2.6, 4) - 0.55) + 0.010 * fbm(x * 17, z * 17, 2));
+  }
+  // a little more weather: water and avalanches find the gullies and flutes a 30 m grid has lost
+  const e = new Eroder(n, dx), U = new Float32Array(n * n), T = new Float32Array(n * n).fill(3.2);
+  for (let s = 0; s < 5; s++) e.step(h, U, 0.035, K, M, T);
+  diffuse(h, n, 0.12, 3); // gullies that run along the grid would show as rows of beads
+  for (const p of P) { // put each summit back at exactly its height
+    const i0 = Math.round((p.at[0] / SIZE + 0.5) * n - 0.5), j0 = Math.round((p.at[2] / SIZE + 0.5) * n - 0.5), miss = p.at[1] - h[j0 * n + i0], r = Math.ceil(1.5 / dx);
+    for (let j = Math.max(0, j0 - r); j < Math.min(n, j0 + r); j++) for (let i = Math.max(0, i0 - r); i < Math.min(n, i0 + r); i++) h[j * n + i] += miss * Math.exp(-(((i - i0) ** 2 + (j - j0) ** 2) * dx * dx) / 0.16);
+    let max = 0; for (let j = Math.max(0, j0 - r); j < Math.min(n, j0 + r); j++) for (let i = Math.max(0, i0 - r); i < Math.min(n, i0 + r); i++) max = Math.max(max, h[j * n + i]);
+    console.log(" ", p.name.padEnd(14), "summit", h[j0 * n + i0].toFixed(3), " highest within 1.5 km", max.toFixed(3), " moved by", miss.toFixed(3));
   }
   return { h, n };
 }
@@ -297,23 +330,16 @@ if (!isMainThread) { // the far range is baked beside the near one, in a worker
   if (!PREVIEW) fs.writeFileSync(file, JSON.stringify({ ...j, farN: fn, bytes: { ...j.bytes, ...bytes } }, null, 2) + "\n");
   console.log(((Date.now() - t0) / 1000).toFixed(1) + " s");
 } else {
-const farDone = new Promise((ok, no) => new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) }).once("message", ok).once("error", no));
-const { h, n } = buildNear(PREVIEW ? 512 : 2048);
-for (const p of PEAKS) {
-  const c = localMax(h, n, p);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = Math.hypot(coord(i, n, SIZE) - c.x, coord(j, n, SIZE) - c.z); if (d < 4) h[j * n + i] += p.horn * Math.exp(-d / 0.55); }
-}
-const peaks = PEAKS.map((p) => ({ id: p.id, ...localMax(h, n, p) }));
-console.table(peaks);
-const m = PREVIEW ? 256 : 1024, light = lightMaps(h, n, SIZE, m);
+  const nearOnly = process.argv.includes("--near"), farDone = nearOnly ? null : new Promise((ok, no) => new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) }).once("message", ok).once("error", no));
+  const { h, n } = await buildNear(PREVIEW ? 512 : 2048);
+  const m = PREVIEW ? 256 : 1024, light = lightMaps(h, n, SIZE, m);
 if (PREVIEW_DIR) { hillshade(h, n, SIZE, light, m, path.join(PREVIEW_DIR, "near.png")); }
 if (PREVIEW) await farDone; else {
-  const bytes = { "near.dat": write("near.dat", packHeights(h, n, 2)), "light.dat": write("light.dat", packBytes([light.ao, light.sun], m)), ...(await farDone) };
-  const r = (v) => +v.toFixed(3);
+  const bytes = { "near.dat": write("near.dat", packHeights(h, n, 2)), "light.dat": write("light.dat", packBytes([light.ao, light.sun], m)), ...(await farDone ?? Object.fromEntries(["far.dat", "farlight.dat"].map((f) => [f, fs.statSync(path.join(OUT, f)).size]))) };
   fs.mkdirSync(path.join(ROOT, "src/expedition/data"), { recursive: true });
   fs.writeFileSync(path.join(ROOT, "src/expedition/data/terrain.json"), JSON.stringify({
     size: SIZE, n, step: 2, lightN: m, farSize: FAR, farN: fn, farStep: 8, farLightN: 256, sunAzimuth: SUN_AZIMUTH, bytes,
-    peaks: Object.fromEntries(peaks.map((p) => [p.id, [r(p.x), r(p.y), r(p.z)]])),
+    peaks: Object.fromEntries(PEAKS.map((p) => [p.id, p.at])),
   }, null, 2) + "\n");
 }
 console.log(((Date.now() - t0) / 1000).toFixed(1) + " s");
