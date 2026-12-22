@@ -23,10 +23,10 @@ export default function Section({ id, className = "", enabled, intro, label, chi
     </section>
   );
 }
-export function Heading({ mountain, children }) {
+export function Heading({ title, children }) {
   return (
     <header className="heading">
-      <h2 tabIndex={-1}><span className="mask" data-line><span>{mountain}</span></span></h2>
+      <h2 tabIndex={-1}><span className="mask" data-line><span>{title}</span></span></h2>
       <p data-r>{children}</p>
     </header>
   );

@@ -49,7 +49,7 @@ Reference copies of old entry files: `index.example.html`, `src/App.example.jsx`
 
 ## 1.3 Current state (as of 2026-12-09; list images and loading screen updated 2026-12-17)
 
-- **The Expedition (2026-12-22):** a separate 3D Himalayan portfolio page at `/expedition/` (live, but not linked from the Innowaft pages; its personal details are still placeholders). See Part 4.
+- **The Expedition (2026-12-22):** a separate 3D Himalayan page at `/expedition/` (opened from the site menu as **HOME 2**). Since 2026-12-22 its words are **Innowaft's corporate site**, not a personal portfolio; no placeholders remain. Still `noindex`. See Part 4.
 
 - **River journey (2026-12-19):** the projects screen (`#projects`) has a winding painted SVG river from the hero to the footer, drawn with the scroll, with a tiny rower boat travelling on it (`src/components/RiverJourney/`). Project images there are smaller (920×556) and alternate left/right around it.
 
@@ -149,6 +149,7 @@ editing a chapter re-renders only that chapter (cached by hash).
 - Only 9 of 15 projects have a live link; the other 6 (AudioMeetings, Clothing Company
   Operations, Bus Tracking, Jewellery Company Operations, Jetty Nidhi, Gig Engine) show no
   "Visit live website" button by the owner's choice.
+- `/expedition/` is `noindex` (meta tag in `expedition/index.html`): remove it when the page becomes the official site.
 - Footer image is still a placeholder; footer links/socials are real since 2026-12-11 (from innowaft.dev). Audio licences unconfirmed.
 - **Planet Animora** (`planet-animora`) has no entry in `projectDetails.js`, so its whole page (client, duration, expertise, tech, challenge, solution, applications) is generated template copy from `storyFor()`/`detailsFor()`. It is not on innowaft.dev or innowaft-projects.web.app; needs real content from the owner.
 - Project-page device mockups (`DeviceMockup.jsx`) are drawn, not real screenshots.
@@ -378,6 +379,8 @@ UI changes), not this site. Ignore them for this project.
 | Chat | Asked | Outcome |
 | --- | --- | --- |
 | Himalayan 3D portfolio "The Expedition" (2026-12-22) | Long master prompt + mountain reference photo: turn the portfolio into one continuous, scroll-driven 3D flight through the Himalayas with six mountains = six sections (Home, About, Skills, Experience, Projects, Contact) | Built as a **second page at `/expedition/`** (own Vite entry `expedition/index.html`, code in `src/expedition/`), so the Innowaft site is untouched: its wheel engine, preloader and koi cursor would fight with Lenis. "View case study" opens the existing `#project/<id>` pages. **Words are placeholders in [brackets]** in `src/expedition/data/portfolioData.js` (name, role, about, experience, email, LinkedIn); nothing personal was invented. The page is `noindex` until they are filled in. See "The Expedition page" in Part 4. Checked in the built-in browser: 1440x860, 1280x620, 768x1024, 375x812, fast scroll, scroll back, long jumps, reduced motion (`?motion=reduce`), no WebGL (`?nowebgl`), no console errors; 145 fps on the owner's Mac. **Not verified:** real phones, Safari, Firefox, weaker laptops. Then "deploy to vercel and push to git": live at https://projects-section-ten.vercel.app/expedition/ and pushed on branch `himalayan-expedition` (not merged into `main`). |
+| "Home 2" in the menu (2026-12-22) | "create home 2 in menu bar and link this page to that" | `MenuPanel.jsx`: new HOME 2 tab under HOME (372 px, the step between HOME and ABOUT US) opens `/expedition/` in the same tab. `MenuPanel.css`: the menu's fit-to-screen height is now 650 (five tabs). Checked in the built-in browser at 1440x860 and 375x812. Deployed to Vercel 2026-12-22 ("deploye"); that deploy also published the uncommitted Innowaft rewrite of the Expedition page then in the working folder. Committed on `mount-everest`. |
+| Expedition becomes the Innowaft corporate site (2026-12-22) | Pasted brief: content-only migration of `/expedition/` from personal portfolio to Innowaft's corporate site; 3D, camera, scroll and design to stay as they are | All words replaced in `src/expedition/data/portfolioData.js`; ids, camera stops, hooks, shaders and assets untouched. **Eight subjects on six mountains:** Our Technology sits below Services (`toolkit`), Why Innowaft below About (`climb`), and Approach (`expedition`) still comes before Work (`achievements`), so the flight did not change. Projects: the same five, facts from `projectDetails.js`; "[Your role]" became the platforms. Contact details checked against innowaft.com. **Small CSS fits for longer words:** smaller hero headline, narrow-phone heading size, five approach columns, service description style, and the phone's soft ground behind the fixed bars now also shows on desktop during About and Services. Checked in the built-in browser: 1440x860, 1024x640, 375x812, 320 px wide (text fit only), no WebGL, both hero buttons, no console errors, build passes. **Not verified:** real phones, Safari, Firefox. Live on Vercel 2026-12-22 after the owner's OK (live page checked). Committed on `mount-everest`. |
 
 ---
 

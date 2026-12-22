@@ -33,7 +33,7 @@ export default function RouteProfile({ active, goTo, heightAt }) {
   const last = sections.length - 1;
   return (
     <aside className="route-bar" aria-label="Journey">
-      <p className="route-bar__name" aria-live="polite"><span key={active}>{sections[active].mountain}</span></p>
+      <p className="route-bar__name" aria-live="polite"><span key={active}>{sections[active].place}</span></p>
       <div className="route-bar__map" ref={line} role="progressbar" aria-label="Journey progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
           <clipPath id="travelled"><rect ref={clip} x="0" y="0" width="0" height={H} /></clipPath>
@@ -43,11 +43,11 @@ export default function RouteProfile({ active, goTo, heightAt }) {
         <i ref={dot} />
       </div>
       <div className="route-bar__stops">
-        {stops.map((x, i) => <button key={sections[i].id} type="button" style={{ left: `${x * 100}%` }} aria-label={`Go to ${sections[i].mountain}, ${sections[i].nav}`} aria-current={i === active ? "location" : undefined} onClick={() => goTo(i)}><span>{sections[i].nav}</span></button>)}
+        {stops.map((x, i) => <button key={sections[i].id} type="button" style={{ left: `${x * 100}%` }} aria-label={`Go to ${sections[i].place}, ${sections[i].nav}`} aria-current={i === active ? "location" : undefined} onClick={() => goTo(i)}><span>{sections[i].nav}</span></button>)}
       </div>
       <div className="route-bar__step">
-        <button type="button" aria-label="Previous mountain" disabled={active === 0} onClick={() => goTo(active - 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13l6-6 6 6" /></svg></button>
-        <button type="button" aria-label="Next mountain" disabled={active === last} onClick={() => goTo(active + 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6" /></svg></button>
+        <button type="button" aria-label="Previous section" disabled={active === 0} onClick={() => goTo(active - 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13l6-6 6 6" /></svg></button>
+        <button type="button" aria-label="Next section" disabled={active === last} onClick={() => goTo(active + 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6" /></svg></button>
       </div>
     </aside>
   );

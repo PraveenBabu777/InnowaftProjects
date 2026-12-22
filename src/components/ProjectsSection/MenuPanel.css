@@ -5,8 +5,8 @@
   bottom: 0;
   z-index: 50;
   pointer-events: none;
-  /* fits narrow / short screens: 670 × 520 artboard, scaled down only when needed */
-  --s: min(1, calc((100vw - 16px) / 670px), calc((100vh - 96px) / 520px));
+  /* fits narrow / short screens: 670 × 650 artboard, scaled down only when needed */
+  --s: min(1, calc((100vw - 16px) / 670px), calc((100vh - 96px) / 650px));
   transform: scale(var(--s));
   transform-origin: 100% 100%;
   filter: drop-shadow(-20px -13px 50px rgba(211, 14, 14, 0.05));
@@ -27,7 +27,7 @@
 }
 .site-menu.is-open .site-menu__row {
   transform: translateX(0);
-  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) calc((3 - var(--i)) * 70ms);
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) calc((4 - var(--i)) * 70ms);
 }
 .site-menu__tab {
   pointer-events: auto;

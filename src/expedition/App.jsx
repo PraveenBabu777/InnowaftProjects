@@ -56,7 +56,7 @@ export default function App() {
       gsap.timeline({ delay: mode === "live" ? 0.7 : 0.1 })
         .from(".hero__line", { yPercent: 115, duration: 1.5, stagger: 0.14, ease: "expo.out" })
         .from(".hero__fade", { opacity: 0, y: 26, duration: 1.1, stagger: 0.12, ease: "power3.out" }, 0.5)
-        .from(".nav, .route-bar, .scroll-hint", { opacity: 0, duration: 1.2 }, 0.9);
+        .from(".projects__header .projects__artboard, .route-bar, .scroll-hint", { opacity: 0, duration: 1.2 }, 0.9);
       gsap.to(scrollHint.current.firstChild, { opacity: 0, ease: "none", scrollTrigger: { start: 0, end: () => innerHeight * 0.3, scrub: true } });
     });
     return () => ctx.revert();
@@ -68,7 +68,7 @@ export default function App() {
       {mode !== "still" && terrain && (
         <Suspense fallback={null}><MountainScene terrain={terrain} mobile={mobile} onReady={onReady} onLost={giveUp} /></Suspense>
       )}
-      <Navigation active={active} goTo={goTo} />
+      <Navigation reading={["climb", "toolkit"].includes(sections[active].id)} />
       <PortfolioSections enabled={live} goTo={goTo} />
       <p className={`scroll-hint${active ? " is-off" : ""}`} ref={scrollHint} aria-hidden="true"><span>Scroll to climb</span></p>
       {terrain && live && <RouteProfile active={active} goTo={goTo} heightAt={terrain.heightAt} />}

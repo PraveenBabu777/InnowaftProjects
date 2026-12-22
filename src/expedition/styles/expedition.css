@@ -47,10 +47,9 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
   .button:hover { background: var(--sun); }
   .link:hover { background-size: 0% 1px; background-position: 100% calc(50% + 0.75em); color: var(--sun); }
 }
-.is-placeholder { cursor: default; }
 
 /* home */
-.hero h1 { font-size: clamp(3.5rem, 9.2vw, 9.5rem); line-height: 0.92; letter-spacing: -0.05em; font-weight: 600; font-variation-settings: "wdth" 122; margin-left: -0.05em; }
+.hero h1 { font-size: clamp(3.5rem, 5.9vw, 6.25rem); line-height: 0.92; letter-spacing: -0.05em; font-weight: 600; font-variation-settings: "wdth" 122; margin-left: -0.05em; }
 .hero__title { margin-top: clamp(20px, 3.4vh, 36px); font-size: clamp(1.2rem, 1.7vw, 1.6rem); font-weight: 560; }
 .hero__statement { margin-top: 10px; max-width: 25em; color: var(--mist); font-size: clamp(1.0625rem, 1.25vw, 1.25rem); }
 
@@ -60,13 +59,17 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
 .facts dt { font-weight: 620; }
 .facts dd { margin: 0; color: var(--mist); }
 
-/* skills */
+/* services */
 .skills__group { display: grid; grid-template-columns: 8.5em 1fr; gap: 4px 20px; padding: 16px 0 18px; border-top: 1px solid var(--hair); }
 .skills h3 { font-size: 1.0625rem; font-weight: 560; color: var(--mist); line-height: 2.4; }
+.skills li p { margin: 2px 0 10px; font-size: 1.0625rem; line-height: 1.5; letter-spacing: 0; font-weight: 400; font-variation-settings: normal; color: var(--mist); }
 .skills li { font-size: clamp(1.45rem, 2.3vw, 2.3rem); line-height: 1.24; letter-spacing: -0.02em; font-weight: 520; font-variation-settings: "wdth" 110; transition: color 0.35s; }
 @media (hover: hover) { .skills:has(li:hover) li:not(:hover) { color: rgb(243 248 253 / 0.45); } }
 
-/* experience: every role stands a step higher */
+/* the second subject on the same mountain (Why Innowaft, Our technology) */
+.follow-on { margin-top: clamp(72px, 14vh, 140px); }
+
+/* approach: every stage stands a step higher */
 .route { display: grid; gap: 34px; }
 .route li { position: relative; border-top: 1px solid var(--hair); padding-top: 18px; }
 .route li::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--sun); }
@@ -74,7 +77,6 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
 .route h3 { margin-top: 6px; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; font-variation-settings: "wdth" 110; }
 .route__company { font-weight: 560; margin-bottom: 12px; }
 .route__company ~ p { color: var(--mist); }
-.route .route__result { color: var(--ice); margin-top: 6px; }
 
 /* projects */
 .projects-index { display: none; }
@@ -91,17 +93,14 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
 .copyright { margin-top: 48px; color: var(--mist); font-size: 0.9375rem; }
 
 /* ---- fixed interface ---- */
-.nav { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 14px var(--edge); }
-.nav__name { display: inline-flex; align-items: center; min-height: 44px; font-weight: 640; font-size: 1.125rem; letter-spacing: -0.01em; font-variation-settings: "wdth" 112; text-decoration: none; }
-.nav__links { display: none; }
-.nav__menu { min-height: 44px; padding: 0 4px; font-weight: 560; }
-.sheet { border: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 14px var(--edge) 40px; background: rgb(12 31 54 / 0.94); color: var(--ice); }
-.sheet[open] { display: flex; flex-direction: column; animation: sheet 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.sheet > button { align-self: flex-end; }
-.sheet ul { margin: auto 0; }
-.sheet li a { display: block; padding: 8px 0; font-size: clamp(2rem, 10vw, 3rem); line-height: 1.1; font-weight: 560; letter-spacing: -0.035em; font-variation-settings: var(--wide); text-decoration: none; }
-.sheet a[aria-current] { color: var(--sun); }
-@keyframes sheet { from { opacity: 0; translate: 0 -16px; } }
+.nav-shade { position: fixed; z-index: 5; inset: 0 0 auto; height: 104px; background: linear-gradient(rgb(12 31 54 / 0.82) 45%, transparent); pointer-events: none; }
+/* the shared site header (components/ProjectsSection/SiteHeader.jsx): the logo is plain white here,
+   not blended with the page behind it, and stays out of sight until the loader is done */
+html .projects__header--ink { display: none; }
+html .projects__header .projects__brand { color: #fff; }
+html .projects__header:not(.projects__header--ink) .projects__brand-solid { fill: #fff; }
+html[data-mode="loading"] .projects__header { visibility: hidden; }
+@media (min-width: 1440px) { html .projects__header .projects__artboard { width: calc(100% - 2 * var(--edge) + 40px) !important; } } /* in line with the words (the header has its own 20px margins) */
 
 .route-bar { position: fixed; z-index: 4; inset: auto var(--edge) max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 24px; pointer-events: none; }
 .route-bar button { pointer-events: auto; }
@@ -126,10 +125,11 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
   .section__inner { min-height: 0; justify-content: flex-start; padding-top: 0; padding-bottom: 96px; }
   .section--summit .section__inner { min-height: 100svh; justify-content: flex-end; padding-bottom: 104px; }
   .section--beyond .section__inner { min-height: 60svh; justify-content: flex-end; }
-  .hero h1 { font-size: clamp(3.25rem, 17vw, 6rem); }
+  .hero h1 { font-size: min(11.8vw, 6rem); }
+  .heading h2 { font-size: min(10.7vw, max(2.5rem, 5.4vw)); }
   .actions { margin-top: 26px; }
   /* words scroll beneath the two fixed bars, so give both some ground */
-  .nav::before, .route-bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -28px; background: linear-gradient(rgb(12 31 54 / 0.82) 45%, transparent); pointer-events: none; }
+  .route-bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -28px; background: linear-gradient(rgb(12 31 54 / 0.82) 45%, transparent); pointer-events: none; }
   .route-bar { inset-inline: 0; bottom: 0; padding: 0 var(--edge) max(12px, env(safe-area-inset-bottom)); }
   .route-bar::before { inset: -32px 0 0; background: linear-gradient(transparent, rgb(12 31 54 / 0.86) 45%); }
 }
@@ -150,12 +150,19 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
   .skills li { font-size: clamp(1.3rem, min(2.3vw, 3.6vh), 2.3rem); }
   .section--achievements { --stage: min(54vh, 100vh - 350px); }
   .section__inner { position: sticky; top: var(--top, 0px); min-height: 100vh; padding-block: max(76px, 9vh) max(80px, 12vh); }
+  /* two subjects on one mountain: the words scroll through, so the fixed bars get the small-screen ground while they do */
+  .section__inner:has(.follow-on) { padding-top: max(104px, 13vh); }
+  .follow-on .facts div { padding: 10px 0; }
+  .route-bar::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -28px; background: linear-gradient(rgb(12 31 54 / 0.82) 45%, transparent); pointer-events: none; opacity: 0; transition: opacity 0.6s; }
+  .nav-shade { opacity: 0; transition: opacity 0.6s; }
+  .route-bar::before { inset: -32px calc(-1 * var(--edge)) -18px; background: linear-gradient(transparent, rgb(12 31 54 / 0.86) 45%); }
+  .nav-shade.is-on, body:has(.nav-shade.is-on) .route-bar::before { opacity: 1; }
   .column { width: min(46%, 640px); }
   .column--wide { width: min(50%, 720px); }
   .column--right { margin-left: auto; }
 
   .section--expedition .section__inner { justify-content: flex-end; }
-  .route { grid-template-columns: repeat(3, 1fr); gap: 0; align-items: end; }
+  .route { grid-template-columns: repeat(5, 1fr); gap: 0; align-items: end; }
   .route li { padding: 20px 32px 0 0; margin-bottom: calc(var(--step) * 6.5vh); border-top: 0; }
   .route li::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 1px; background: var(--hair); }
   .route li:not(:last-child)::after { background: linear-gradient(90deg, var(--ice), var(--hair)); }
@@ -190,15 +197,6 @@ main :is(a, button, p, h1, h2, h3, li, dl, img) { pointer-events: auto; }
   .route-bar__stops span { position: absolute; bottom: 100%; left: 50%; translate: -50% 4px; font-size: 0.9375rem; font-weight: 560; opacity: 0; transition: opacity 0.25s, translate 0.25s; }
   .route-bar__stops button:is(:hover, :focus-visible) span { opacity: 1; translate: -50% 0; }
   .route-bar__step { flex: 1; justify-content: flex-end; }
-
-  .nav { padding-top: 20px; }
-  .nav__menu { display: none; }
-  .nav__links { display: block; }
-  .nav__links ul { display: flex; gap: clamp(18px, 2.2vw, 34px); }
-  .nav__links a { position: relative; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 520; }
-  .nav__links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1px; background: currentColor; scale: 0 1; transform-origin: left; transition: scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .nav__links a:is(:hover, [aria-current])::after { scale: 1 1; }
-  .nav__links a[aria-current] { color: var(--sun); }
 }
 
 /* calm version: no pinning, no flight; the view changes behind each section */
@@ -208,5 +206,5 @@ html[data-motion="reduce"] {
   .section .projects-stage { display: grid; height: auto; gap: 64px; }
   .section .projects-index { display: none; }
   .section .project { position: static; visibility: visible; }
-  .route-bar__name span, .scroll-hint span, .sheet[open] { animation: none; }
+  .route-bar__name span, .scroll-hint span { animation: none; }
 }

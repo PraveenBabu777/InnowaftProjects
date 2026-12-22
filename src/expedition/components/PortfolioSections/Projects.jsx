@@ -9,7 +9,7 @@ const N = projects.items.length, PER = 0.95; // screens of scroll per project
 
 /* Large screens: one project at a time, wiped from one to the next by the scroll while the
    camera circles the summit. Small screens and reduced motion: a plain list. */
-export default function Projects({ enabled, goTo, index, mountain }) {
+export default function Projects({ enabled, goTo, index }) {
   const ref = useRef(null), [current, setCurrent] = useState(0);
   useReveals(ref, { enabled });
 
@@ -46,10 +46,10 @@ export default function Projects({ enabled, goTo, index, mountain }) {
 
   const jump = (i) => goTo(index, { offset: ((ref.current.offsetHeight - innerHeight) * (i + 0.45)) / N });
   return (
-    <section ref={ref} id="achievements" className="section section--achievements" aria-label="Projects" style={{ "--screens": 1 + N * PER }}>
+    <section ref={ref} id="achievements" className="section section--achievements" aria-label="Our work" style={{ "--screens": 1 + N * PER }}>
       <div className="section__inner">
         <div className="projects-head">
-          <Heading mountain={mountain}>{projects.heading}</Heading>
+          <Heading title={projects.title}>{projects.label}</Heading>
           <ol className="projects-index" data-r>
             {projects.items.map((p, i) => <li key={p.id}><button type="button" aria-current={i === current || undefined} onClick={() => jump(i)}>{p.title}</button></li>)}
           </ol>
@@ -60,7 +60,7 @@ export default function Projects({ enabled, goTo, index, mountain }) {
               <div className="project__media"><img src={p.image} alt={p.alt} width="2200" height="1467" loading="lazy" decoding="async" /></div>
               <div className="project__text">
                 <h3>{p.title}</h3>
-                <p className="project__meta">{p.category}<span>{p.role}</span></p>
+                <p className="project__meta">{p.category}<span>{p.platforms}</span></p>
                 <p>{p.description}</p>
                 <a className="link" href={p.href} aria-label={`${projects.cta}: ${p.title}`}>{projects.cta}</a>
               </div>
