@@ -33,7 +33,7 @@ export default function MountainScene({ terrain, mobile, onReady, onLost }) {
       <Canvas
         flat
         dpr={[1, quality.dpr]}
-        gl={{ antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance", toneMapping: NoToneMapping }}
+        gl={{ antialias: false, alpha: true, /* the first view lets the page show through its sky */ depth: false, stencil: false, powerPreference: "high-performance", toneMapping: NoToneMapping }}
         camera={{ fov: 34, near: 0.02, far: 260 }}
         onCreated={({ gl }) => {
           gl.autoClear = false;

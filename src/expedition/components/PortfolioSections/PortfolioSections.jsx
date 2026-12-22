@@ -1,6 +1,7 @@
 import { company, sections, about, why, services, technology, approach, contact } from "../../data/portfolioData";
 import Section, { Heading } from "./Section";
 import Projects from "./Projects";
+import ScriptWord from "../Hero/ScriptWord";
 
 const index = (id) => sections.findIndex((s) => s.id === id);
 
@@ -11,20 +12,13 @@ const Facts = ({ items }) => (
 );
 const external = (href) => (href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
-export default function PortfolioSections({ enabled, goTo }) {
+export default function PortfolioSections({ enabled, goTo, script }) {
   return (
     <main id="journey">
       <Section id="summit" enabled={enabled} intro={false} label="Home">
         <div className="hero">
-          <p className="hero__title hero__fade">{company.eyebrow}</p>
-          <h1 tabIndex={-1} aria-label={company.headline.join(" ")}>
-            {company.headline.map((line) => <span key={line} className="mask" aria-hidden="true"><span className="hero__line">{line}</span></span>)}
-          </h1>
-          <p className="hero__statement hero__fade">{company.statement}</p>
-          <div className="actions hero__fade">
-            <button type="button" className="button" onClick={() => goTo(index("toolkit"))}>{company.primaryCta}</button>
-            <button type="button" className="link" onClick={() => goTo(index("beyond"))}>{company.secondaryCta}</button>
-          </div>
+          {/* the grey headline itself is behind the mountain: Hero/HeroBackdrop.jsx */}
+          <h1 tabIndex={-1} aria-label={`${company.headline} ${company.script}`}><ScriptWord ref={script} className="hero__script" /></h1>
         </div>
       </Section>
 

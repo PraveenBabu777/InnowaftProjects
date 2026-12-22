@@ -1,12 +1,16 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/montserrat/latin-500.css";
+import "@fontsource/montserrat/latin-700.css";
+import "@fontsource/montserrat/latin-800.css";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-500.css";
 import "./styles/expedition.css";
 import App from "./App";
 import { reducedMotion } from "./utils/quality";
-import { initTheme } from "../theme/theme";
+import { initExpeditionTheme } from "./theme/expeditionTheme";
 import { audioManager } from "../audio/audioManager";
 
-initTheme(); // the visitor's light / dark choice, for the shared site header
+initExpeditionTheme(); // light or dark: tokens and scene light
 // music: carries on if it was chosen on the entry screen this session; otherwise off until the toggle is used
 let entry = null;
 try { entry = sessionStorage.getItem("innowaft-entry"); } catch { /* storage unavailable */ }

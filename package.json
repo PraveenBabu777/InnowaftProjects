@@ -11,7 +11,6 @@
     "narration": "node --env-file-if-exists=.env.local tools/generate-narration.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/montserrat": "^5.3.1",
     "@fontsource-variable/roboto-flex": "^5.3.2",
     "@fontsource/anton-sc": "^5.3.0",

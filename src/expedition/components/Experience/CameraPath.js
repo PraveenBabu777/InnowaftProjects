@@ -76,7 +76,7 @@ export function buildCameraPath({ mobile, heightAt }) {
   const max = marks.length - 1;
   return {
     stops, max, total, maxLift: Math.max(...lift),
-    /** writes { pos, look, fov, shift, shade, gold, cover } for progress c */
+    /** writes { pos, look, fov, shift, shade, gold, cover, paper } for progress c */
     sample(c, out) {
       c = Math.min(max, Math.max(0, c));
       const seg = Math.min(max - 1, c | 0), f = c - seg, flying = seg % 2 === 1;
@@ -94,9 +94,10 @@ export function buildCameraPath({ mobile, heightAt }) {
       for (let i = 0; i < 4; i++) out.shade[i] = mix(A.shade[i], B.shade[i], k) * (i === 2 ? dim : 1);
       out.gold = mix(A.gold, B.gold, k);
       out.cover = mix(A.cover, B.cover, k);
+      out.paper = mix(A.paper ?? 0, B.paper ?? 0, flying ? smooth(Math.min(1, Math.max(0, (f - 0.06) / 0.34))) : 0); // the sky comes in as soon as the words have left
       out.flight = flying ? Math.sin(Math.PI * f) : 0;
       return out;
     },
   };
 }
-export const makeSample = () => ({ pos: new Vector3(), look: new Vector3(), fov: 35, shift: [0, 0], shade: [0, 0, 0, 1], gold: 0, cover: 0, flight: 0 });
+export const makeSample = () => ({ pos: new Vector3(), look: new Vector3(), fov: 35, shift: [0, 0], shade: [0, 0, 0, 1], gold: 0, cover: 0, paper: 0, flight: 0 });

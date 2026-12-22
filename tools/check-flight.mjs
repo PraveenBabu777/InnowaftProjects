@@ -1,10 +1,9 @@
 /* Checks the camera flight of /expedition/ without a browser:  node tools/check-flight.mjs
- * Ground clearance, sudden turns and speed jumps, for the desktop and the mobile path. Also
- * writes the loader's skyline into expedition/index.html (it is the first view's real outline). */
+ * Ground clearance, sudden turns and speed jumps, for the desktop and the mobile path. */
 import fs from "node:fs";
 import zlib from "node:zlib";
 import { registerHooks } from "node:module";
-import { PerspectiveCamera, Vector3 } from "three";
+import { Vector3 } from "three";
 // let plain Node read the app's modules the way Vite does
 registerHooks({
   resolve(s, c, next) { try { return next(s, c); } catch (e) { if (s.startsWith(".")) return next(`${s}.js`, c); throw e; } },
@@ -23,7 +22,6 @@ const near = sampler(heights("near.dat", info.n, info.step), info.n, info.size),
 const ground = (x, z) => Math.max(near(x, z), far(x, z) - 0.12);
 
 let bad = 0;
-const skyline = {};
 for (const mobile of [false, true]) {
   const path = buildCameraPath({ mobile, heightAt: near }), a = makeSample(), b = makeSample(), N = 6000, d1 = new Vector3(), d2 = new Vector3();
   let clear = 9, clearAt = 0, turn = 0, turnAt = 0, jump = 0, jumpAt = 0, prev = 0;
@@ -42,23 +40,5 @@ for (const mobile of [false, true]) {
   const ok = clear > 0.35 && turn < 210; bad += !ok;
   console.log(`${mobile ? "mobile " : "desktop"} ${path.total.toFixed(0)} km  lowest ${(clear * 1000).toFixed(0)} m above ground (c=${clearAt.toFixed(2)})  sharpest turn ${turn.toFixed(0)}° per screen of scroll (c=${turnAt.toFixed(2)})  biggest speed step ${jump.toFixed(2)} km/leg (c=${jumpAt.toFixed(2)})  lifted by ${(path.maxLift * 1000).toFixed(0)} m  ${ok ? "OK" : "CHECK"}`);
 
-  // skyline of the first view, in units of the screen height (so any aspect ratio works)
-  path.sample(0, a);
-  const cam = new PerspectiveCamera(a.fov, 2, 0.02, 260); cam.position.copy(a.pos); cam.lookAt(a.look); cam.updateMatrixWorld();
-  const top = new Float32Array(260).fill(9), p = new Vector3();
-  const ray = new Vector3();
-  for (let x = 0; x < 260; x++) {
-    // march outwards in plan along this column, keep the highest point on screen
-    ray.set((x / 259) * 2 - 1, 0, 0.5).unproject(cam).sub(a.pos).setY(0).normalize();
-    for (let d = 0.5; d < 26; d += 0.02) {
-      const wx = a.pos.x + ray.x * d, wz = a.pos.z + ray.z * d; p.set(wx, near(wx, wz), wz).project(cam);
-      top[x] = Math.min(top[x], 0.5 - p.y / 2);
-    }
-  }
-  const sx = a.shift[0] * 100, sy = a.shift[1] * -50; // shift: half-screens; x is resolved in CSS by the svg's own offset
-  skyline[mobile ? "tall" : "wide"] = { d: [...top].map((y, x) => `${x ? "L" : "M"}${((x / 259) * 200).toFixed(1)} ${(y * 100 + sy).toFixed(2)}`).join(""), x: sx / 2 };
 }
-const file = "expedition/index.html", html = fs.readFileSync(file, "utf8");
-const svg = Object.entries(skyline).map(([k, s]) => `<svg class="${k}" style="margin-left:${s.x}vw" viewBox="0 0 200 100" aria-hidden="true"><path d="${s.d}"/></svg>`).join("\n      ");
-fs.writeFileSync(file, html.replace(/<!-- skyline:start -->[\s\S]*<!-- skyline:end -->/, `<!-- skyline:start -->${svg}<!-- skyline:end -->`));
 process.exit(bad ? 1 : 0);

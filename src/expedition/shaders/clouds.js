@@ -67,13 +67,20 @@ void main() {
 export const COMPOSITE_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D tScene, tDepth, tCloud; uniform mat4 uInvProj;
-uniform vec2 uCloudSize; uniform float uTime, uVeil, uFade, uExposure, uAspect; uniform vec3 uVeilColor, uShade;
+uniform vec2 uCloudSize; uniform float uTime, uPaper, uNight, uVeil, uFade, uExposure, uAspect; uniform vec3 uVeilColor, uShade;
 uniform vec4 uScrim; // direction.xy, strength, softness
+#ifdef SMOKE
+uniform sampler2D tSmoke; // the theme switch: this picture shows only where the smoke is
+#endif
 in vec2 vUv; out vec4 outColor;
 float lin(vec2 uv) { vec4 v = uInvProj * vec4(0.0, 0.0, texture(tDepth, uv).r * 2.0 - 1.0, 1.0); return -v.z / v.w; }
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main() {
-  vec3 c = texture(tScene, vUv).rgb;
+  float show = 1.0;
+#ifdef SMOKE
+  show = texture(tSmoke, vUv).a; if (show <= 0.0) discard;
+#endif
+  vec4 sc = texture(tScene, vUv); vec3 c = sc.rgb; float cover = sc.a; // cover < 1: the page shows through (hero only)
   // clouds are low resolution: gather neighbours at a similar depth, so ridges keep their edge
   float z = lin(vUv), W = 0.0; vec4 cl = vec4(0.0);
   vec2 base = floor(vUv * uCloudSize - 0.5);
@@ -84,24 +91,36 @@ void main() {
     cl += texture(tCloud, uv) * w; W += w;
   }
   cl /= W;
-  c = c * cl.a + cl.rgb;
-  c = mix(c, uVeilColor, uVeil);
+  c = c * cl.a + cl.rgb * (1.0 - uPaper); cover = mix(1.0, cover, uPaper) * mix(1.0, cl.a, uPaper);
+  cover *= 1.0 - uPaper * smoothstep(0.24, 0.05, vUv.y); // hero: clouds and the foot of the mountain melt into the page
+  if (uPaper > 0.0) c /= max(sc.a * mix(1.0, cl.a, uPaper), 1e-3);
+  c = mix(c, uVeilColor, uVeil); cover = mix(cover, 1.0, uVeil);
 
   // shade the side the words are on (they are real HTML above the canvas)
   vec2 q = (vUv - 0.5) * 2.0;
   float s = smoothstep(-uScrim.w - 0.3, 0.6, dot(q, uScrim.xy)) * uScrim.z;
   s = max(s, 0.72 * smoothstep(0.20, 0.02, vUv.y));
   s = max(s, 0.42 * smoothstep(0.84, 1.0, vUv.y));
+  s *= 1.0 - uPaper;
   c = max(c, 1e-4); c = pow(c, vec3(1.0 - s)) * pow(c / (1.0 + 4.0 * c) * uShade, vec3(s)); // like a mountain's own shadow: detail stays, glare goes
 
   c = aces(c * uExposure);
   float g = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(g), c, 1.12);
-  c *= 1.0 - 0.20 * dot(q * vec2(0.75, 0.6), q * vec2(0.75, 0.6));
+  c *= 1.0 - (1.0 - uPaper) * 0.20 * dot(q * vec2(0.75, 0.6), q * vec2(0.75, 0.6));
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+  // hero: a high-key print, white snow with grey shadows; by night the same in silver
+  float k = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(c, vec3(mix(0.55 + 0.40 * k, 0.10 + 0.60 * k, uNight)), uPaper);
   c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
-  outColor = vec4(c * uFade, 1.0);
+  // premultiplied, like the canvas on the page
+  outColor = vec4(clamp(c, 0.0, 1.0) * cover * uFade, cover * mix(1.0, uFade, uPaper)) * show;
 }`;
+
+/* clears the picture where the theme smoke is, before the other theme's picture is added */
+export const ERASE_FRAG = /* glsl */ `
+precision highp float; uniform sampler2D tSmoke; in vec2 vUv; out vec4 outColor;
+void main() { outColor = vec4(0.0, 0.0, 0.0, texture(tSmoke, vUv).a); }`;
 
 export const PLUME_VERT = /* glsl */ `
 in vec4 aPeak; // summit x, y, z, length
@@ -129,5 +148,5 @@ void main() {
   vec3 toP = vWorld - cameraPosition; float dist = length(toP);
   vec3 c = uSunColor * 0.26 + uAmbient * 0.7;
   vec4 h = haze(cameraPosition, toP / dist, dist);
-  outColor = vec4(mix(c, h.rgb, h.a), a * 0.62);
+  outColor = vec4(mix(c, h.rgb, h.a), a * 0.62 * (1.0 - 0.6 * uPaper));
 }`;

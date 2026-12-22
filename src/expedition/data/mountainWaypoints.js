@@ -14,6 +14,8 @@
  * `shade` darkening behind the words: [direction x, y, strength, softness]
  * `gold`  time of day, 0 = clear morning, 1 = last light
  * `cover` height of the cloud sea, about -0.1 to 0.1
+ * `paper` 1 = no sky or far ranges: the mountain stands on the page colour, in front of the
+ *         hero's grey headline (components/Hero). Left out = 0, a normal sky.
  * `via`   points flown through on the way to the NEXT stop: [x, y, z] (gaze follows the flight).
  *         The path is lifted automatically wherever it would come too close to the ground.
  */
@@ -23,9 +25,9 @@ export const STOPS = [
   {
     id: "summit", peak: "summit",
     from: { bearing: 97, dist: 11.2, y: 4.0, aim: 4.35 }, to: { bearing: 88, dist: 9.6, y: 4.1, aim: 4.45 },
-    fov: 34, shift: [0.34, 0], shade: [-1, 0, 0.85, 0.12], gold: 0, cover: 0,
+    fov: 34, shift: [0.03, -0.2], shade: [-1, 0, 0, 0.12], gold: 0, cover: 0, paper: 1,
     via: [[3.8, 3.0, 16.4], [7.2, 2.5, 13.0]],
-    mobile: { from: { bearing: 97, dist: 13.5, y: 4.0, aim: 4.1 }, to: { bearing: 90, dist: 12.6, y: 4.1, aim: 4.1 }, fov: 44, shift: [0, 0.22], shade: [0, -1, 0.95, 0.5] },
+    mobile: { from: { bearing: 97, dist: 13.5, y: 4.0, aim: 4.1 }, to: { bearing: 90, dist: 12.6, y: 4.1, aim: 4.1 }, fov: 44, shift: [0, 0], shade: [0, -1, 0, 0.5] },
   },
   {
     id: "climb", peak: "climb",

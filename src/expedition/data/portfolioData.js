@@ -9,11 +9,8 @@ const project = (id, title, category, platforms, description, image, alt) => ({
 
 export const company = {
   name: "Innowaft",
-  eyebrow: "BEYOND THE ORDINARY",
-  headline: ["INNOVATION", "WITHOUT LIMITS."], // one entry per line
-  statement: "We transform ambitious ideas into powerful digital experiences through technology, creativity and engineering.",
-  primaryCta: "Explore Our Capabilities",
-  secondaryCta: "Let's Work Together",
+  headline: "UNCOMMON", // the grey letters behind the mountain
+  script: "Solution’s", // the handwriting in front of it: drawn from data/heroScript.generated.js, so changing it takes new pen paths (tools/make-script-paths.mjs)
 };
 
 /* place: the name in the route bar; nav: the menu label */

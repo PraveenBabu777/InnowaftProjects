@@ -3,7 +3,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Matrix4, Vector3 } from "three";
 import { buildCameraPath, makeSample } from "./CameraPath";
 import { journey } from "../../hooks/journey";
-import { setTimeOfDay, view } from "./uniforms";
+import info from "../../data/terrain.json";
+import { air, night, NIGHT_SCRIM, setTimeOfDay, view } from "./uniforms";
 import { reducedMotion } from "../../utils/quality";
 
 const UP = new Vector3(0, 1, 0), FORWARD = new Vector3(0, 0, -1);
@@ -16,6 +17,7 @@ export default function CameraRig({ mobile, heightAt }) {
   const s = useMemo(makeSample, []), ahead = useMemo(makeSample, []);
   const tmp = useMemo(() => ({ m: new Matrix4(), roll: new Quaternion(), side: new Vector3(), a: new Vector3(), b: new Vector3() }), []);
   const hop = useRef({ on: false, veil: 0 }), leap = reducedMotion() ? 0.3 : 2.2;
+  const paper = useRef(null);
   const bank = useRef(0), pointer = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
 
   useEffect(() => {
@@ -62,7 +64,9 @@ export default function CameraRig({ mobile, heightAt }) {
     camera.updateMatrixWorld();
 
     setTimeOfDay(s.gold);
-    view.uCover.value = s.cover; view.uScrim.value.fromArray(s.shade);
+    air.uPaper.value = s.paper; if (s.paper) air.uPaperFrom.value = s.pos.distanceTo(tmp.a.fromArray(info.peaks.summit)) + 1.4;
+    if (s.paper > 0.2 !== paper.current) document.documentElement.toggleAttribute("data-paper", (paper.current = s.paper > 0.2)); // dark or light interface (expedition.css)
+    view.uCover.value = s.cover; view.uScrim.value.fromArray(s.shade); view.uScrim.value.w += NIGHT_SCRIM * night.mix;
     view.uVeil.value = Math.max(journey.veil, h.veil * h.veil * (3 - 2 * h.veil)); view.uFade.value = journey.fade;
   }, -1);
   return null;

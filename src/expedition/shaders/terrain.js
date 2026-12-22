@@ -23,6 +23,7 @@ precision highp float; precision highp sampler2D;
 uniform sampler2D uMap, uDetail; uniform float uSize, uDetailScale;
 in vec3 vPos; out vec4 outColor;
 ${ATMOSPHERE}
+uniform float uPaperFrom; // km from the camera: a little behind the hero's summit
 
 vec3 gWeights;
 // three projections of the surface texture: returns a slope in world space, and its height
@@ -78,7 +79,9 @@ void main() {
   col += uSunColor * lit * (1.0 - rock) * (0.05 * pow(max(dot(n, hv), 0.0), 24.0) + 0.05 * pow(clamp(1.0 - dot(n, -V), 0.0, 1.0), 4.0));
 
   vec4 h = haze(cameraPosition, V, dist);
-  outColor = vec4(mix(col, h.rgb, h.a), 1.0);
+  // hero: whatever stands behind the main summit dissolves (colours here are premultiplied by it)
+  float keep = 1.0 - uPaper * smoothstep(uPaperFrom, uPaperFrom + 2.6, dist);
+  outColor = vec4(mix(col, h.rgb, h.a) * keep, keep);
 }`;
 
 export const SKY_VERT = /* glsl */ `
@@ -106,5 +109,5 @@ void main() {
     float a = smoothstep(0.53, 0.86, n) * smoothstep(0.02, 0.3, d.y) * 0.34;
     c = mix(c, uHorizon * 0.9 + uSunColor * 0.12, a);
   }
-  outColor = vec4(c, 1.0);
+  outColor = vec4(c, 1.0) * (1.0 - uPaper);
 }`;

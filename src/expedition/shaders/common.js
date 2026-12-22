@@ -1,7 +1,7 @@
 /* GLSL shared by terrain, sky, clouds and plume, so they all sit in the same air. */
 export const ATMOSPHERE = /* glsl */ `
 uniform vec3 uSun, uSunColor, uZenith, uHorizon, uAmbient;
-uniform float uHaze, uTime;
+uniform float uHaze, uTime, uPaper;
 
 vec3 skyColor(vec3 d) {
   float h = max(d.y, 0.0);
