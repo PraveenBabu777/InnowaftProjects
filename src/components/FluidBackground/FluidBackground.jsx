@@ -374,7 +374,8 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
   // read live by the render loop (the canvas is kept when switching pages, not rebuilt)
   const fluidOnlyRef = useRef(fluidOnly);
   fluidOnlyRef.current = fluidOnly;
-  // reveal={false}: the cursor never reveals the artwork (no trail, no live reveal, no ripples)
+  // reveal={false}: the artwork is never revealed (no trail, no live reveal, no ghosts). The cursor
+  // still drives the fluid, because the hero words (FluidTextLayer) warp with it
   const revealOffRef = useRef(!reveal);
   revealOffRef.current = !reveal;
   // ambient={false}: no ghost reveals while the mouse is still (the cursor reveal still works)
@@ -561,7 +562,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
       sA[0] = previousRevealX; sA[1] = previousRevealY;
       sB[0] = revealX; sB[1] = revealY;
       sR[0] = radiusPx() * (0.85 + 0.25 * v);
-      sS[0] = painting && !isIdle ? REVEAL_STRENGTH : 0;
+      sS[0] = painting && !isIdle && !revealOffRef.current ? REVEAL_STRENGTH : 0;
       for (let i = 1; i < 3; i++) {
         const g = ghosts[i - 1];
         sA[i * 2] = g ? g.px : 0; sA[i * 2 + 1] = g ? g.py : 0;
@@ -629,12 +630,12 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
       gl.uniform1f(u("u_redSpeed"), RED_TINT_SPEED);
       const v = Math.min(1, speed / 1500) * VELOCITY_RESPONSE;
       gl.uniform2f(u("u_live"), revealX, revealY); // the live reveal is drawn at revealX / revealY
-      gl.uniform1f(u("u_liveR"), painting ? radiusPx() * (0.85 + 0.25 * v) * (1 + breath) : 0);
+      gl.uniform1f(u("u_liveR"), painting && !revealOffRef.current ? radiusPx() * (0.85 + 0.25 * v) * (1 + breath) : 0);
       gl.uniform1f(u("u_liveStrength"), REVEAL_STRENGTH);
       gl.uniform1f(u("u_soft"), REVEAL_SOFTNESS * (1 - 0.2 * v) + 0.2 * v);
       gl.uniform1f(u("u_organic"), ORGANIC);
       gl.uniform1f(u("u_time"), time);
-      gl.uniform1f(u("u_trailOpacity"), TRAIL_OPACITY);
+      gl.uniform1f(u("u_trailOpacity"), revealOffRef.current ? 0 : TRAIL_OPACITY);
       gl.uniform1f(u("u_edgeFlow"), EDGE_FLOW);
       gl.uniform1f(u("u_debug"), DEBUG_REVEAL ? 1 : 0);
       gl.uniform1f(u("u_erosion"), EDGE_EROSION);
@@ -782,7 +783,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
       speed = speed * 0.8 + Math.hypot(vx, vy) * 0.2;
       if (!isIdle && speed > 2) fluidLeft = Math.max(fluidLeft, SETTLE_SECONDS);
       // while painting the trail, the mask pass must run (it then fades until maskLeft is used up)
-      if (painting && !isIdle) maskLeft = Math.max(maskLeft, 1.1);
+      if (painting && !isIdle && !revealOffRef.current) maskLeft = Math.max(maskLeft, 1.1);
 
       // fluid push: real mouse velocity when active, a faint stir from the drift when idle
       const sp = Math.hypot(vx, vy);
@@ -791,7 +792,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
       const active = fluidLeft > 0 || now < activeUntil;
       // publish this frame's input so other layers (wordmark, headline) warp identically
       // ambient ghosts: only while the mouse has been still for a while (or is off the page)
-      // reveal={false} or ambient={false} (home screen): no ghost reveals, the artwork shows only under the cursor
+      // reveal={false} or ambient={false} (home screen): no ghost reveals
       const ambientOn = AMBIENT_REVEAL && !reduce && !ambientOffRef.current && imgTex && !isLoading() && (!hasPointer || now - lastMoveAt > AMBIENT_DELAY);
       stepGhosts(dt, ambientOn);
       if (ghosts.length) {
@@ -841,7 +842,6 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
 
     // the ONLY place the cursor position is written: real mouse/touch events
     const setPointer = (x, y) => {
-      if (revealOffRef.current) return; // reveal turned off (home screen): the cursor does nothing here
       if (!painting) {
         revealX = previousRevealX = x; // start where the pointer is (no streak from the old position)
         revealY = previousRevealY = y;
@@ -1009,7 +1009,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
   // switching pages flips the mode on the same canvas: redraw once so no old reveal lingers
   useEffect(() => {
     window.dispatchEvent(new Event("innowaft:redraw"));
-  }, [fluidOnly]);
+  }, [fluidOnly, reveal]);
 
   return (
     <div className="fluid-bg" aria-hidden="true">
