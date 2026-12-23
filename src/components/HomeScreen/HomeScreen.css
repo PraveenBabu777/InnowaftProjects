@@ -69,6 +69,16 @@
 [data-theme="dark"] .home-screen__dot {
   color: #fff;
 }
+/* the smoke preview / switch: the WebGL copy reads the colour the element WOULD have in the
+   other theme (data-theme-preview), so the word changes colour exactly where the smoke is */
+[data-theme-preview="dark"].home-screen__script,
+[data-theme-preview="dark"] .home-screen__dot {
+  color: #fff;
+}
+[data-theme-preview="light"].home-screen__script,
+[data-theme-preview="light"] .home-screen__dot {
+  color: #000;
+}
 
 /* "Design's" — script, 250px, red, soft shadow; top-left at (519, 265) in the frame. */
 .home-screen__script {
