@@ -125,7 +125,7 @@ export function createGames(M, low) {
 
   const top = (i, t) => stops[i][1] + bobAt(i, t) + 0.15;
   return {
-    group, shift: [0.7, -4.5],
+    group, shift: [0.7, -4.5], hero: [pad],
     update(t, dt, cursor) {
       floats.forEach((f) => f.update(t, dt, cursor)); flags.forEach((f) => f.update(t)); course.update(t, dt, cursor); under.update(t, dt, cursor); paths.update(t, dt, cursor); field.update(t, dt, cursor);
       coinO.rotation.y = t * 0.8; coinO.position.y = coinAt[1] + 0.85 + Math.sin(t * 1.1) * 0.08;
