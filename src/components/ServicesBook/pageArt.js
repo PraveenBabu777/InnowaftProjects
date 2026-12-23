@@ -9,10 +9,10 @@ import { cover, services } from "./bookContent";
 
 const W = 1000, H = 1400, M = 84; // sheet and margin
 const SANS = '"Montserrat", sans-serif', COVER_FACE = '"Anton SC", Impact, sans-serif';
-const BONE = "#efe8dd";
+const BONE = "#f4efef";
 const PAPER = {
-  light: { sheet: "#f5f1ea", ink: "#171516", soft: "#6d6661", rule: "rgba(23,21,22,.3)", red: "#a81a0c" },
-  dark: { sheet: "#232122", ink: "#efe8dd", soft: "#a29a92", rule: "rgba(239,232,221,.26)", red: "#d8341f" },
+  light: { sheet: "#ffffff", ink: "#141414", soft: "#6f6f6f", rule: "rgba(20,20,20,.22)", red: "#950606" },
+  dark: { sheet: "#1e1b1b", ink: "#f4efef", soft: "#a29c9c", rule: "rgba(244,239,239,.24)", red: "#c0392b" },
 };
 export const PAGES = 9;
 export const THEMED = new Set([1, 4, 7]); // printed on white paper by day, on charcoal by night
@@ -80,9 +80,9 @@ const draw = {
     const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, "rgba(12,3,3,.5)"); s.addColorStop(0.36, "rgba(12,3,3,.06)"); s.addColorStop(0.62, "rgba(12,3,3,.12)"); s.addColorStop(1, "rgba(12,3,3,.78)"); g.fillStyle = s; g.fillRect(0, 0, W, H);
     g.fillStyle = BONE; const size = fit(g, services[0].lines[0], W - M - 96, 800); g.fillText(services[0].lines[0], M - size * 0.05, 100 + size * 0.74);
     font(g, 500, 47); wrap(g, services[0].text, M, 1062, 700, 64);
-    folio(g, 2, "rgba(239,232,221,.8)");
+    folio(g, 2, "rgba(244,239,239,.8)");
   },
-  3(g, img) { bleed(g, img, 1); folio(g, 3, "rgba(239,232,221,.8)"); },
+  3(g, img) { bleed(g, img, 1); folio(g, 3, "rgba(244,239,239,.8)"); },
   4(g, _, c) {
     // a strict grid: four columns, everything hangs from them
     const col = (W - M * 2 - 20) / 4; for (let i = 0; i <= 4; i++) rule(g, M + i * col, 92, M + i * col, H - 130, c.rule, 2);
@@ -94,8 +94,8 @@ const draw = {
     g.fillStyle = c.ink; font(g, 500, 45); wrap(g, services[1].text, M + col + 20, 910, col * 3 - 20, 62);
     folio(g, 4, c.soft);
   },
-  5(g, img) { bleed(g, img, 0); folio(g, 5, "rgba(239,232,221,.7)"); },
-  6(g, img) { bleed(g, img, 0); folio(g, 6, "rgba(239,232,221,.8)"); },
+  5(g, img) { bleed(g, img, 0); folio(g, 5, "rgba(244,239,239,.7)"); },
+  6(g, img) { bleed(g, img, 0); folio(g, 6, "rgba(244,239,239,.8)"); },
   7(g, _, c) {
     // the title sits in the same frame the headset is looking through
     const x0 = M + 24, x1 = W - M, y0 = 300, y1 = 742, k = 62; g.strokeStyle = c.red; g.lineWidth = 6;
@@ -107,12 +107,12 @@ const draw = {
   },
   8(g, img) {
     bleed(g, img, -1); g.fillStyle = BONE; const s = fit(g, services[3].lines[0], W - M - 90, 800); g.fillText(services[3].lines[0], M - s * 0.05, 330);
-    folio(g, 8, "rgba(239,232,221,.85)");
+    folio(g, 8, "rgba(244,239,239,.85)");
   },
   9(g, img) {
     bleed(g, img, 1); g.fillStyle = BONE; fit(g, services[3].lines[1], W - M - 90, 800); g.fillText(services[3].lines[1], 90, 330);
     font(g, 500, 45); wrap(g, services[3].text, 92, 432, 740, 62);
-    folio(g, 9, "rgba(239,232,221,.85)");
+    folio(g, 9, "rgba(244,239,239,.85)");
   },
 };
 
@@ -134,16 +134,16 @@ const noise = (g, w, h, amount) => { const d = g.getImageData(0, 0, w, h), a = d
 export function drawJacket(width) {
   const c = document.createElement("canvas"), k = width / CASE_LENGTH; c.width = width; c.height = Math.round(COVER_H * k);
   const g = c.getContext("2d", { willReadFrequently: true }); g.scale(k, k); // from here on: the book's own units
-  g.fillStyle = "#1b1a1a"; g.fillRect(0, 0, CASE_LENGTH, COVER_H);
+  g.fillStyle = "#161414"; g.fillRect(0, 0, CASE_LENGTH, COVER_H);
   const spine = (COVER_W + FRONT_START) / 2, f = FRONT_START;
   // red cloth on the spine, running out into the black boards
-  const r = g.createLinearGradient(f - 0.02, 0, f + 0.86, 0.3); r.addColorStop(0, "#96180d"); r.addColorStop(0.16, "#8d170d"); r.addColorStop(0.42, "rgba(112,20,12,.62)"); r.addColorStop(0.7, "rgba(70,18,13,.24)"); r.addColorStop(1, "rgba(27,26,26,0)");
+  const r = g.createLinearGradient(f - 0.02, 0, f + 0.86, 0.3); r.addColorStop(0, "#950606"); r.addColorStop(0.16, "#8b0606"); r.addColorStop(0.42, "rgba(112,8,8,.62)"); r.addColorStop(0.7, "rgba(70,12,12,.24)"); r.addColorStop(1, "rgba(22,20,20,0)");
   g.fillStyle = r; g.fillRect(f - 0.02, 0, 1.6, COVER_H);
-  g.fillStyle = "#96180d"; g.fillRect(COVER_W - 0.03, 0, f - COVER_W + 0.02, COVER_H);
-  const b = g.createLinearGradient(COVER_W - 0.03, 0, COVER_W - 0.6, 0); b.addColorStop(0, "#96180d"); b.addColorStop(1, "rgba(27,26,26,0)"); g.fillStyle = b; g.fillRect(COVER_W - 0.6, 0, 0.571, COVER_H);
+  g.fillStyle = "#950606"; g.fillRect(COVER_W - 0.03, 0, f - COVER_W + 0.02, COVER_H);
+  const b = g.createLinearGradient(COVER_W - 0.03, 0, COVER_W - 0.6, 0); b.addColorStop(0, "#950606"); b.addColorStop(1, "rgba(22,20,20,0)"); g.fillStyle = b; g.fillRect(COVER_W - 0.6, 0, 0.571, COVER_H);
   // title: big condensed capitals that sink into the board
   const tw = 0.86, x = f + COVER_W - 0.13 - tw; let y = 0.86;
-  const fade = g.createLinearGradient(0, 0.62, 0, 1.62); fade.addColorStop(0, "#d9d2c6"); fade.addColorStop(0.45, "#b9b1a5"); fade.addColorStop(1, "#5a5550");
+  const fade = g.createLinearGradient(0, 0.62, 0, 1.62); fade.addColorStop(0, "#f4efef"); fade.addColorStop(0.45, "#d6d0d0"); fade.addColorStop(1, "#5f5a5a");
   g.fillStyle = fade; g.textBaseline = "alphabetic";
   const text = (t, px, py, size, face, weight) => { g.save(); g.translate(px, py); g.scale(size / 100, size / 100); g.font = `${weight} 100px ${face}`; g.fillText(t, 0, 0); g.restore(); };
   const measure = (t, face, weight) => { g.font = `${weight} 100px ${face}`; return g.measureText(t).width; };
@@ -153,9 +153,9 @@ export function drawJacket(width) {
   for (const line of cover.title) { q.save(); q.translate(x, y); q.scale(size / 100, size / 100); q.font = `400 100px ${COVER_FACE}`; q.fillText(line, 0, 0); q.restore(); y += size * 0.96; }
   q.globalCompositeOperation = "source-in"; q.fillStyle = fade; q.fillRect(0, 0, CASE_LENGTH, COVER_H);
   g.drawImage(layer, 0, 0, CASE_LENGTH, COVER_H);
-  g.fillStyle = "#a39c92"; for (const line of cover.subtitle) { text(line, x + 0.004, y, 0.062, SANS, 500); y += 0.076; }
-  logo(g, x + 0.004, COVER_H - 0.19, 0.36, "#a92414");
-  g.save(); g.translate(spine, COVER_H - 0.6); g.rotate(Math.PI / 2); logo(g, 0, -0.035, 0.4, "#e6ded2"); g.restore();
+  g.fillStyle = "#a8a2a2"; for (const line of cover.subtitle) { text(line, x + 0.004, y, 0.062, SANS, 500); y += 0.076; }
+  logo(g, x + 0.004, COVER_H - 0.19, 0.36, "#d30e0e");
+  g.save(); g.translate(spine, COVER_H - 0.6); g.rotate(Math.PI / 2); logo(g, 0, -0.035, 0.4, "#f4efef"); g.restore();
   noise(g, c.width, c.height, 7); // print grain; also keeps the gradient from banding
   return c;
 }
@@ -170,9 +170,9 @@ export function drawJacketRelief(width) {
 /** Endpaper, glued inside the covers: plain red stock, the wordmark once, tone on tone. */
 export function drawEndpaper(width) {
   const c = document.createElement("canvas"), k = width / CASE_LENGTH; c.width = width; c.height = Math.round(COVER_H * k);
-  const g = c.getContext("2d", { willReadFrequently: true }); g.scale(k, k); g.fillStyle = "#560f09"; g.fillRect(0, 0, CASE_LENGTH, COVER_H);
+  const g = c.getContext("2d", { willReadFrequently: true }); g.scale(k, k); g.fillStyle = "#5a0404"; g.fillRect(0, 0, CASE_LENGTH, COVER_H);
   g.translate(CASE_LENGTH, 0); g.scale(-1, 1); // seen from the other side of the strip
-  logo(g, COVER_W / 2 - 0.34, COVER_H / 2 - 0.06, 0.68, "#74190e");
+  logo(g, COVER_W / 2 - 0.34, COVER_H / 2 - 0.06, 0.68, "#780505");
   noise(g, c.width, c.height, 10);
   return c;
 }
@@ -183,8 +183,8 @@ export function drawPaperGrain() {
 }
 /** The stack of paper seen from its side. */
 export function drawEdges() {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 128; const g = c.getContext("2d"); g.fillStyle = "#f3ede2"; g.fillRect(0, 0, 512, 128);
-  for (let y = 0; y < 128; y += 2) { const v = 178 + Math.random() * 70; g.fillStyle = `rgba(${v},${v - 6},${v - 16},${0.35 + Math.random() * 0.5})`; g.fillRect(0, y, 512, 1); if (Math.random() < 0.12) { g.fillStyle = "rgba(70,60,52,.45)"; g.fillRect(Math.random() * 200, y, 200 + Math.random() * 300, 1); } }
+  const c = document.createElement("canvas"); c.width = 512; c.height = 128; const g = c.getContext("2d"); g.fillStyle = "#f4efef"; g.fillRect(0, 0, 512, 128);
+  for (let y = 0; y < 128; y += 2) { const v = 178 + Math.random() * 70; g.fillStyle = `rgba(${v},${v - 3},${v - 3},${0.35 + Math.random() * 0.5})`; g.fillRect(0, y, 512, 1); if (Math.random() < 0.12) { g.fillStyle = "rgba(62,58,58,.45)"; g.fillRect(Math.random() * 200, y, 200 + Math.random() * 300, 1); } }
   return c;
 }
 /** The table: honed stone with faint clouds and scuffs. */

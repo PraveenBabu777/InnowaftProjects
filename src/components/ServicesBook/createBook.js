@@ -2,11 +2,12 @@
 import * as THREE from "three";
 import { BLOCK_TOP, BOARD, COVER_H, COVER_W, LEAVES, PAGE_H, PULL, makeBlock, makeCase, makeLeaf } from "./bookGeometry";
 import { PAGES, THEMED, drawEdges, drawEndpaper, drawJacket, drawJacketRelief, drawPage, drawPaperGrain, drawStone, loadFonts, pageReady } from "./pageArt";
+import { printed, smokePrint } from "./pageSmoke";
 
-/* Day and night: the same book, another room. */
+/* Day and night: the same book, another room. Colours are the site's (theme.css). */
 const LOOK = {
-  light: { table: 0xdedad5, key: 3.1, keyColor: 0xfff6ec, fill: 1.25, rim: 0.3, env: 0.46, contact: 0.62, pool: 0.2, haze: 0xdedad6 },
-  dark: { table: 0x55534f, key: 2.7, keyColor: 0xfff1e2, fill: 0.95, rim: 1.1, env: 0.36, contact: 0.88, pool: 0.8, haze: 0x0d0c0d },
+  light: { table: 0xf7f3f3, key: 3.1, keyColor: 0xffffff, fill: 1.25, rim: 0.3, env: 0.46, contact: 0.62, pool: 0.04, lift: 0x2a2828, haze: 0xfffafa },
+  dark: { table: 0x2e2a2a, key: 2.7, keyColor: 0xffffff, fill: 0.95, rim: 1.1, env: 0.36, contact: 0.88, pool: 0.45, lift: 0x000000, haze: 0x121010 },
 };
 const PAGE_ON = { front: (leaf) => leaf * 2 + 1, back: (leaf) => leaf * 2 + 2 }; // printed page numbers
 const smooth = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
@@ -54,7 +55,7 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
     Object.assign(l.shadow.camera, { left: -2.5, right: 2.5, top: 2.3, bottom: -2.3, near: 1, far: 12 }); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.009; l.shadow.radius = lamps > 2 ? 5 : 7; l.shadow.intensity = 0.92;
     scene.add(l, l.target); return l;
   });
-  const fill = new THREE.DirectionalLight(0xfff3e6, 0.3); fill.position.set(1.5, 2.4, 7); scene.add(fill);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(1.5, 2.4, 7); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 1); rim.position.set(2.5, 1.5, -6); scene.add(rim);
 
   /* table */
@@ -66,9 +67,9 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
   const contact = new THREE.Mesh(own(new THREE.PlaneGeometry(44, 44)), contactMat); contact.rotation.x = -Math.PI / 2; contact.position.y = 0.002; contact.renderOrder = 1; scene.add(contact);
 
   /* hardcover */
-  const jacket = own(new THREE.MeshPhysicalMaterial({ color: 0x1b1a1a, roughness: 0.68, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x5b5552) }));
-  const lining = own(new THREE.MeshStandardMaterial({ color: 0x5c120b, roughness: 0.9 }));
-  const rimMat = own(new THREE.MeshStandardMaterial({ color: 0x1b1919, roughness: 0.75 }));
+  const jacket = own(new THREE.MeshPhysicalMaterial({ color: 0x161414, roughness: 0.68, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x575353) }));
+  const lining = own(new THREE.MeshStandardMaterial({ color: 0x5a0404, roughness: 0.9 }));
+  const rimMat = own(new THREE.MeshStandardMaterial({ color: 0x161414, roughness: 0.75 }));
   const shell = makeCase(); own(shell.geometry);
   const solid = (geometry, material) => { const m = new THREE.Mesh(geometry, material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
   solid(shell.geometry, [jacket, lining, rimMat]);
@@ -76,20 +77,21 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
   /* pages */
   const grain = texture(drawPaperGrain(), { repeat: [7, 10] });
   const paper = Array.from({ length: PAGES + 1 }, () => own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, bumpMap: grain, bumpScale: 0.35 })));
+  const smoke = paper.map((m, n) => n && smokePrint(m, n)); // page 0 does not exist
   const cut = own(new THREE.MeshStandardMaterial({ map: texture(drawEdges(), { color: true, repeat: [1, 1] }), roughness: 0.95 }));
-  const edge = own(new THREE.MeshStandardMaterial({ color: 0x8f867b, roughness: 0.95 }));
+  const edge = own(new THREE.MeshStandardMaterial({ color: 0x8a8484, roughness: 0.95 }));
   const block = makeBlock(); own(block.geometry);
   solid(block.geometry, [paper[PAGES], cut]);
   const leaves = Array.from({ length: LEAVES }, (_, i) => { const l = makeLeaf(i); own(l.geometry); solid(l.geometry, [paper[PAGE_ON.front(i)], paper[PAGE_ON.back(i)], edge]); return l; });
   // head and tail bands: the bit of woven silk at the ends of the spine
-  const bandMat = own(new THREE.MeshStandardMaterial({ color: 0xa5170f, roughness: 0.6 })), bandGeo = own(new THREE.CylinderGeometry(0.011, 0.011, BLOCK_TOP - BOARD, 10));
+  const bandMat = own(new THREE.MeshStandardMaterial({ color: 0x950606, roughness: 0.6 })), bandGeo = own(new THREE.CylinderGeometry(0.011, 0.011, BLOCK_TOP - BOARD, 10));
   const bands = [-1, 1].map((z) => { const b = solid(bandGeo, bandMat); b.position.z = z * (PAGE_H / 2 + 0.004); return b; });
 
   /* ---- printed pages, drawn one at a time while nobody is waiting ---- */
   const prints = new Map(); // "4:dark" → texture
   const keyOf = (n, theme) => `${n}:${THEMED.has(n) ? theme : "any"}`;
   let look = "light", dead = false;
-  const dress = () => { for (let n = 1; n <= PAGES; n++) { const t = prints.get(keyOf(n, look)), m = paper[n]; const had = !!m.map; m.map = t ?? null; m.color.set(t ? 0xffffff : look === "dark" && THEMED.has(n) ? 0x232122 : THEMED.has(n) ? 0xf5f1ea : 0x1a1514); if (had !== !!t) m.needsUpdate = true; } };
+  const dress = () => { for (let n = 1; n <= PAGES; n++) { smoke[n].look(look); const t = prints.get(keyOf(n, look)), m = paper[n]; const had = !!m.map; m.map = t ?? null; m.color.set(t ? 0xffffff : look === "dark" && THEMED.has(n) ? 0x1e1b1b : THEMED.has(n) ? 0xffffff : 0x161414); if (had !== !!t) m.needsUpdate = true; } };
   const idle = () => new Promise((r) => ("requestIdleCallback" in window ? requestIdleCallback(r, { timeout: 400 }) : setTimeout(r, 30)));
   async function print(n, theme) {
     const k = keyOf(n, theme); if (prints.has(k)) return;
@@ -114,6 +116,7 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
   function pose({ cover, turns: leafStates }) {
     const turns = leafStates.map((t) => t.p);
     const key = `${cover.toFixed(5)}|${turns.map((t) => t.toFixed(5))}`; if (key === last) return false; last = key;
+    for (let n = 1; n <= PAGES; n++) smoke[n].set(printed(n, cover, turns)); // the content comes up as its page opens
     const at = shell.pose(cover), settle = smooth((cover - 0.35) / 0.65);
     block.pose(settle);
     for (const b of bands) { b.scale.y = 1 - 0.5 * settle; b.position.x = -0.004 - PULL * settle; b.position.y = BOARD + ((BLOCK_TOP - BOARD) / 2) * b.scale.y; } // they go down with the gutter
@@ -128,7 +131,7 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
   }
   function setLook(theme) {
     look = theme; const l = LOOK[theme];
-    tableMat.color.set(l.table); scene.fog.color.set(l.haze); scene.background = scene.fog.color; scene.environmentIntensity = l.env;
+    tableMat.color.set(l.table); tableMat.emissive.set(l.lift); scene.fog.color.set(l.haze); scene.background = scene.fog.color; scene.environmentIntensity = l.env;
     keys.forEach((k) => { k.color.set(l.keyColor); k.intensity = l.key / keys.length; }); fill.intensity = l.fill; rim.intensity = l.rim; contactMat.uniforms.uDark.value = l.contact; contactMat.uniforms.uPool.value = l.pool;
     dress();
   }

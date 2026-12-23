@@ -1,0 +1,105 @@
+/* Home, second section: the services book (ServicesBook.jsx). Fills the hero's pinned screen. */
+.services-book {
+  position: absolute;
+  inset: 0;
+  visibility: hidden; /* until the hero has closed */
+  pointer-events: none; /* the site's cursor effects and the scroll go straight through */
+}
+.services-book.is-open {
+  visibility: visible;
+}
+.services-book__stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.services-book.is-ready .services-book__stage {
+  opacity: var(--in, 0);
+}
+/* the words for screen readers and search engines: the 3D pages carry them for everyone else */
+.services-book__words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* phones: title and text of the open spread, in the calm lower part of the table */
+.services-book__caption {
+  position: absolute;
+  inset: 66% 24px auto;
+  display: grid;
+  color: var(--text-strong);
+  opacity: var(--in, 0);
+}
+.services-book__caption > div {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.35s ease, transform 0.5s ease;
+}
+.services-book__caption > div.is-on {
+  opacity: 1;
+  transform: none;
+}
+.services-book__caption h3 {
+  margin: 0 0 8px;
+  font: 800 26px/1.1 "Montserrat", sans-serif;
+  letter-spacing: -0.02em;
+}
+.services-book__caption p {
+  margin: 0;
+  max-width: 34ch;
+  font: 500 16px/1.45 "Montserrat", sans-serif;
+  color: var(--text-primary);
+}
+
+/* no WebGL: the same words, set as a plain contents page */
+.services-book--plain {
+  display: grid;
+  place-items: center;
+  padding: 96px 24px 40px;
+  opacity: var(--in, 0);
+  color: var(--text-strong);
+}
+.services-book__list {
+  width: min(920px, 100%);
+}
+.services-book__list h2 {
+  margin: 0;
+  font: 800 clamp(30px, 5vw, 64px) / 1 "Montserrat", sans-serif;
+  letter-spacing: -0.03em;
+}
+.services-book__list > p {
+  margin: 12px 0 clamp(20px, 4vh, 44px);
+  color: var(--accent);
+  font: 500 18px/1.4 "Montserrat", sans-serif;
+}
+.services-book__list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.services-book__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 4px 32px;
+  padding: clamp(10px, 2vh, 20px) 0;
+  border-top: 1px solid var(--border-color);
+}
+.services-book__list h3,
+.services-book__list li p {
+  margin: 0;
+  font: 700 clamp(16px, 1.6vw, 22px) / 1.35 "Montserrat", sans-serif;
+}
+.services-book__list li p {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+@media (max-width: 640px) {
+  .services-book__list li {
+    grid-template-columns: 1fr;
+  }
+}
