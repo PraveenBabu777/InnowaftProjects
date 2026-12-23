@@ -25,6 +25,15 @@ function placeOf(screens) {
   return i + glide(clamp((p - i - REST) / (1 - REST * 2)));
 }
 
+/* Two looks of the same section: v1 plaster and graphite with the red cube, v2 white clay (dusk in dark
+ * mode). The switch at the bottom right changes it and it is remembered; ?worlds=v1 in the link opens one. */
+const STAGES = { v1: () => import("../ServiceWorldsV1/stage"), v2: () => import("./stage") };
+const DEFAULT = "v2", KEY = "service-worlds";
+const firstVersion = () => {
+  let v = new URLSearchParams(location.search).get("worlds"); try { v ??= localStorage.getItem(KEY); } catch { /* private mode */ }
+  return Object.hasOwn(STAGES, v ?? "") ? v : DEFAULT;
+};
+
 export const canShowWorlds = () => {
   if (new URLSearchParams(location.search).has("nowebgl")) return false;
   try { const gl = document.createElement("canvas").getContext("webgl2"); gl?.getExtension("WEBGL_lose_context")?.loseContext(); return !!gl; } catch { return false; }
@@ -32,7 +41,7 @@ export const canShowWorlds = () => {
 
 export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold: screens the last world stays put while the services book fades in over it
   const root = useRef(null), host = useRef(null), pin = useRef(null), panels = useRef([]), marks = useRef([]), stage = useRef(null), height = useRef(vp.h);
-  const [load, setLoad] = useState(false);
+  const [load, setLoad] = useState(false), [version, setVersion] = useState(firstVersion);
   height.current = vp.h;
 
   const read = useCallback(() => {
@@ -61,14 +70,14 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
   useEffect(() => {
     if (!live || !load) return undefined;
     let gone = false;
-    import("./stage").then(({ createStage }) => {
+    STAGES[version]().then(({ createStage }) => {
       if (gone) return;
       const s = createStage(host.current, { read, calm: matchMedia("(prefers-reduced-motion: reduce)").matches, onReady: () => { stage.current = s; }, onLost: onFail, onStep: paint });
       cleanup = () => s.dispose();
     }).catch(() => { if (!gone) onFail(); });
     let cleanup = null;
     return () => { gone = true; stage.current = null; cleanup?.(); };
-  }, [live, load, read, paint, onFail]);
+  }, [live, load, version, read, paint, onFail]);
 
   // while the section covers the page, the artwork behind it rests
   useLayoutEffect(() => {
@@ -85,6 +94,10 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
   }, [live, read, paint, vp.h]);
 
   const go = (i) => { const el = root.current; if (el) glideTo(el.getBoundingClientRect().top + scrollY + i * STEP * vp.h); };
+  const choose = (v) => {
+    setVersion(v); try { localStorage.setItem(KEY, v); } catch { /* private mode */ }
+    const url = new URL(location.href); if (url.searchParams.has("worlds")) { url.searchParams.set("worlds", v); history.replaceState(history.state, "", url); }
+  };
   const panel = (s, i) => (
     <article key={s.id} ref={(el) => { panels.current[i] = el; }} className="worlds__panel">
       <span className="worlds__number" aria-hidden="true">{`0${i + 1}`}</span>
@@ -97,7 +110,7 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
     return <section className="worlds worlds--plain" aria-label="Services"><h2 className="worlds__name">Services</h2>{services.map((s, i) => <div key={s.id} className="worlds__page" style={{ minHeight: vp.h }}>{panel(s, i)}</div>)}</section>;
   }
   return (
-    <section ref={root} className="worlds" style={{ height: vp.h * (WORLDS_SCREENS + hold) }} aria-label="Services">
+    <section ref={root} className={`worlds worlds--${version}`} style={{ height: vp.h * (WORLDS_SCREENS + hold) }} aria-label="Services">
       <div ref={pin} className="worlds__pin" style={{ height: vp.h }}>
         <div ref={host} className="worlds__stage" aria-hidden="true" />
         <h2 className="worlds__name">Services</h2>
@@ -105,6 +118,9 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
         <nav className="worlds__rail" aria-label="Services">
           {services.map((s, i) => <button key={s.id} ref={(el) => { marks.current[i] = el; }} type="button" onClick={() => go(i)} aria-label={s.title.join(" ")}><span /></button>)}
         </nav>
+        <div className="worlds__versions" role="group" aria-label="Version of the 3D worlds">
+          {Object.keys(STAGES).map((v) => <button key={v} type="button" aria-pressed={v === version} aria-label={`Version ${v.slice(1)}`} onClick={() => choose(v)}>{v.toUpperCase()}</button>)}
+        </div>
       </div>
     </section>
   );

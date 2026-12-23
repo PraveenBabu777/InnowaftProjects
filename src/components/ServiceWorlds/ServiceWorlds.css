@@ -1,17 +1,18 @@
-/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js). --bg-primary is the
+/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js).
+   Version 1 uses the site's own colours (theme.css). Version 2 has its own: --bg-primary is the
    colour of the table the worlds stand on (LOOK.page in kit.js: bright studio by day, dusk in dark
    mode), so the scene has no visible edge. Elements the theme preview's smoke has reached carry the
    other theme's set. */
-.worlds:not(.worlds--plain),
-.worlds:not(.worlds--plain) [data-theme-preview="light"] {
+.worlds--v2,
+.worlds--v2 [data-theme-preview="light"] {
   --bg-primary: #e5e8ee;
   --text-strong: #1f252e;
   --text-primary: #3a4350;
   --accent: #950606;
   --focus-ring: #1f252e;
 }
-[data-theme="dark"] .worlds:not(.worlds--plain),
-.worlds:not(.worlds--plain) [data-theme-preview="dark"] {
+[data-theme="dark"] .worlds--v2,
+.worlds--v2 [data-theme-preview="dark"] {
   --bg-primary: #333d4e;
   --text-strong: #f4f6fa;
   --text-primary: #edf1f8;
@@ -70,7 +71,7 @@
   background: radial-gradient(closest-side, var(--bg-primary), transparent);
   opacity: 0.72;
 }
-[data-theme="dark"] .worlds__panel::before {
+[data-theme="dark"] .worlds--v2 .worlds__panel::before {
   opacity: 0.9; /* light words on lit clay need more */
 }
 .worlds__number {
@@ -132,6 +133,38 @@
   outline-offset: -2px;
 }
 
+/* version 1 or 2 of the worlds */
+.worlds__versions {
+  position: absolute;
+  right: clamp(4px, calc(2vw - 6px), 28px);
+  bottom: calc(clamp(38px, 9vh, 110px) - 38px);
+  display: flex;
+}
+.worlds__versions button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: 700 13px / 1 "Montserrat", sans-serif;
+  color: var(--text-strong);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+}
+.worlds__versions button:hover {
+  opacity: 1;
+}
+.worlds__versions button[aria-pressed="true"] {
+  opacity: 1;
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+.worlds__versions button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
 /* upright screens: the world above, the words below */
 @media (max-aspect-ratio: 85/100) {
   .worlds__panel {
@@ -146,6 +179,10 @@
   .worlds__rail {
     right: 6px;
     bottom: 50%;
+  }
+  .worlds__versions {
+    right: 0;
+    bottom: calc(50% - 40px);
   }
 }
 @media (max-height: 480px) {
@@ -166,7 +203,8 @@
   visibility: visible;
 }
 @media (prefers-reduced-motion: reduce) {
-  .worlds__rail span {
+  .worlds__rail span,
+  .worlds__versions button {
     transition: none;
   }
 }
