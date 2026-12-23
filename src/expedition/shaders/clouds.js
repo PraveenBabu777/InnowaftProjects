@@ -123,7 +123,9 @@ void main() {
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   // hero: a high-key print, white snow with grey shadows; by night the same in silver
   float k = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = mix(c, vec3(mix(0.27 + 0.70 * k, 0.05 + 0.70 * k, uNight)), uPaper);
+  vec3 print = vec3(mix(min(0.27 + 0.755 * k, 1.0), 0.05 + 0.70 * k, uNight));
+  print *= mix(vec3(1.0), mix(vec3(0.965, 0.988, 1.012), vec3(1.0), smoothstep(0.72, 0.97, print.r)), 1.0 - uNight); // day: shadows on snow lean to blue
+  c = mix(c, print, uPaper);
   c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.018;
   // premultiplied, like the canvas on the page
   outColor = vec4(clamp(c, 0.0, 1.0) * cover * uFade, cover * mix(1.0, uFade, uPaper)) * show;

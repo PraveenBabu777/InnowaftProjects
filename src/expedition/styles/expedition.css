@@ -136,6 +136,8 @@ html[data-mode="loading"] :is(.hero-word, .hero h1) { visibility: hidden; }
 
 /* small words that can lie over snow: brighter, one weight up, on a breath of shade */
 .skills li p, .facts dd, .route li p, .heading p, .project .project__text > p, .project__meta span { color: var(--ice); font-weight: 500; }
+/* white headings over white snow: a filter, because the reveal masks would clip a text-shadow */
+.heading h2, .closing h2 { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--shade) 35%, transparent)) drop-shadow(0 0 22px color-mix(in srgb, var(--shade) 75%, transparent)); }
 .skills li p, .facts dd, .route li :is(p, h3), .heading p, .project__text { text-shadow: 0 0 2px color-mix(in srgb, var(--shade) 55%, transparent), 0 0 14px color-mix(in srgb, var(--shade) 85%, transparent); }
 
 /* projects */

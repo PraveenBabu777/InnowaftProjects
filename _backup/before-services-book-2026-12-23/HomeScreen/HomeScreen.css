@@ -1,0 +1,156 @@
+@font-face {
+  font-family: "Rustic Roadway";
+  src: url("./RusticRoadway.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* scroll room for closing the screen (HomeScreen.jsx); the screen itself stays pinned */
+.home-scroll {
+  position: relative;
+}
+.home-screen {
+  position: sticky;
+  top: 0;
+  z-index: 1; /* above the fixed fluid background, under the header / projects section (z 2) */
+  overflow: hidden;
+}
+
+/* Stage = the Figma frame (1440 x 845), scaled to the viewport width and centred vertically.
+   Everything inside is placed at its Figma pixel position times --s. */
+.home-screen__stage {
+  --u: calc(var(--s) * 1px);
+  position: absolute;
+  /* the artwork (x 27..1300 of the frame) is not centred in the frame; +22 centres it */
+  left: calc(50% + 22 * var(--u));
+  top: 0; /* horizontally centred only; vertically it sits where the design puts it */
+  width: calc(1440 * var(--u));
+  height: calc(845 * var(--u));
+  transform: translateX(-50%);
+}
+
+/* "UN COMMON." — Montserrat ExtraBold, #C8C8C8, tight tracking. The first line is set larger
+   than the second, as drawn in the design. */
+.home-screen__headline {
+  position: absolute; /* covers the stage: anchors the fluid text layer */
+  inset: 0;
+  margin: 0;
+  font-family: "Montserrat", sans-serif;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* the ink comes from --home-ink (theme.css), so the hover preview and the switch recolour
+   it like the Projects heading; the spans set it themselves so each can be previewed */
+.home-screen__un,
+.home-screen__common {
+  position: absolute;
+  display: block;
+  color: var(--home-ink);
+}
+.home-screen__un {
+  left: calc(32 * var(--u));
+  top: calc(105 * var(--u));
+  font-size: calc(333 * var(--u));
+}
+.home-screen__common {
+  left: calc(27 * var(--u));
+  top: calc(397 * var(--u));
+  font-size: calc(236 * var(--u));
+}
+.home-screen__dot {
+  color: #000;
+}
+
+/* dark mode: the word and the dot invert to white */
+[data-theme="dark"] .home-screen__script,
+[data-theme="dark"] .home-screen__dot {
+  color: #fff;
+}
+
+/* "Design's" — script, 250px, red, soft shadow; top-left at (519, 265) in the frame. */
+.home-screen__script {
+  position: absolute;
+  /* padding gives the warped canvas room for the swashes and descenders (D, g); the
+     negative offsets keep the letters exactly where the design puts them */
+  --pad-t: calc(0.3 * 250 * var(--u));
+  --pad-x: calc(0.15 * 250 * var(--u));
+  padding: var(--pad-t) var(--pad-x) calc(0.55 * 250 * var(--u));
+  left: calc(519 * var(--u) - var(--pad-x));
+  top: calc(265 * var(--u) - var(--pad-t));
+  margin: 0;
+  font-family: "Rustic Roadway", "Pinyon Script", cursive;
+  font-weight: 400;
+  font-size: calc(250 * var(--u));
+  line-height: 90%;
+  color: #000;
+  text-shadow: 0 calc(4 * var(--u)) calc(74 * var(--u)) rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+/* the warped copy is a canvas, so it carries the shadow as a filter instead */
+.home-screen__script .fluid-text-layer {
+  filter: drop-shadow(0 calc(4 * var(--u)) calc(37 * var(--u)) rgba(0, 0, 0, 0.25));
+}
+
+/* Tagline — DM Sans Medium Italic 18/23px, bottom left, at (34, 678). */
+.home-screen__tagline {
+  --u: calc(var(--s) * 1px);
+  position: absolute;
+  left: calc(50% + (34 + 22 - 720) * var(--u));
+  top: calc(678 * var(--u));
+  width: calc(627 * var(--u));
+  margin: 0;
+  font-family: "DM Sans", sans-serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: calc(18 * var(--u));
+  line-height: 1.28;
+  color: var(--text-primary, #3a3a3a);
+}
+/* Second section: WORK, 350px Montserrat ExtraBold, centred in the pinned screen. */
+.home-work {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform: translateY(101%); /* out of the screen until the hero has closed (HomeWork.jsx) */
+}
+.home-work.is-open {
+  transform: none;
+}
+.home-work__title {
+  position: relative; /* anchors the fluid text layer */
+  margin: 0;
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+  font-size: calc(350 * var(--s) * 1px);
+  line-height: 90%;
+  white-space: nowrap;
+  color: var(--home-ink);
+}
+.home-work__word {
+  display: block;
+  opacity: 0; /* follows the scroll (HomeWork.jsx) */
+}
+/* Portrait phones: the stage is width-limited and tiny, so drop it below the header
+   (logo + buttons) instead of letting "UN" run underneath the logo. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .home-screen__stage {
+    top: 15vh;
+  }
+}
+@media (max-width: 767px) {
+  .home-screen__tagline {
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    top: auto;
+    bottom: 40px;
+    width: calc(100vw - 40px);
+    font-size: 14px;
+  }
+}

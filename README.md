@@ -15,10 +15,10 @@ onwards is the technical reference.
 
 ## 1.1 The five rules the owner has set (do not wait to be reminded)
 
-1. **After EVERY change, deploy to Vercel production. Vercel ONLY (since 2026-12-19):** the owner
-   said "forget about artifact, just deploy in Vercel". Do **not** republish the Artifact any more
-   unless the owner asks for it again. (Before 2026-12-19 the rule was Artifact + Vercel; the
-   Artifact's last version is `1797673835-9a16`, so it is now frozen at that state.)
+1. **Do NOT deploy after a change. Deploy to Vercel only when the owner says so (since 2026-12-23).**
+   Finish and check locally, say it is not deployed, and stop. This replaces the earlier "deploy after
+   every change" rule. Do **not** republish the Artifact either unless the owner asks (frozen at
+   version `1797673835-9a16` since 2026-12-19).
 2. **Log every task in the chat log (section 2.3 below)** before you finish: what was asked, what
    you changed, and whether it is live. Also update section 1.3 if the "current state" changed.
    This is what lets the next chat know what happened without missing anything.
@@ -50,6 +50,8 @@ Reference copies of old entry files: `index.example.html`, `src/App.example.jsx`
 ## 1.3 Current state (as of 2026-12-09; list images and loading screen updated 2026-12-17)
 
 - **The Expedition (2026-12-22):** a separate 3D Himalayan page at `/expedition/` (opened from the site menu as **HOME 2**). Since 2026-12-22 its words are **Innowaft's corporate site**, not a personal portfolio; no placeholders remain. Still `noindex`. See Part 4.
+
+- **Home, second section (2026-12-23): the services book.** After the "UNCOMMON Design’s" hero has closed on scroll, a real 3D hardcover lies on a table in the same pinned screen; the scroll opens it and turns its pages: Games, Business Software, AR / VR Experiences, Hybrid Applications (`src/components/ServicesBook/`, see Part 4). It replaced the word WORK of the same day. Nothing follows it yet.
 
 - **River journey (2026-12-19):** the projects screen (`#projects`) has a winding painted SVG river from the hero to the footer, drawn with the scroll, with a tiny rower boat travelling on it (`src/components/RiverJourney/`). Project images there are smaller (920×556) and alternate left/right around it.
 
@@ -92,7 +94,7 @@ Reference copies of old entry files: `index.example.html`, `src/App.example.jsx`
 - **Never confirmed on real phones.** Almost every mobile fix was checked only in the browser
   pane's emulator. Treat real-device smoothness as unverified.
 
-## 1.4 How to publish (do this every time)
+## 1.4 How to publish (only when the owner says to deploy)
 
 Run from the project folder with Node on PATH:
 
@@ -113,7 +115,7 @@ Gotchas learned the hard way (the Artifact ones apply only if Artifact publishin
   Retrying the same call has worked. A **version conflict** means another chat published in the
   meantime: re-read with `get_artifact`, compare, and rebuild; do not blindly overwrite.
 - Never publish debug builds to this artifact. Use a separate private one.
-- Vercel does **not** update by itself: every change needs a new `deploy --prod`.
+- Vercel does **not** update by itself: a change goes live only with a new `deploy --prod`, run when the owner says so.
 - **Cloud chats (claude.ai linked to this Mac) cannot reach Vercel**: their shell is a Linux VM
   whose network blocks `api.vercel.com` and has no Vercel login. There: build in a VM copy of the
   folder (link a Linux `node_modules`, never replace this folder's macOS one), stage `dist/` as a
@@ -389,10 +391,19 @@ UI changes), not this site. Ignore them for this project.
 | One loading screen everywhere (2026-12-22) | "the loading screen should be same for all page transitions" | `/expedition/` (HOME 2) had its own loader (mountain line, "Preparing the route"); it now shows the site's LOADING… screen: 0 → 100 in 3 s, Innowaft wordmark, smoke exit, waiting at 99 until the 3D view is ready. **One source:** markup and CSS live only in `index.html` between the `loader:…` comments; the `shared-loader` plugin in `vite.config.js` copies them into `expedition/index.html` without the sound choice. Counter and length moved to `src/loading/counter.js`, used by `preloader.js`, `pageLoader.js` and `loadingScreen.js`. The no-WebGL version shows it too. `tools/check-flight.mjs` no longer writes a skyline. **Unchanged:** opening a project keeps the liquid-glass transition, Back stays instant. Backup: `_backup/before-one-loader-everywhere-2026-12-22/`. Checked in the built-in browser (dark): Home, Projects and HOME 2 through the menu, 375x812, `?nowebgl`, `?motion=reduce`, no console errors. Not checked: light mode, real phones, Safari, Firefox. A parallel chat committed a half-finished state of this in 0218e16, where HOME 2 falls back to the still picture; the fix is in `terrainData.js`, after that commit. Deployed to Vercel 2026-12-22 (before the parallel mountain rebuild changed any files); the `terrainData.js` fix was committed later the same day. |
 | Expedition: real Mount Everest (2026-12-22) | Pasted brief: the mountain looked like a smooth, symmetrical cone; make it photorealistic from Everest photographs, change nothing else | **Geometry:** the six simulated mountains are replaced by the real ones from satellite elevation data (owner approved the download); the hero camera now sees Everest about as from Kala Patthar. Summit positions, camera path, turns and speeds are unchanged (`check-flight`: same length, no lift). **Surface** (`shaders/terrain.js`): wind-stripped dark rock high up, snow on ledges and in gullies, tilted rock beds, fluted steep snow, shaped shadows. **Clouds** (`shaders/clouds.js`): billowing tops, thin banks on the slopes; in the hero they now cover the mountain's foot instead of a plain fade (`cover` of the first stop, 0.11 desktop / 0 phone). Hero tones are darker so rock reads as rock. The four no-WebGL pictures were retaken. Checked in the built-in browser: 1440x860 light and dark, all six stops, two flights between them, 375x812 with `?quality=low` (dark), `?nowebgl`, no page errors, 89 fps flying the whole route in 8 s on the owner's Mac; build passes. **Not verified:** real phones, Safari, Firefox. Live on Vercel 2026-12-22 (together with the shared loading screen). Committed 2026-12-22 on `mount-everest`. |
 | Commit and deploy everything (2026-12-22) | "deploy all changes to git and deploy to vercel" | No site changes. The open work (real Everest, the `terrainData.js` loader fix, the elevation source file) was committed and pushed to GitHub on branch `mount-everest`, then deployed to Vercel production. Not merged into `main`. |
+| Expedition: 95 % snow, 5 % rock (2026-12-23) | Pasted brief: all mountains must read as thick bright white snow from the hero camera, about 95 % snow and 5 % rock; positions, camera, words, scroll and themes to stay as they are | **Snow** (`shaders/terrain.js`): rock only on broken edges of the steepest cliffs (`SNOW_LINE` sets how much), softer flutes, wind waves, muted grey rock. **Light** (`uniforms.js`): `uSnowLight` (light between snowfields, `snow` in `KEYS` / `NIGHT`) makes shadows pale; `uSnowSun` keeps sunlit folds visible. **Hero tones** (`clouds.js`): cool shadows by day. **Measured** at 1440x860 (share of mountain pixels that are rock, daylight): Home 4.4 %, About 3.9 %, Services 4.9 %, Approach 2.4 %, Work 4.4 %, Contact 3.7 %. **Also:** soft shade behind section headings (`expedition.css`), because white words now cross white snow; the four no-WebGL pictures retaken. No geometry change, so the "displacement" in the brief is done as surface relief in the shader. Backup: `_backup/before-95-percent-snow-2026-12-23/`. Checked in the built-in browser: all six stops by day, Home / About / Work by night, 375x812 `?quality=low`, `?nowebgl`, no console errors, build passes. **Not verified:** real phones, Safari, Firefox. 115 fps flying the whole route in 8 s on the owner's Mac. Live on Vercel 2026-12-23. Not committed. |
+| Home: second section WORK (2026-12-23) | Figma frame + CSS: add a second section under the Home hero, shown only after the hero has closed on scroll | New `src/components/HomeScreen/HomeWork.jsx`: the word WORK (Montserrat 800, 350 px on the 1440 frame, `--home-ink`), centred in the hero's pinned screen. It opens letter by letter with the scroll after the last hero letter has gone, and plays backwards on the way up. `homeOutro.js`: one smoothed progress drives both (`WORK_SCROLL` 1 = length of the reveal, `WORK_HOLD` 0.4 = how long it stays), measured with the layout height instead of `innerHeight`. Without WebGL / with reduced motion the hero texts and WORK now fade. The blue line in the screenshot is not in the CSS and was read as a Figma selection line, so it was not built. The header still hides while scrolling down, as everywhere. Checked in the built-in browser: 1440x845 light and dark, 375x812, fast jump, scrolling back, no WebGL. **Not verified:** real phones, Safari, Firefox. Live on Vercel 2026-12-23. Not committed. |
+| Home: the O of WORK becomes the Earth (2026-12-23), **REVERTED the same day** | Pasted brief + Figma frame + plaster globe picture: on scroll, only the O turns into a 3D Earth with raised real geography, Africa in the middle; W, R, K and everything else unchanged | New `HomeScreen/WorkEarth.jsx` + `earthShaders.js`: one Three.js mesh that starts as the real O outline, rounds into a ring, closes into a sphere, then continents and mountains rise. Uses the NASA elevation maps already here (`globe-4096/8192.webp`, `tools/bake-globe.py`). `FluidTextLayer` is untouched: its `mask` prop leaves the O out. **Scroll:** a paused GSAP timeline driven by the Home clock in `homeOutro.js` (`EARTH_SCROLL` 2.4, `EARTH_HOLD` 0.6; `WORK_HOLD` now 0.35); no ScrollTrigger, because Home has none and a second clock would fight the first. **Size:** `DIAMETER` 676 px as in the Figma frame, so about 2.6 x the O and over the W and R. **View:** `VIEW_LON` -7, `VIEW_LAT` 13, a true sphere; the reference picture shows more than half the Earth, which no real globe can, so the Americas and India sit nearer the edge here. Draws only on scroll / theme / size change. Checked: 1440x845 light and dark, theme switch, Retina, 375x812, 768x1024, scrolling back, reduced motion, no WebGL (stays WORK). Globe about 2 ms per frame at 1x on the owner's Mac; whole-page frame rate could not be measured reliably in the pane. **Not verified:** real phones, Safari, Firefox. Backup: `_backup/before-work-earth-2026-12-23/`. Was briefly live on Vercel. **Then "revert":** all four Home files put back, see Part 3. |
+| Home: WORK becomes the interactive services book (2026-12-23) | Pasted brief + two reference pictures (black book with red spine; open magazine): replace only the WORK section with a realistic 3D hardcover that opens and turns bending pages with the scroll, one spread per service | New `src/components/ServicesBook/` (Part 4 has the map); `HomeWork.jsx` and its CSS removed (copy in `_backup/before-services-book-2026-12-23/`); `HomeScreen.jsx` and `homeOutro.js` only changed where the second section is mounted and timed. **Paper:** every leaf is a mesh bent on the CPU along its arc length (never stretches), so it casts true shadows; the cover, spine and back are one cloth strip with two hinges. **Scroll:** GSAP ScrollTrigger with scrub, on top of the site's own smooth scrolling. No Lenis on Home: it is only used on `/expedition/`, and a second scroll engine would fight `smoothScroll.js`. **Pictures:** four original renders (`tools/book-art/`), no stock and no client screens. **Themes:** white pages by day, charcoal by night, both ways through the toggle's smoke. **Phones:** the open spread's title and text are repeated under the book in readable type. **Fallbacks:** reduced motion shows the open spreads without movement; without WebGL the words are a plain list. Checked in headless Chrome: 1440x845 light and dark, 820x1180, 844x390, 390x844, resizing mid-book, scrolling back, theme hover and click, leaving Home and returning, production build, `node tools/check-book.mjs`. 60 fps at 2x (2850 px wide) on the owner's Mac, about 6 ms per frame. **Not verified:** real phones and tablets, Safari, Firefox. Not deployed. Not committed. |
+| Commit and push to git (2026-12-23) | "push to git the changes which I have made till now" | No site changes. The open work (95 % snow, services book, `_backup/` copies, this README) was committed and pushed to GitHub on branch `mount-everest`. Not merged into `main`, not deployed to Vercel in this chat. |
 
 ---
 
 # PART 3: TRIED AND ROLLED BACK (do not redo unless asked)
+
+- **2026-12-23 · The O of WORK turning into a 3D Earth (Home, second section):** a scroll-driven plaster globe from NASA elevation data. Built, briefly live on Vercel, then reverted by the owner the same chat ("revert", no reason given). Never committed as site code. Code kept in `_backup/work-earth-reverted-2026-12-23/`.
+
+- **2026-12-23 · Giant 3D "UNCOMMON SOLUTIONS" standing in the mountains (`/expedition/` hero):** extruded, snow-covered letters on the slope below Everest, with their own shadow map and clouds drifting between them, instead of the flat grey UNCOMMON and the handwritten "Solution’s". Built and seen in the built-in browser only, then reverted by the owner the same chat ("revert"). Never committed or deployed. Code kept in the local git stash "3D UNCOMMON SOLUTIONS lettering…" (`git stash list`).
 
 - **2026-12-19 · Liquid-chrome first-visit intro + empty Home + loader on menu page changes:** the "Innowaft" wordmark forming from chrome drops (metaball field + WebGL2 chrome shading), an empty Home at `#`, the old home moved to `#projects`, and the loading screen replayed on HOME/PROJECTS menu changes. Built, then reverted by the owner the same chat. Code kept in `_backup/before-revert-chrome-intro-2026-12-19/`.
 
@@ -588,6 +599,20 @@ project, **not** one tour across all projects (the owner corrected this on the f
   silently on a reading-pace clock (no on-screen captions or chip since 2026-12-11; screen readers still get the text). It never falls back to the browser's built-in voices.
 - Keys are read from the environment / `.env.local` only, never committed or sent to the site.
 
+## The services book (Home, second section)
+
+| To change | Edit (`src/components/ServicesBook/`) |
+| --- | --- |
+| Any word (page, phone caption, screen readers, no-WebGL list) | `bookContent.js` |
+| Page and cover design; which pages follow the theme (`THEMED`) | `pageArt.js` (a page is a 1000 × 1400 sheet) |
+| Length of each step (`OPEN`, `TURN`, `READ`, `END`, in screens of scrolling); camera (`shots`) | `ServicesBook.jsx` |
+| When it comes in after the hero | `WORK_SCROLL` in `HomeScreen/homeOutro.js` |
+| Light, table, shadows by day and night (`LOOK`) | `createBook.js` |
+| Size, thickness, how paper bends (`makeLeaf`), hinges (`makeCase`) | `bookGeometry.js`, then run `node tools/check-book.mjs` |
+| The four pictures | `tools/book-art/render.js`, then `node tools/book-art/bake.mjs` with the dev server on (writes `public/book/`; needs Chrome) |
+
+- Loaded after the hero's entrance or on the first scroll; draws only when something changes; resolution drops only while the screen really misses frames.
+
 ## The Expedition page (`/expedition/`)
 
 One continuous 3D landscape; the scroll flies the camera, normal HTML carries the words.
@@ -651,7 +676,7 @@ Display preferences only, never personal data:
 
 # PART 5: HOW TO KEEP THIS FILE UP TO DATE
 
-When you finish any task in any chat, in the same turn as publishing:
+When you finish any task in any chat (deployed or not):
 
 1. Add a row to the right table in **Part 2** (new date heading if needed): chat title, what was
    asked in the owner's intent (not their typos), what actually changed (file names), whether it

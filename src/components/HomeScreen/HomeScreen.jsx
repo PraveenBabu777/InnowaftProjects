@@ -1,8 +1,9 @@
-import { useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useViewport } from "../../layout/viewport";
 import FluidTextLayer from "../ProjectsSection/FluidTextLayer";
-import { useScriptInk } from "./ScriptWriting";
-import { OUTRO_SCROLL, outroOf } from "./homeOutro";
+import { WRITE_END, WRITE_START, useScriptInk } from "./ScriptWriting";
+import { BOOK_START, PLAIN_HOLD, onOutroChange, outroOf, setOutroViewport } from "./homeOutro";
+import ServicesBook, { BOOK_SCROLL, canShowBook } from "../ServicesBook/ServicesBook";
 import "./HomeScreen.css";
 
 /* Home screen (Figma "Projects Section" frame, 1440 x 845): the screen that opens after the
@@ -13,8 +14,10 @@ import "./HomeScreen.css";
    Each text has a warped copy (FluidTextLayer) that moves with the cursor's liquid, like the
    headline on the projects screen.
    Scrolling closes the screen: the hero stays pinned while the page scrolls OUTRO_SCROLL screens, and
-   the opening plays backwards (homeOutro.js) — handwriting, tagline, then UNCOMMON. */
+   the opening plays backwards (homeOutro.js) — handwriting, tagline, then UNCOMMON.
+   Then the second section, the services book, comes in on the same pinned screen (ServicesBook). */
 const headOutro = () => outroOf(0, 1.8);
+const scriptOutro = () => outroOf(WRITE_START, WRITE_END);
 const taglineOutro = () => outroOf(0.9, 2.1);
 export default function HomeScreen() {
   const vp = useViewport();
@@ -29,8 +32,26 @@ export default function HomeScreen() {
   const scriptInk = useScriptInk(scriptRef, s); // the handwriting: the warped copy shows only what is written
   const taglineRef = useRef(null);
   const taglineTargets = useMemo(() => [taglineRef], []);
+  useEffect(() => setOutroViewport(vp.h), [vp.h]);
+  // Without the WebGL copies (reduced motion / no WebGL) the plain texts fade out instead,
+  // or they would stay under the second section.
+  useEffect(() => {
+    const parts = [[headRef, headOutro], [scriptRef, scriptOutro], [taglineRef, taglineOutro]];
+    const update = () =>
+      parts.forEach(([ref, closed]) => {
+        const el = ref.current;
+        if (!el) return;
+        const drawn = el.querySelector(":scope > canvas.fluid-text-layer")?.style.visibility === "visible";
+        const p = drawn ? 0 : closed();
+        el.style.opacity = p > 0 ? 1 - p : "";
+      });
+    update();
+    return onOutroChange(update);
+  }, []);
+  const [bookLive, setBookLive] = useState(canShowBook); // false: no WebGL, its words are shown plainly
+  const bookFailed = useCallback(() => setBookLive(false), []);
   return (
-    <div className="home-scroll" style={{ height: vp.h * (1 + OUTRO_SCROLL) }}>
+    <div className="home-scroll" style={{ height: vp.h * (1 + BOOK_START + (bookLive ? BOOK_SCROLL : PLAIN_HOLD)) }}>
     <main className="home-screen" style={{ height: vp.h, "--s": s }}>
       <div className="home-screen__stage">
         <h1 ref={headRef} className="home-screen__headline" aria-label="Uncommon Design’s.">
@@ -52,6 +73,7 @@ export default function HomeScreen() {
         We imagine, design and engineer digital experiences that move businesses beyond the ordinary.
         <FluidTextLayer containerRef={taglineRef} targets={taglineTargets} introDelay={0.9} introDuration={1.2} outro={taglineOutro} />
       </p>
+      <ServicesBook vp={vp} live={bookLive} onFail={bookFailed} />
     </main>
     </div>
   );
