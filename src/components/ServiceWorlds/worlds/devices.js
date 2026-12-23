@@ -2,7 +2,7 @@
    down four lines; monitor, laptop, tablet and phone run the same app, each in its own layout,
    and all of them move together when it arrives. */
 import * as THREE from "three";
-import { Links, Route, Springs, Swarm, block, face, frame, gridFloor, merge, mix, near, plate, slab, smooth } from "../kit";
+import { Links, Route, Springs, Swarm, block, face, frame, merge, mix, near, plate, slab, smooth } from "../kit";
 
 const BEAT = 3.4, TRAVEL = 1.25; // seconds between two changes; how long one takes to arrive
 const VALUES = [[0.4, 0.62, 0.5, 0.86, 0.7, 0.95, 0.58], [0.72, 0.45, 0.9, 0.6, 0.38, 0.66, 1], [0.55, 0.8, 0.66, 0.42, 0.94, 0.5, 0.74]];
@@ -36,7 +36,7 @@ function app(M, w, h, wide) {
 }
 
 export function createDevices(M, low) {
-  const group = new THREE.Group(), floor = gridFloor(M, { size: 44, cell: 1 }); group.add(floor);
+  const group = new THREE.Group();
   const mesh = (parent, geometry, material, shadow = true) => { const m = new THREE.Mesh(geometry, material); m.castShadow = shadow; m.receiveShadow = shadow; parent.add(m); return m; };
   const devices = [], device = (x, y, z, turn, tilt, w, h, wide, r, dock) => {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body); group.add(g); g.position.set(x, y, z);
@@ -79,7 +79,6 @@ export function createDevices(M, low) {
   return {
     group,
     update(t, dt, cursor) {
-      floor.userData.update(t, cursor);
       const [step, s] = clock(t), settle = Math.min(1, Math.max(0, s - TRAVEL) / 1.1), hit = s > TRAVEL ? Math.exp(-(s - TRAVEL) * 3.2) : 0;
       devices.forEach(({ g, body, ui, x, y, z, turn, tilt, i }) => {
         const f = near(cursor, x, y, z, 3), j = i * 4;

@@ -1,7 +1,7 @@
 /* 03 AR / VR: spatial reality. A headset hangs in a measured space: a lattice of coordinate marks,
-   a floor that bends, translucent interface panes, and the tracking frame that holds it in place. */
+   translucent interface panes, and the tracking frame that holds it in place. */
 import * as THREE from "three";
-import { Springs, Swarm, band, block, face, frame, gridFloor, merge, near, random, slab, softBox } from "../kit";
+import { Springs, Swarm, band, block, face, frame, merge, near, random, slab, softBox } from "../kit";
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const bend = (v) => { v.z -= v.x * v.x * 0.13; return v; }; // everything on the front follows the curve of a face
@@ -50,7 +50,7 @@ function pane(M, w, h, kind) {
 }
 
 export function createSpatial(M, low) {
-  const group = new THREE.Group(), rnd = random(5), centre = new THREE.Vector3(0.2, 3.3, 0), floor = gridFloor(M, { size: 40, cell: 0.8, wave: 1, seg: low ? 40 : 90, y: 0.05 }); group.add(floor);
+  const group = new THREE.Group(), rnd = random(5), centre = new THREE.Vector3(0.2, 3.3, 0);
   const device = headset(M), rig = new THREE.Group(); rig.add(device); device.position.z = 1.35; device.scale.setScalar(1.22); rig.position.copy(centre); group.add(rig);
 
   // the tracking frame: corners of a box, axes, and rings that measure rotation
@@ -79,7 +79,6 @@ export function createSpatial(M, low) {
   return {
     group,
     update(t, dt, cursor) {
-      floor.userData.update(t, cursor);
       const lx = look.to(0, cursor.x * cursor.power, dt), ly = look.to(1, cursor.y * cursor.power, dt);
       rig.position.y = centre.y + Math.sin(t * 0.7) * 0.13; rig.rotation.set(0.13 + Math.sin(t * 0.43) * 0.035 - ly * 0.2, -0.52 + Math.sin(t * 0.31) * 0.12 + lx * 0.34, Math.sin(t * 0.37) * 0.025); // it looks towards the cursor
       cage.rotation.y = rig.rotation.y * 0.96; cage.position.y = centre.y + Math.sin(t * 0.7 - 0.5) * 0.08;

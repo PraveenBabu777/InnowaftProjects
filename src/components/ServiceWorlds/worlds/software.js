@@ -1,7 +1,7 @@
-/* 02 Business Software: infrastructure. Server towers on a precise plan, wired on the ground and
-   through a network of nodes above, with glass levels between them. Light pulses are the traffic. */
+/* 02 Business Software: infrastructure. Server towers on a clean, empty floor, tied
+   together by a network of nodes above, with glass levels between them. Light pulses are the traffic. */
 import * as THREE from "three";
-import { Links, Route, RoundedBoxGeometry, Springs, Swarm, block, face, frame, gridFloor, merge, near, random, slab } from "../kit";
+import { Links, Route, RoundedBoxGeometry, Springs, Swarm, block, face, frame, merge, near, random, slab } from "../kit";
 
 const U = 0.3; // one server unit with its gap
 const PLAN = [ // x, z, width, depth, units
@@ -10,7 +10,7 @@ const PLAN = [ // x, z, width, depth, units
 ];
 
 export function createSoftware(M, low) {
-  const group = new THREE.Group(), rnd = random(19), floor = gridFloor(M, { size: 50, cell: 0.75 }); group.add(floor);
+  const group = new THREE.Group(), rnd = random(19);
   // towers: every unit is its own plate, so a tower can open up when the cursor comes near
   const units = [], leds = [], cores = [];
   PLAN.forEach(([x, z, w, d, n], k) => {
@@ -38,13 +38,12 @@ export function createSoftware(M, low) {
     const marks = []; for (let a = -w / 2 + 0.5; a < w / 2 - 0.3; a += 0.5) marks.push(slab(0.22, 0.004, 0.02, a, 0.01, d / 2 - 0.3)); g.add(pane, rim, new THREE.Mesh(merge(marks), M.edge)); g.position.set(x, y, z); g.userData = { y, i }; group.add(g); return g;
   });
 
-  // wiring on the ground: straight runs with cut corners, as on a circuit board
+  // the red cube's way between the towers: straight runs with cut corners (never drawn)
   const at = (k) => new THREE.Vector3(PLAN[k][0], 0.045, PLAN[k][1]), routes = [];
   for (const [a, b, off] of [[0, 1, 0], [0, 2, 0.3], [0, 7, 0], [0, 8, -0.2], [1, 6, 0], [1, 9, 0.2], [2, 5, -0.2], [2, 4, 0], [3, 1, 0], [3, 4, 0.25], [4, 10, 0], [0, 3, -0.25], [7, 5, 0.1], [8, 6, 0]]) {
     const A = at(a), B = at(b); A.x += off; B.z += off; const sx = Math.sign(B.x - A.x) || 1, sz = Math.sign(B.z - A.z) || 1, c = Math.min(0.7, Math.abs(B.x - A.x), Math.abs(B.z - A.z));
     routes.push(new Route([A, new THREE.Vector3(A.x, 0.045, B.z - sz * c), new THREE.Vector3(A.x + sx * c, 0.045, B.z), B]));
   }
-  const wires = new Links(M.soft, routes.flatMap((r) => r.p.slice(1).map((q, i) => [r.p[i], q])), 0.045); group.add(wires.mesh);
 
   // the network above: nodes tied to their neighbours and down to the towers
   const nodes = []; for (let i = 0; i < (low ? 18 : 34); i++) { const a = i * 2.4, r = 2.4 + Math.sqrt(i) * 1.55; nodes.push({ p: [Math.cos(a) * r, 7.2 + rnd() * 3.4 + (r > 7 ? -1 : 0), Math.sin(a) * r * 0.75 - 3], s: 0.055 + rnd() ** 3 * 0.13, bob: [0.14 + rnd() * 0.14, 0.35 + rnd() * 0.4, rnd() * 6], r: [rnd(), rnd(), 0], spin: [0.2, 0.3, 0] }); }
@@ -54,7 +53,7 @@ export function createSoftware(M, low) {
   const net2 = new Links(M.line, ties, 0.018); net.mesh.receiveShadow = false; group.add(net.mesh, net2.mesh);
 
   // the traffic
-  const pulses = []; routes.forEach((r, i) => { for (let j = 0; j < 2; j++) pulses.push({ route: r, at: rnd(), v: (0.75 + rnd() * 0.5) / r.length, back: (i + j) % 2, p: [0, 0, 0], s: 0.075 }); });
+  const pulses = [];
   ties.forEach((l, i) => { if (i % 2 === 0) pulses.push({ l, at: rnd(), v: 0.16 + rnd() * 0.14, back: i % 4 === 0, p: [0, 0, 0], s: 0.055 }); });
   const traffic = new Swarm(new THREE.SphereGeometry(1, 10, 8), M.ink, pulses, { cast: false, receive: false }), v = new THREE.Vector3(), main = new Route([...routes[3].p.slice().reverse(), ...routes[1].p.slice(1), ...routes[7].p.slice(1)]);
   group.add(traffic.mesh);
@@ -62,7 +61,6 @@ export function createSoftware(M, low) {
   return {
     group,
     update(t, dt, cursor) {
-      floor.userData.update(t, cursor);
       const gap = PLAN.map(([x, z, , , n], k) => open.to(k, near(cursor, x, n * U * 0.5, z, 2.6), dt));
       units.forEach((u) => { u.p[1] = 0.24 + u.i * (U + gap[u.k] * 0.075 + Math.max(0, Math.sin(t * 0.35 + u.k * 1.9)) * 0.006); });
       leds.forEach((l) => { l.p[1] = 0.24 + l.i * (U + gap[l.k] * 0.075 + Math.max(0, Math.sin(t * 0.35 + l.k * 1.9)) * 0.006); l.s[1] = Math.sin(t * 1.3 + l.blink * 7) > -0.55 ? 0.035 : 0.008; });
@@ -71,7 +69,7 @@ export function createSoftware(M, low) {
       heart.rotation.y = t * 0.35; heart.position.y = 4.05 + Math.sin(t * 0.6) * 0.06;
       levels.forEach((g, i) => { g.position.y = g.userData.y + Math.sin(t * 0.28 + i * 2) * 0.16; g.rotation.y = Math.sin(t * 0.11 + i) * 0.025; });
       net.update(t, dt, cursor); const m = net.mesh.instanceMatrix.array; pos.forEach((q, i) => q.set(m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14])); net2.update();
-      pulses.forEach((p) => { let f = (p.at + t * p.v) % 1; if (p.back) f = 1 - f; if (p.route) p.route.point(f, v); else v.lerpVectors(p.l[0], p.l[1], f); p.p[0] = v.x; p.p[1] = v.y + (p.route ? 0.05 : 0); p.p[2] = v.z; });
+      pulses.forEach((p) => { let f = (p.at + t * p.v) % 1; if (p.back) f = 1 - f; v.lerpVectors(p.l[0], p.l[1], f); p.p[0] = v.x; p.p[1] = v.y; p.p[2] = v.z; });
       traffic.update(t, dt, cursor);
     },
     /** The red cube is one packet among the traffic: it runs the main line and returns. */
