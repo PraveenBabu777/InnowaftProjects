@@ -6,8 +6,8 @@ import { printed, smokePrint } from "./pageSmoke";
 
 /* Day and night: the same book, another room. Colours are the site's (theme.css). */
 const LOOK = {
-  light: { table: 0xf7f3f3, key: 3.1, keyColor: 0xffffff, fill: 1.25, rim: 0.3, env: 0.46, contact: 0.62, pool: 0.04, lift: 0x2a2828, haze: 0xfffafa },
-  dark: { table: 0x2e2a2a, key: 2.7, keyColor: 0xffffff, fill: 0.95, rim: 1.1, env: 0.36, contact: 0.88, pool: 0.45, lift: 0x000000, haze: 0x121010 },
+  light: { table: 0xf7f3f3, key: 3.1, keyColor: 0xffffff, fill: 1.25, rim: 0.3, env: 0.46, contact: 0.62, pool: 0, lift: 0x2a2828, haze: 0xfffafa, white: 1.45 },
+  dark: { table: 0x2e2a2a, key: 2.7, keyColor: 0xffffff, fill: 0.95, rim: 1.1, env: 0.36, contact: 0.88, pool: 0.45, lift: 0x000000, haze: 0x121010, white: 0 },
 };
 const PAGE_ON = { front: (leaf) => leaf * 2 + 1, back: (leaf) => leaf * 2 + 2 }; // printed page numbers
 const smooth = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
@@ -61,6 +61,17 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
   /* table */
   const stone = texture(drawStone(), { repeat: [7, 7] });
   const tableMat = own(new THREE.MeshStandardMaterial({ map: stone, roughness: 0.78, bumpMap: stone, bumpScale: 0.6 }));
+  // by day the lit table is exactly the page's white, so the book lies on the page itself and only its shadow shows
+  const tablePage = { uWhite: { value: 0 }, uPage: { value: new THREE.Color() } };
+  tableMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, tablePage);
+    sh.fragmentShader = `uniform float uWhite; uniform vec3 uPage;\n${sh.fragmentShader.replace("#include <tonemapping_fragment>", `#include <tonemapping_fragment>
+      if (uWhite > 0.) { float gain = uWhite;
+        #ifdef TONE_MAPPING
+          gain /= max(toneMappingExposure, .01); // it does not wait for the lamps to come up
+        #endif
+        gl_FragColor.rgb = min(gl_FragColor.rgb * gain, uPage); }`)}`;
+  };
   const table = new THREE.Mesh(own(new THREE.PlaneGeometry(44, 44)), tableMat); table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
   scene.fog = new THREE.Fog(0, 9, 26);
   const contactMat = own(new THREE.ShaderMaterial({ ...CONTACT, transparent: true, depthWrite: false, uniforms: { uA: { value: new THREE.Vector4(-0.04, COVER_W, 0, 0) }, uB: { value: new THREE.Vector4() }, uDark: { value: 0.5 }, uPool: { value: 0.5 }, uHalf: { value: COVER_H / 2 } } }));
@@ -131,7 +142,7 @@ export function createBook(gl, { pageWidth, jacketWidth, shadowMap, lamps, onDra
   }
   function setLook(theme) {
     look = theme; const l = LOOK[theme];
-    tableMat.color.set(l.table); tableMat.emissive.set(l.lift); scene.fog.color.set(l.haze); scene.background = scene.fog.color; scene.environmentIntensity = l.env;
+    tableMat.color.set(l.table); tableMat.emissive.set(l.lift); tablePage.uWhite.value = l.white; tablePage.uPage.value.set(l.haze); scene.fog.color.set(l.haze); scene.background = scene.fog.color; scene.environmentIntensity = l.env;
     keys.forEach((k) => { k.color.set(l.keyColor); k.intensity = l.key / keys.length; }); fill.intensity = l.fill; rim.intensity = l.rim; contactMat.uniforms.uDark.value = l.contact; contactMat.uniforms.uPool.value = l.pool;
     dress();
   }

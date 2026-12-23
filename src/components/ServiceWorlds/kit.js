@@ -7,11 +7,12 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 export { mergeGeometries, RoundedBoxGeometry };
 
 /* ---- the look: one white and cool-grey clay model. By day it stands in a bright studio; in dark mode
-   it is dusk: the same clay in low blue light on slate (never black), and the light lines, displays and
-   small lamps glow. Lights are balanced so that a white top face lands just under white: no tone mapping. ---- */
+   it is dusk: the same clay in low blue light, and the light lines, displays and
+   small lamps glow. `page` is the site's own page colour (--bg-primary in theme.css), so hero, worlds and
+   book share one background. Lights are balanced so that a white top face lands just under white: no tone mapping. ---- */
 export const LOOK = {
-  light: { page: 0xe5e8ee, key: 1.5, keyColor: 0xffffff, fill: 1.5, sky: 0xffffff, ground: 0xcfd8e6, env: 0.14, shadow: 0.34, shadowColor: 0x7f8ca2, ao: 1, glow: 0.22 },
-  dark: { page: 0x333d4e, key: 1.15, keyColor: 0xdde7ff, fill: 0.68, sky: 0xbfd0f5, ground: 0x7f93b8, env: 0.05, shadow: 0.5, shadowColor: 0x0e1219, ao: 1.1, glow: 0.8 },
+  light: { page: 0xfffafa, key: 1.5, keyColor: 0xffffff, fill: 1.5, sky: 0xffffff, ground: 0xcfd8e6, env: 0.14, shadow: 0.34, shadowColor: 0x7f8ca2, ao: 1, glow: 0.22 },
+  dark: { page: 0x121010, key: 1.15, keyColor: 0xdde7ff, fill: 0.68, sky: 0xbfd0f5, ground: 0x7f93b8, env: 0.05, shadow: 0.5, shadowColor: 0x0e1219, ao: 1.1, glow: 0.8 },
 };
 export const SHADE = 0x7f8ca2; // what shadows and corners tend to
 const CLAY = { // [colour, roughness]: matte, no metal anywhere

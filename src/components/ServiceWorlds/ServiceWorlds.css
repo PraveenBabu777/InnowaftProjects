@@ -1,11 +1,11 @@
 /* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js).
-   Version 1 uses the site's own colours (theme.css). Version 2 has its own: --bg-primary is the
-   colour of the table the worlds stand on (LOOK.page in kit.js: bright studio by day, dusk in dark
-   mode), so the scene has no visible edge. Elements the theme preview's smoke has reached carry the
+   Version 1 uses the site's own colours (theme.css). Version 2 has its own words and accent; both
+   stand on the site's page colour (--bg-primary = LOOK.page in kit.js), so Home is one background
+   with no edge between hero, worlds and book. Elements the theme preview's smoke has reached carry the
    other theme's set. */
 .worlds--v2,
 .worlds--v2 [data-theme-preview="light"] {
-  --bg-primary: #e5e8ee;
+  --bg-primary: #fffafa;
   --text-strong: #1f252e;
   --text-primary: #3a4350;
   --accent: #950606;
@@ -13,10 +13,10 @@
 }
 [data-theme="dark"] .worlds--v2,
 .worlds--v2 [data-theme-preview="dark"] {
-  --bg-primary: #333d4e;
+  --bg-primary: #121010;
   --text-strong: #f4f6fa;
   --text-primary: #edf1f8;
-  --accent: #ff8a7a; /* the site's red, light enough to read on slate */
+  --accent: #ff8a7a; /* the site's red, light enough to read on the clay at dusk */
   --focus-ring: #f4f6fa;
 }
 .worlds {
