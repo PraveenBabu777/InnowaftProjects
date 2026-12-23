@@ -1,14 +1,14 @@
 /* How a world appears: first only its ground plan is drawn on the page, then it is built, piece by piece,
-   from the middle outwards and from the ground up. Every block drops into place in raw clay and turns white
-   a moment later; the small things follow, and the hero object is put together last.
+   from the middle outwards and from the ground up. Every block drops into place in a raw, darker tone and gets its
+   finish a moment later; the small things follow, and the hero object is put together last.
    Each world has its own clock (seconds since its building began, `clocks`). The work is done on the
    graphics card: every piece knows its foot (aFoot) and when it is due (aDue: start, duration). When the
    clock has run out the shader changes nothing, so the finished world is exactly the modelled one. */
 import * as THREE from "three";
-import { LOOK, merge, random, slab } from "./kit";
+import { merge, random, slab } from "./kit";
 
 export const BUILD = 3.6; // seconds from the first block to the finished world
-const DONE = BUILD + 1; // the clay has also turned white by then
+const DONE = BUILD + 1; // every piece also has its finish by then
 const OUTWARD = 0.085, UPWARD = 0.15, LOOSE = 0.22; // delay per unit of distance and of height, and by chance
 const HERO = 1.5; // how much later the hero object begins
 
@@ -25,19 +25,20 @@ const body = `#include <begin_vertex>
       transformed = aFoot + (transformed - aFoot) * vec3(wide, high, wide); transformed.y -= q * q * q * 1.3;
     }
     #ifdef CLAY
-      vRaw = mix(vec3(.60, .66, .76), vec3(1.), smoothstep(0., .55, t - aDue.y * .8)); // raw clay → finished
+      vRaw = mix(vec3(.62, .59, .59), vec3(1.), smoothstep(0., .55, t - aDue.y * .8)); // raw → finished
     #endif
   }`;
 const varying = "#include <common>\n#ifdef CLAY\n varying vec3 vRaw;\n#endif", tint = "#include <color_fragment>\n#ifdef CLAY\n diffuseColor.rgb *= vRaw;\n#endif";
 
-export function createAssembly(M, gap) {
-  const clocks = new THREE.Vector4(), uniforms = { uClocks: { value: clocks } }, plans = [], seen = new Set();
+export function createAssembly(gap) {
+  const clocks = new THREE.Vector4(), uniforms = { uClocks: { value: clocks } }, plans = [], own = [], seen = new Set();
   const patch = (material) => {
     if (seen.has(material)) return; seen.add(material); if (material.isMeshStandardMaterial) material.defines = { ...material.defines, CLAY: "" };
-    material.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace("#include <common>", head(gap)).replace("#include <begin_vertex>", body); s.fragmentShader = s.fragmentShader.replace("#include <common>", varying).replace("#include <color_fragment>", tint); };
-    material.customProgramCacheKey = () => "assemble";
+    const before = material.onBeforeCompile, key = material.customProgramCacheKey(); // the lit materials bring their own tone curve (kit.js): kept
+    material.onBeforeCompile = (s, gl) => { before.call(material, s, gl); Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace("#include <common>", head(gap)).replace("#include <begin_vertex>", body); s.fragmentShader = s.fragmentShader.replace("#include <common>", varying).replace("#include <color_fragment>", tint); };
+    material.customProgramCacheKey = () => `assemble ${key}`;
   };
-  const depth = new THREE.MeshDepthMaterial(); patch(depth); M.extra.push(depth); // shadows grow with what casts them
+  const depth = new THREE.MeshDepthMaterial(); patch(depth); own.push(depth); // shadows grow with what casts them
   const going = [false, false, false, false], box = new THREE.Box3(), v = new THREE.Vector3(), m = new THREE.Matrix4();
 
   /** Something that belongs to no world, and is always there. */
@@ -72,7 +73,7 @@ export function createAssembly(M, gap) {
     for (const [when, from, count, s, d] of jobs) for (let i = from; i < from + count; i++) { when[i * 2] = s * k; when[i * 2 + 1] = d * k; }
 
     // the ground plan: thin outlines of everything that will stand on the floor
-    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }); M.extra.push(material); plans[index] = { material, meshes: [] };
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }); own.push(material); plans[index] = { material, meshes: [] };
     for (const [mesh, plan] of outlines) {
       const T = 0.055, lines = plan.flatMap(([x, z, w, d]) => [slab(w + T, 0.004, T, x, 0.02, z - d / 2), slab(w + T, 0.004, T, x, 0.02, z + d / 2), slab(T, 0.004, d, x - w / 2, 0.02, z), slab(T, 0.004, d, x + w / 2, 0.02, z)]);
       const o = new THREE.Mesh(merge(lines), material); mesh.add(o); plans[index].meshes.push(o);
@@ -81,7 +82,8 @@ export function createAssembly(M, gap) {
 
   return {
     clocks, prepare, always,
-    setLook(name) { plans.forEach(({ material }) => material.color.set(name === "dark" ? 0x8c9bb8 : LOOK.light.shadowColor)); },
+    setLook(name) { plans.forEach(({ material }) => material.color.set(name === "dark" ? 0x8a8484 : 0x8f8888)); }, // the tone of the fine lines (`soft` in kit.js)
+    dispose() { own.forEach((x) => x.dispose()); },
     /** `u`: place on the flight. A world begins when the camera is on its way to it, and starts over once it has been out of sight. */
     step(u, dt, calm) {
       for (let i = 0; i < 4; i++) {

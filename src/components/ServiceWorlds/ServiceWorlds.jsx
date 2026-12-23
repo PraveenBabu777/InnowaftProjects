@@ -26,8 +26,8 @@ function placeOf(screens) {
   return i + glide(clamp((p - i - REST) / (1 - REST * 2)));
 }
 
-/* Two looks of the same section: v1 plaster and graphite with the red cube, v2 white clay (dusk in dark
- * mode). The switch at the bottom right changes it and it is remembered; ?worlds=v1 in the link opens one. */
+/* Two sets of scenery for the same section, in the same colours: v1 the first worlds, v2 the detailed models (default).
+ * The switch at the bottom right changes it and it is remembered; ?worlds=v1 in the link opens one. */
 const STAGES = { v1: () => import("../ServiceWorldsV1/stage"), v2: () => import("./stage") };
 const DEFAULT = "v2", KEY = "service-worlds";
 const firstVersion = () => {

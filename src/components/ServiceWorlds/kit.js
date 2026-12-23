@@ -1,4 +1,4 @@
-/* Shared building blocks of the four worlds: the clay palette, geometry helpers and the
+/* Shared building blocks of the four worlds: the two-theme palette, geometry helpers and the
    spring-driven instances that float on their own and give way to the cursor. */
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -6,50 +6,59 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 export { mergeGeometries, RoundedBoxGeometry };
 
-/* ---- the look: one white and cool-grey clay model. By day it stands in a bright studio; in dark mode
-   it is dusk: the same clay in low blue light, and the light lines, displays and
-   small lamps glow. `page` is the site's own page colour (--bg-primary in theme.css), so hero, worlds and
-   book share one background. Lights are balanced so that a white top face lands just under white: no tone mapping. ---- */
+/* ---- the look: version 1's colours on these models. Plaster by day, graphite by night, black glass for
+   displays, one red cube; page and accent are the site's own tokens (theme.css), so hero, worlds and book
+   share one background. Colours, light and tone curve equal ServiceWorldsV1/kit.js and stage.js; only the night back light is softer (`rim`: at 2.6 flat block tops flash white). ---- */
 export const LOOK = {
-  light: { page: 0xfffafa, key: 1.5, keyColor: 0xffffff, fill: 1.5, sky: 0xffffff, ground: 0xcfd8e6, env: 0.14, shadow: 0.34, shadowColor: 0x7f8ca2, ao: 1, glow: 0.22 },
-  dark: { page: 0x121010, key: 1.15, keyColor: 0xdde7ff, fill: 0.68, sky: 0xbfd0f5, ground: 0x7f93b8, env: 0.05, shadow: 0.5, shadowColor: 0x0e1219, ao: 1.1, glow: 0.8 },
+  light: { page: 0xfffafa, key: 2.9, keyColor: 0xfffaf6, fill: 0.55, ground: 0xcfc7c7, rim: 0.3, env: 0.62, exposure: 1, shadow: 0.2, shadowColor: 0x1c1212, ao: 0.8 },
+  dark: { page: 0x121010, key: 3.5, keyColor: 0xf6f1f0, fill: 0.55, ground: 0x0a0909, rim: 0.7, env: 0.7, exposure: 1.1, shadow: 0.6, shadowColor: 0x000000, ao: 0.9 },
 };
-export const SHADE = 0x7f8ca2; // what shadows and corners tend to
-const CLAY = { // [colour, roughness]: matte, no metal anywhere
-  body: [0xe8ebf1, 0.92],
-  pale: [0xf7f8fa, 0.86],
-  mid: [0xd3d9e2, 0.92],
-  dark: [0xb7c0cd, 0.92],
-  cloth: [0xcdd4de, 1],
-  metal: [0xeef0f5, 0.7], // the smoothest clay: device shells
-  screen: [0xc6ceda, 0.75], // a switched-on display: grey, so that white marks read on it
+export const SHADE = 0x8a8080; // what corners tend to (ambient occlusion)
+/** Tones for parts baked into a Build: a switched-off or black display, and dark rubber. */
+export const BLACK = 0.035, RUBBER = 0.13;
+const INKS = { // lit: [light, dark]
+  body: { color: [0xe9e4e4, 0x575353], rough: [0.72, 0.58], metal: [0, 0.25] }, // plaster / graphite
+  pale: { color: [0xf7f3f3, 0x767171], rough: [0.6, 0.42], metal: [0, 0.35] },
+  mid: { color: [0xc6c0c0, 0x353232], rough: [0.6, 0.5], metal: [0.1, 0.4] },
+  dark: { color: [0x2c2929, 0x0f0e0e], rough: [0.45, 0.4], metal: [0.2, 0.4] },
+  cloth: { color: [0x4a4646, 0x1b1919], rough: [0.95, 0.95], metal: [0, 0] },
+  metal: { color: [0xd8d3d3, 0xa39f9f], rough: [0.3, 0.26], metal: [0.85, 1] },
+  screen: { color: [0x151313, 0x070606], rough: [0.16, 0.14], metal: [0.1, 0.2] }, // glossy black glass
+  accent: { color: [0x950606, 0xc0392b], rough: [0.38, 0.38], metal: [0, 0], glow: [0.12, 0.55] }, // the leading cube only
 };
-const FLAT = { // unlit: light lines, pulses, interface marks. [colour, opacity, colour at dusk, opacity at dusk]
-  line: [0xffffff, 1],
-  ink: [0xffffff, 1],
-  soft: [0xa9b4c4, 1, 0xdfe8f8],
-  onScreen: [0xffffff, 1],
-  onScreenSoft: [0xdfe5ed, 1, 0x9fadc3],
-  card: [0xcad2dd, 1, 0x64718a],
-  glass: [0xffffff, 0.34, 0xc4d3f0, 0.2],
-  edge: [0xffffff, 0.95, 0xdfe8f8, 0.8],
-  glow: [0xffffff, 1],
-  halo: [0xffffff, 0.42, 0xc4d3f0, 0.24],
+const FLAT = { // unlit: lines, pulses, interface marks. [light, dark]
+  line: { color: [0xaaa3a3, 0x5e5959], opacity: [1, 1] },
+  ink: { color: [0x1c1a1a, 0xf4efef], opacity: [1, 1] },
+  soft: { color: [0x8f8888, 0x8a8484], opacity: [1, 1] },
+  onScreen: { color: [0xf4efef, 0xe6e0e0], opacity: [1, 1] }, // marks on a black screen: light in both themes
+  onScreenSoft: { color: [0x6d6868, 0x5a5555], opacity: [1, 1] },
+  card: { color: [0x2e2a2a, 0x242121], opacity: [1, 1] },
+  glass: { color: [0xffffff, 0xd8d2d2], opacity: [0.42, 0.075] },
+  edge: { color: [0x8d8686, 0xbcb6b6], opacity: [0.75, 0.5] },
+  halo: { color: [0x8f8888, 0xd8d2d2], opacity: [0.13, 0.08] }, // beams, and the breath around paths on the floor
 };
 
+/* Lit materials carry the soft highlight curve themselves (Khronos neutral, as in version 1): the picture is
+   drawn off-screen, where three.js applies none, and page, lines and marks must keep their exact colours. */
+const NEUTRAL = `vec3 neutralTone(vec3 c){ float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25 * x * x : .04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < .76) return c;
+  float d = .24, n = 1. - d * d / (p + d - .76); c *= n / p; return mix(c, vec3(n), 1. - 1. / (.15 * (p - n) + 1.)); }`;
+
 export function createMaterials() {
-  const m = {};
-  for (const [k, [color, roughness]] of Object.entries(CLAY)) m[k] = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
-  m.voxel = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xf9fafc, roughness: 0.9, metalness: 0 }); // tones baked per block (Build)
-  m.gloss = m.screen;
-  m.accent = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.22 }); // the leading cube: the whitest thing here
-  for (const [k, [color, opacity]] of Object.entries(FLAT)) m[k] = new THREE.MeshBasicMaterial({ color, opacity, ...(opacity < 1 ? { transparent: true, depthWrite: false, side: THREE.DoubleSide } : {}) });
-  const extra = []; // made by one world, thrown away with the rest
+  const m = {}, exposure = { value: 1 };
+  const lit = (x) => { x.onBeforeCompile = (s) => { s.uniforms.uExposure = exposure; s.fragmentShader = s.fragmentShader.replace("void main() {", `uniform float uExposure;\n${NEUTRAL}\nvoid main() {`).replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = neutralTone(gl_FragColor.rgb * uExposure);"); }; return x; };
+  for (const k of Object.keys(INKS)) m[k] = lit(new THREE.MeshStandardMaterial());
+  m.voxel = lit(new THREE.MeshStandardMaterial({ vertexColors: true })); // tones baked per block (Build)
+  m.flag = lit(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })); // flags
+  m.gloss = lit(new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }));
+  for (const [k, d] of Object.entries(FLAT)) m[k] = new THREE.MeshBasicMaterial(d.opacity[0] < 1 ? { transparent: true, depthWrite: false, side: THREE.DoubleSide } : {});
   const set = (name) => {
-    const dusk = name === "dark"; m.accent.emissiveIntensity = LOOK[name].glow;
-    for (const [k, [c, o, c2 = c, o2 = o]] of Object.entries(FLAT)) { m[k].color.set(dusk ? c2 : c); m[k].opacity = dusk ? o2 : o; }
+    const i = name === "dark" ? 1 : 0; exposure.value = LOOK[name].exposure;
+    const ink = (x, d) => { x.color.set(d.color[i]); x.roughness = d.rough[i]; x.metalness = d.metal[i]; if (d.glow) { x.emissive.set(d.color[i]); x.emissiveIntensity = d.glow[i]; } };
+    for (const [k, d] of Object.entries(INKS)) ink(m[k], d);
+    ink(m.voxel, INKS.body); ink(m.flag, INKS.pale); ink(m.gloss, INKS.screen);
+    for (const [k, d] of Object.entries(FLAT)) { m[k].color.set(d.color[i]); m[k].opacity = d.opacity[i]; }
   };
-  return { ...m, set, extra, dispose() { [...Object.values(m), ...extra].forEach((x) => x.dispose()); } };
+  return { ...m, set, dispose() { Object.values(m).forEach((x) => x.dispose()); } };
 }
 
 /* ---- numbers ---- */

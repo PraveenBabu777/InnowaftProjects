@@ -1,6 +1,6 @@
 /* How the worlds are drawn: the scene goes into an off-screen picture, corners and contacts are
    darkened from its depth (ambient occlusion, half resolution), and the two are put together.
-   That soft darkening is what makes white clay read as a model. */
+   That soft darkening is what makes the plaster read as a model. */
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { SHADE } from "./kit";

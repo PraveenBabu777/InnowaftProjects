@@ -2,7 +2,7 @@
    stage, offices, a cloud station and an analytics wall around it on a clean floor,
    tied together by the network above; light pulses on it are the traffic. */
 import * as THREE from "three";
-import { Links, Route, RoundedBoxGeometry, Springs, Swarm, frame, near, plate, random, slab } from "../kit";
+import { BLACK, RUBBER, Links, Route, RoundedBoxGeometry, Springs, Swarm, frame, near, plate, random, slab } from "../kit";
 import { Build, FRONT, Floater, at, building, cloud, platform, rubble, scenery, stairs } from "../diorama";
 
 const U = 0.3, BASE = 2.05; // one server unit with its gap; height of the central stage
@@ -13,12 +13,12 @@ const RACKS = [ // x, z, width, depth, units, standing height
 
 /* The analytics wall: a display with a chart that keeps changing. */
 function dashboard(M, low, w, h) {
-  const g = new THREE.Group(), b = new Build(low); b.add(plate(w + 0.44, h + 0.44, 0.22, 0.36, 0.06), 0.97).add(plate(w, h, 0.1, 0.05, 0.015).translate(0, 0, 0.18), 0.7); g.add(b.mesh(M));
+  const g = new THREE.Group(), b = new Build(low); b.add(plate(w + 0.44, h + 0.44, 0.22, 0.36, 0.06), 0.97).add(plate(w, h, 0.1, 0.05, 0.015).translate(0, 0, 0.18), BLACK); g.add(b.mesh(M));
   const soft = [], ink = [], Z = 0.225; soft.push(slab(w * 0.3, 0.09, 0.01, -w * 0.3, h * 0.4, Z), slab(w * 0.16, 0.06, 0.01, -w * 0.37, h * 0.33, Z));
   ink.push(new THREE.RingGeometry(h * 0.115, h * 0.17, 48, 1, 0.5, 4.4).translate(w * 0.32, h * 0.2, Z)); soft.push(new THREE.RingGeometry(h * 0.115, h * 0.17, 48, 1, 5, 1.7).translate(w * 0.32, h * 0.2, Z));
   for (let i = 0; i < 4; i++) soft.push(slab(w * (0.24 - (i % 2) * 0.07), 0.07, 0.01, w * 0.32, -h * 0.06 - i * h * 0.1, Z)); for (let i = 0; i < 4; i++) soft.push(slab(w * 0.56, 0.012, 0.01, -w * 0.17, -h * 0.38 + i * h * 0.18, Z));
   soft.forEach((x) => g.add(new THREE.Mesh(x, M.onScreenSoft))); ink.forEach((x) => g.add(new THREE.Mesh(x, M.onScreen)));
-  const items = Array.from({ length: 7 }, (_, i) => ({ p: [-w * 0.41 + i * w * 0.08, 0, Z + 0.03], s: [w * 0.045, 1, 0.09] })), bars = new Swarm(new THREE.BoxGeometry(1, 1, 1), M.pale, items, { cast: false }); g.add(bars.mesh);
+  const items = Array.from({ length: 7 }, (_, i) => ({ p: [-w * 0.41 + i * w * 0.08, 0, Z + 0.03], s: [w * 0.045, 1, 0.09] })), bars = new Swarm(new THREE.BoxGeometry(1, 1, 1), M.onScreen, items, { cast: false }); g.add(bars.mesh);
   return { g, update(t, dt, cursor) { items.forEach((b2, i) => { const v = h * (0.24 + 0.17 * Math.sin(i * 0.75 + t * 0.35) + 0.13 * Math.sin(i * 1.9 - t * 0.5)) + 0.06; b2.s[1] = v; b2.p[1] = -h * 0.38 + v / 2; }); bars.update(t, dt, cursor); } };
 }
 
@@ -42,8 +42,8 @@ export function createSoftware(M, low) {
   scenery(b, rnd, [[-3, -11, "tree", 0.85], [12.8, -4.4, "mound", 0.9], [-12, -9.6, "mound", 1]]);
   // a shield for what is kept safe
   const shield = new THREE.Shape().moveTo(0, 0.95).bezierCurveTo(0.3, 0.75, 0.55, 0.68, 0.8, 0.66).lineTo(0.8, 0).bezierCurveTo(0.78, -0.5, 0.4, -0.85, 0, -1.05).bezierCurveTo(-0.4, -0.85, -0.78, -0.5, -0.8, 0).lineTo(-0.8, 0.66).bezierCurveTo(-0.55, 0.68, -0.3, 0.75, 0, 0.95);
-  const sh = new Build(low), cut = (s, d) => new THREE.ExtrudeGeometry(shield, { depth: d, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 4, curveSegments: 18 }).scale(s, s, 1); sh.add(cut(1.1, 0.22), 0.97).add(cut(0.84, 0.05).translate(0, 0, 0.25), 0.78); const shieldO = new THREE.Group(); shieldO.add(sh.mesh(M));
-  for (const [x, y, l, a] of [[-0.2, -0.13, 0.42, -0.78], [0.14, 0.05, 0.8, 0.86]]) { const m = new THREE.Mesh(slab(l, 0.13, 0.03).rotateZ(a).translate(x, y, 0.38), M.glow); shieldO.add(m); }
+  const sh = new Build(low), cut = (s, d) => new THREE.ExtrudeGeometry(shield, { depth: d, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 4, curveSegments: 18 }).scale(s, s, 1); sh.add(cut(1.1, 0.22), 0.97).add(cut(0.84, 0.05).translate(0, 0, 0.25), RUBBER); const shieldO = new THREE.Group(); shieldO.add(sh.mesh(M));
+  for (const [x, y, l, a] of [[-0.2, -0.13, 0.42, -0.78], [0.14, 0.05, 0.8, 0.86]]) { const m = new THREE.Mesh(slab(l, 0.13, 0.03).rotateZ(a).translate(x, y, 0.38), M.onScreen); shieldO.add(m); }
   group.add(b.mesh(M));
 
   const floats = [], float = (o, x, y, z, turn, opts) => { o.position.set(x, y, z); o.rotation.y += turn; group.add(o); floats.push(new Floater(o, opts)); };
@@ -62,22 +62,22 @@ export function createSoftware(M, low) {
       const m = low ? 1 : 2 + Math.floor(rnd() * 2); for (let j = 0; j < m; j++) { const s = j ? 0.07 : 0.2 + 0.4 * rnd(), blink = rnd() * 9, u = -0.36 + j * 0.13 + (j ? 0.36 : 0.08); leds.push({ k, i, blink, p: [x + w * u, 0, z + d / 2 + 0.004], s: [s, 0.045, 0.02], h: 0.045 }, { k, i, blink, p: [x + w / 2 + 0.004, 0, z - d * u], s: [0.02, 0.045, s], h: 0.045 }); }
     }
   });
-  const racks = new Swarm(new RoundedBoxGeometry(1, U - 0.05, 1, 2, 0.03), M.pale, units), lights = new Swarm(new THREE.BoxGeometry(1, 1, 1), M.soft, leds, { cast: false, receive: false }); const coreMesh = cores.mesh(M); coreMesh.userData.after = 0.9; // when it is built up, the plates go first and hide it
+  const racks = new Swarm(new RoundedBoxGeometry(1, U - 0.05, 1, 2, 0.03), M.body, units), lights = new Swarm(new THREE.BoxGeometry(1, 1, 1), M.ink, leds, { cast: false, receive: false }); const coreMesh = cores.mesh(M); coreMesh.userData.after = 0.9; // when it is built up, the plates go first and hide it
   group.add(racks.mesh, lights.mesh, coreMesh);
   const open = new Springs(RACKS.length, 22, 7);
 
   // the engine: a stack of frames turning against each other, over the drums
-  const turning = [], [hx, hz] = [1.75, 1.95]; for (let i = 0; i < 5; i++) { const s = 1.7 - Math.abs(i - 2) * 0.36, m = new THREE.Mesh(frame(s, s, 0.14, 0.13, 0.12).rotateX(Math.PI / 2), i % 2 ? M.mid : M.pale); m.castShadow = m.receiveShadow = true; m.position.set(hx, BASE + 1.7 + i * 0.34, hz); m.userData = { y: m.position.y, v: (i % 2 ? -1 : 1) * (0.1 + i * 0.018) }; group.add(m); turning.push(m); }
-  const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), M.accent); heart.position.set(hx, BASE + 2.38, hz); heart.castShadow = true; group.add(heart);
+  const turning = [], [hx, hz] = [1.75, 1.95]; for (let i = 0; i < 5; i++) { const s = 1.7 - Math.abs(i - 2) * 0.36, m = new THREE.Mesh(frame(s, s, 0.14, 0.13, 0.12).rotateX(Math.PI / 2), i % 2 ? M.metal : M.pale); m.castShadow = m.receiveShadow = true; m.position.set(hx, BASE + 1.7 + i * 0.34, hz); m.userData = { y: m.position.y, v: (i % 2 ? -1 : 1) * (0.1 + i * 0.018) }; group.add(m); turning.push(m); }
+  const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), M.metal); heart.position.set(hx, BASE + 2.38, hz); heart.castShadow = true; group.add(heart);
   // bars that grow on the chart plinth
   const growth = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) growth.push({ p: [chart[0] - 1.05 + i * 0.7, 0, chart[2] - 0.75 + j * 0.75], s: [0.5, 1, 0.5], i, j, tone: 0.9 + ((i + j) % 2) * 0.08 }); const bars = new Swarm(new RoundedBoxGeometry(1, 1, 1, 2, 0.05), M.pale, growth); group.add(bars.mesh);
 
   // the network above: nodes tied to their neighbours and down to the racks
   const nodes = []; for (let i = 0; i < (low ? 8 : 13); i++) { const [x, z] = at(-5.6 + (i % 5) * 2.7 + rnd(), -4.6 + Math.floor(i / 5) * 2.1 + rnd()); const y = 8 + rnd() * 1.6; nodes.push({ p: [x, y, z], y, s: 0.13 + rnd() * 0.12, bob: [0.12, 0.35 + rnd() * 0.3, rnd() * 6] }); }
-  const net = new Swarm(new THREE.SphereGeometry(1, 20, 14), M.pale, nodes, { push: 1.2, radius: 2.4 }), pos = nodes.map((n) => new THREE.Vector3(...n.p)), ties = [];
+  const net = new Swarm(new THREE.SphereGeometry(1, 20, 14), M.metal, nodes, { push: 1.2, radius: 2.4 }), pos = nodes.map((n) => new THREE.Vector3(...n.p)), ties = [];
   nodes.forEach((n, i) => { nodes.map((m, j) => [j, pos[i].distanceTo(pos[j])]).filter(([j]) => j > i).sort((a, c) => a[1] - c[1]).slice(0, 2).forEach(([j, d]) => { if (d < 5) ties.push([pos[i], pos[j]]); }); });
   [0, 1, 2, 5].forEach((k) => { const r = RACKS[k], top = new THREE.Vector3(r[0], r[5] + r[4] * U, r[1]); ties.push([top, pos.reduce((a, c) => (c.distanceTo(top) < a.distanceTo(top) ? c : a))]); });
-  const net2 = new Links(M.pale, ties, 0.035); const pulses = ties.filter((_, i) => i % 2 === 0).map((l, i) => ({ l, at: rnd(), v: 0.14 + rnd() * 0.12, back: i % 2, p: [0, 0, 0], s: 0.085 })), traffic = new Swarm(new THREE.SphereGeometry(1, 12, 8), M.glow, pulses, { cast: false, receive: false }), v = new THREE.Vector3(); group.add(traffic.mesh);
+  const net2 = new Links(M.line, ties, 0.035); const pulses = ties.filter((_, i) => i % 2 === 0).map((l, i) => ({ l, at: rnd(), v: 0.14 + rnd() * 0.12, back: i % 2, p: [0, 0, 0], s: 0.085 })), traffic = new Swarm(new THREE.SphereGeometry(1, 12, 8), M.ink, pulses, { cast: false, receive: false }), v = new THREE.Vector3(); group.add(traffic.mesh);
   net2.mesh.castShadow = net.mesh.castShadow = false; for (const m of [net.mesh, net2.mesh, traffic.mesh]) m.userData.after = 1.5; // it hangs from the racks, so it waits for them
   group.add(net.mesh, net2.mesh);
 

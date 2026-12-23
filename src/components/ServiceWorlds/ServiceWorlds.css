@@ -1,24 +1,6 @@
-/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js).
-   Version 1 uses the site's own colours (theme.css). Version 2 has its own words and accent; both
-   stand on the site's page colour (--bg-primary = LOOK.page in kit.js), so Home is one background
-   with no edge between hero, worlds and book. Elements the theme preview's smoke has reached carry the
-   other theme's set. */
-.worlds--v2,
-.worlds--v2 [data-theme-preview="light"] {
-  --bg-primary: #fffafa;
-  --text-strong: #1f252e;
-  --text-primary: #3a4350;
-  --accent: #950606;
-  --focus-ring: #1f252e;
-}
-[data-theme="dark"] .worlds--v2,
-.worlds--v2 [data-theme-preview="dark"] {
-  --bg-primary: #121010;
-  --text-strong: #f4f6fa;
-  --text-primary: #edf1f8;
-  --accent: #ff8a7a; /* the site's red, light enough to read on the clay at dusk */
-  --focus-ring: #f4f6fa;
-}
+/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js). Both versions use the
+   site's own colours (theme.css) and stand on its page colour (LOOK.page in kit.js), so Home is one
+   background with no edge between hero, worlds and book. */
 .worlds {
   position: relative;
   z-index: 1; /* above the fixed fluid background, under the header */
@@ -72,7 +54,7 @@
   opacity: calc(0.72 * var(--formed, 1)); /* gathers with the words (wordSmoke.js) */
 }
 [data-theme="dark"] .worlds--v2 .worlds__panel::before {
-  opacity: calc(0.9 * var(--formed, 1)); /* light words on lit clay need more */
+  opacity: calc(0.9 * var(--formed, 1)); /* light words on lit graphite need more */
 }
 .worlds__title {
   /* room for the p's tail and the soft edge: the smoke mask ends at the element's box */

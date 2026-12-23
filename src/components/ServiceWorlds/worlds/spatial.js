@@ -2,7 +2,7 @@
    frame; interface panes stand on projectors around it, with a gateway, a wireframe house, AR glasses
    and hand controllers. */
 import * as THREE from "three";
-import { Springs, band, block, face, frame, merge, near, random, slab, softBox, plate } from "../kit";
+import { BLACK, RUBBER, Springs, band, block, face, frame, merge, near, random, slab, softBox, plate } from "../kit";
 import { Build, FRONT, Floater, TURN, at, cloud, platform, puck, rubble, scenery, sd, solid, stairs, toPlan } from "../diorama";
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
@@ -63,7 +63,7 @@ function lab(M, low, rnd) {
   for (const [a, t, h, beam] of [[-5.6, -1.6, 1.7, 1.9], [4.9, -1.6, 2.2, 2.1], [5.5, 0.1, 0.7, 0.7]]) { const [x, y, z] = plinth(a, t, 2.5, 2.3, h); b.puck(x, y, z, 0.62, 0.2, 0.98, 0.06, 48).puck(x, y + 0.18, z, 0.4, 0.05, 0.76, 0.02, 40); const cone = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.36, beam, 40, 1, true), M.halo); cone.position.set(x, y + 0.2 + beam / 2, z); group.add(cone); }
   // the gateway
   const [gx, gz] = P(-11, -8); platform(b, rnd, gx, gz, 5.6, 4, 0, 1.5, { max: 2 }); platform(b, rnd, gx, gz - 0.3, 4.2, 2.4, 1.5, 0.45, { max: 1.6, tone: 0.92 }); stairs(b, gx, gz + 3.6, 0, 1.9, 5, 0.3, 0.32); rubble(b, rnd, gx, gz, 6, 4.4, 0, 9, 0.35, 0.95);
-  b.add(frame(3.3, 4.3, 0.5, 0.42, 0.6).translate(gx, 4.05, gz - 0.3), 0.97).add(frame(2.7, 3.7, 0.32, 0.16, 0.36).translate(gx, 4.05, gz - 0.3), 0.8); const veil = new THREE.Mesh(face(2.4, 3.4, 0.22), M.glass); veil.position.set(gx, 4.05, gz - 0.3); const line = new THREE.Mesh(frame(2.42, 3.42, 0.24, 0.06, 0.4), M.glow); line.position.copy(veil.position); group.add(veil, line);
+  b.add(frame(3.3, 4.3, 0.5, 0.42, 0.6).translate(gx, 4.05, gz - 0.3), 0.97).add(frame(2.7, 3.7, 0.32, 0.16, 0.36).translate(gx, 4.05, gz - 0.3), 0.8); const veil = new THREE.Mesh(face(2.4, 3.4, 0.22), M.glass); veil.position.set(gx, 4.05, gz - 0.3); const line = new THREE.Mesh(frame(2.42, 3.42, 0.24, 0.06, 0.4), M.ink); line.position.copy(veil.position); group.add(veil, line);
   // a house in wireframe: half planned, half built
   const [hx, hz] = P(7.6, -9.6), W = 4, D = 3.6, T = 0.13; platform(b, rnd, hx, hz, 6.4, 5.6, 0, 1.8, { max: 2 }); rubble(b, rnd, hx, hz, 6.8, 6, 0, 10, 0.4, 1);
   b.in(hx, 1.8, hz, 0, () => {
@@ -73,10 +73,10 @@ function lab(M, low, rnd) {
     b.box(-W / 4, 0.1, -D / 4, W / 2 - 0.2, 1.55, D / 2 - 0.2, 0.86).box(W / 4, 0.1, -D / 4, W / 2 - 0.2, 0.9, D / 2 - 0.2, 0.9).box(-W / 4, 1.8, -D / 4, W / 2 - 0.2, 1.1, D / 2 - 0.2, 0.93).box(-W / 4, 0.1, D / 4, W / 2 - 0.2, 0.45, D / 2 - 0.2, 0.95);
   });
   // AR glasses
-  const [ax, ay, az] = plinth(9.4, -3.2, 2.9, 2.6, 1.5, 6), eye = new Build(low); for (const s of [-1, 1]) { eye.add(frame(1.02, 0.78, 0.3, 0.12, 0.16).translate(s * 0.6, 0, 0), 0.99).add(face(0.8, 0.56, 0.2, s * 0.6, 0, 0.02), 0.72).add(block(0.09, 0.14, 1.5, s * 1.14, 0.2, -0.75, 0.04, 2), 0.96).add(block(0.1, 0.24, 0.5, s * 1.14, 0.18, -0.35, 0.04, 2), 0.9); } eye.add(block(0.26, 0.1, 0.12, 0, 0.12, 0, 0.04, 2), 0.99); const eyeO = new THREE.Group(); eyeO.add(eye.mesh(M)); eyeO.scale.setScalar(1.15); eyeO.rotation.x = 0.1; b.puck(ax, ay, az, 0.8, 0.14, 0.98).puck(ax, ay + 0.12, az, 0.16, 0.5, 0.86); float(eyeO, ax, ay + 1.15, az, FRONT - 0.5, { bob: 0.07, speed: 0.7, sway: 0.09 });
+  const [ax, ay, az] = plinth(9.4, -3.2, 2.9, 2.6, 1.5, 6), eye = new Build(low); for (const s of [-1, 1]) { eye.add(frame(1.02, 0.78, 0.3, 0.12, 0.16).translate(s * 0.6, 0, 0), 0.99).add(face(0.8, 0.56, 0.2, s * 0.6, 0, 0.02), BLACK).add(block(0.09, 0.14, 1.5, s * 1.14, 0.2, -0.75, 0.04, 2), 0.96).add(block(0.1, 0.24, 0.5, s * 1.14, 0.18, -0.35, 0.04, 2), 0.9); } eye.add(block(0.26, 0.1, 0.12, 0, 0.12, 0, 0.04, 2), 0.99); const eyeO = new THREE.Group(); eyeO.add(eye.mesh(M)); eyeO.scale.setScalar(1.15); eyeO.rotation.x = 0.1; b.puck(ax, ay, az, 0.8, 0.14, 0.98).puck(ax, ay + 0.12, az, 0.16, 0.5, 0.86); float(eyeO, ax, ay + 1.15, az, FRONT - 0.5, { bob: 0.07, speed: 0.7, sway: 0.09 });
   // hand controllers: a grip under a tracking ring
   const [cx, cy, cz] = plinth(3.6, 3.7, 3.4, 2.4, 0.5, 5); for (const s of [-1, 1]) {
-    const h = new Build(low); h.add(solid((x, y, z) => sd.join(sd.limb(x, y, z, [0, 0.12, 0], [0, -0.75, -0.3], 0.21, 0.16), sd.box(x, y - 0.2, z - 0.04, 0.3, 0.14, 0.32, 0.12), 0.2), [-0.5, -1.1, -0.6], [0.5, 0.5, 0.5], low ? 0.07 : 0.045), 0.97).add(new THREE.TorusGeometry(0.5, 0.065, 14, 56).rotateX(1.15).translate(0, 0.42, 0.26), 0.99).add(puck(0.09, 0.14, 0.03, 24).translate(-s * 0.1, 0.33, 0.02), 0.82).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, 0.1), 0.82).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, -0.06), 0.82);
+    const h = new Build(low); h.add(solid((x, y, z) => sd.join(sd.limb(x, y, z, [0, 0.12, 0], [0, -0.75, -0.3], 0.21, 0.16), sd.box(x, y - 0.2, z - 0.04, 0.3, 0.14, 0.32, 0.12), 0.2), [-0.5, -1.1, -0.6], [0.5, 0.5, 0.5], low ? 0.07 : 0.045), 0.97).add(new THREE.TorusGeometry(0.5, 0.065, 14, 56).rotateX(1.15).translate(0, 0.42, 0.26), 0.99).add(puck(0.09, 0.14, 0.03, 24).translate(-s * 0.1, 0.33, 0.02), RUBBER).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, 0.1), RUBBER).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, -0.06), RUBBER);
     const o = new THREE.Group(), [ox, oz] = P(s * 0.72, 0), m = h.mesh(M); m.rotation.set(0.35, 0, s * -0.14); o.add(m); float(o, cx + ox, cy + 1.05, cz + oz, FRONT + s * 0.2, { bob: 0.08, speed: 0.8, phase: s, sway: 0.08, lift: 0.4, reach: 2 });
   }
   scenery(b, rnd, [[-9.6, -2.2, "tree", 0.8], [-1, -10.4, "tree", 0.95], [2, -11.4, "mound", 1.1], [-13, -7, "mound", 1], [13, -7.4, "mound", 1.1], [12.4, -1.2, "tree", 0.9]]);
@@ -92,9 +92,9 @@ export function createSpatial(M, low) {
   // the tracking frame: corners of a box, axes, and rings that measure rotation
   const box = [], S = [3.1, 1.95, 3.3], L = 0.5, T = 0.06;
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const [a, b, c] = [x * S[0], y * S[1], z * S[2]]; box.push(slab(L, T, T, a - (x * L) / 2, b, c), slab(T, L, T, a, b - (y * L) / 2, c), slab(T, T, L, a, b, c - (z * L) / 2)); }
-  const cage = new THREE.Mesh(merge(box), M.pale), rings = [[4.3, 0.035, 1.42, 0.1], [4.75, 0.025, 1.72, -0.07]].map(([r, w, tilt, v]) => {
+  const cage = new THREE.Mesh(merge(box), M.ink), rings = [[4.3, 0.035, 1.42, 0.1], [4.75, 0.025, 1.72, -0.07]].map(([r, w, tilt, v]) => {
     const parts = [new THREE.TorusGeometry(r, w, 6, 160)]; for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2, l = i % 6 ? 0.08 : 0.2; parts.push(slab(l, 0.03, 0.03).translate(r + l / 2 + 0.04, 0, 0).rotateZ(a)); }
-    const g = new THREE.Group(), m = new THREE.Mesh(merge(parts), M.pale); m.castShadow = true; g.add(m); g.rotation.x = tilt; g.position.copy(centre); g.userData = { m, v, tilt }; group.add(g); return g;
+    const g = new THREE.Group(), m = new THREE.Mesh(merge(parts), M.soft); m.castShadow = true; g.add(m); g.rotation.x = tilt; g.position.copy(centre); g.userData = { m, v, tilt }; group.add(g); return g;
   });
   cage.castShadow = true; cage.position.copy(centre); group.add(cage);
 
