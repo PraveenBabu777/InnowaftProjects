@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { trackCritical, isLoading, whenRevealed, loadImageWithProgress } from "../../loading/readiness";
 import "./FluidBackground.css";
 import { revealShare } from "../fluid/revealShare";
+import { backgroundCover } from "../fluid/backgroundCover";
 import { PREVIEW_GLSL, createPreviewSampler, INVERSE_GLSL, createInverseSampler } from "../fluid/themePreviewGL";
 import { theme, onThemeChange } from "../../theme/theme";
 import {
@@ -690,6 +691,10 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
     // a frame that throws must never kill the loop for good (that left the reveal frozen)
     const tick = (now) => {
       if (disposed) return;
+      if (backgroundCover.on) { // fully hidden behind a full-screen section: rest
+        raf = 0;
+        return;
+      }
       lastTickAt = performance.now();
       try {
         frame(now);
@@ -828,7 +833,7 @@ export default function FluidBackground({ src, fluidOnly = false, reveal = true,
         cancelAnimationFrame(raf);
         raf = 0;
       }
-      if (!raf && imgTex && !disposed) {
+      if (!raf && imgTex && !disposed && !backgroundCover.on) {
         last = performance.now();
         raf = requestAnimationFrame(tick);
       }

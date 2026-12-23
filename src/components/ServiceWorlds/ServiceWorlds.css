@@ -1,0 +1,151 @@
+/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js). Colours are the
+   site's tokens (theme.css); the 3D scene uses the same page colour, so it has no visible edge. */
+.worlds {
+  position: relative;
+  z-index: 1; /* above the fixed fluid background, under the header */
+}
+.worlds__pin {
+  --edge: calc(var(--rise, 0) * 22%);
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+.worlds__stage {
+  position: absolute;
+  inset: 0;
+  /* while the section rises into view its upper edge melts into the page */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--edge));
+  mask-image: linear-gradient(transparent, #000 var(--edge));
+}
+.worlds__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.worlds__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.worlds__panel {
+  position: absolute;
+  left: clamp(24px, 3.9vw, 76px);
+  bottom: clamp(44px, 10vh, 120px);
+  width: min(47vw, 760px);
+  pointer-events: none; /* the cursor belongs to the world behind the words */
+  will-change: transform, opacity;
+}
+.worlds__panel:not(:first-of-type) {
+  visibility: hidden; /* until the flight gets there (set per frame) */
+}
+/* a breath of page colour behind the words keeps them readable over any part of the scene */
+.worlds__panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22% -12% -34% -30%;
+  background: radial-gradient(closest-side, var(--bg-primary), transparent);
+  opacity: 0.72;
+}
+.worlds__number {
+  display: block;
+  margin-bottom: clamp(10px, 1.6vh, 18px);
+  font: 700 clamp(14px, 1.1vw, 18px) / 1 "Montserrat", sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.worlds__title {
+  margin: 0;
+  font: 800 clamp(42px, 6.5vw, 112px) / 0.95 "Montserrat", sans-serif;
+  letter-spacing: -0.045em;
+  color: var(--text-strong);
+}
+.worlds__title span {
+  display: block;
+}
+.worlds__text {
+  max-width: 27em;
+  margin: clamp(16px, 2.6vh, 30px) 0 0;
+  font: italic 500 clamp(16px, 1.3vw, 21px) / 1.4 "DM Sans", sans-serif;
+  color: var(--text-primary);
+}
+
+/* where you are, and a way to jump there */
+.worlds__rail {
+  position: absolute;
+  right: clamp(10px, 2vw, 34px);
+  bottom: clamp(38px, 9vh, 110px);
+  display: grid;
+}
+.worlds__rail button {
+  display: grid;
+  place-items: center end;
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.worlds__rail span {
+  width: 14px;
+  height: 2px;
+  background: var(--text-strong);
+  opacity: 0.45;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+.worlds__rail button:hover span {
+  width: 24px;
+}
+.worlds__rail button[aria-current] span {
+  width: 36px;
+  opacity: 1;
+}
+.worlds__rail button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* upright screens: the world above, the words below */
+@media (max-aspect-ratio: 85/100) {
+  .worlds__panel {
+    right: 24px;
+    bottom: clamp(36px, 7vh, 90px);
+    width: auto;
+    max-width: 620px;
+  }
+  .worlds__title {
+    font-size: clamp(38px, 11.4vw, 92px);
+  }
+  .worlds__rail {
+    right: 6px;
+    bottom: 50%;
+  }
+}
+@media (max-height: 480px) {
+  .worlds__title {
+    font-size: clamp(30px, 5.4vw, 48px);
+  }
+  .worlds__text {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+}
+
+/* no WebGL: the same words, one plain screen each */
+.worlds--plain .worlds__page {
+  position: relative;
+}
+.worlds--plain .worlds__panel {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .worlds__rail span {
+    transition: none;
+  }
+}

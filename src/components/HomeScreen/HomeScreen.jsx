@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useViewport } from "../../layout/viewport";
 import FluidTextLayer from "../ProjectsSection/FluidTextLayer";
 import { WRITE_END, WRITE_START, useScriptInk } from "./ScriptWriting";
-import { BOOK_START, PLAIN_HOLD, onOutroChange, outroOf, setOutroViewport } from "./homeOutro";
-import ServicesBook, { BOOK_SCROLL, canShowBook } from "../ServicesBook/ServicesBook";
+import { OUTRO_SCROLL, SERVICES_GAP, onOutroChange, outroOf, setOutroViewport } from "./homeOutro";
+import ServiceWorlds from "../ServiceWorlds/ServiceWorlds";
 import "./HomeScreen.css";
 
 /* Home screen (Figma "Projects Section" frame, 1440 x 845): the screen that opens after the
@@ -15,7 +15,7 @@ import "./HomeScreen.css";
    headline on the projects screen.
    Scrolling closes the screen: the hero stays pinned while the page scrolls OUTRO_SCROLL screens, and
    the opening plays backwards (homeOutro.js) — handwriting, tagline, then UNCOMMON.
-   Then the second section, the services book, comes in on the same pinned screen (ServicesBook). */
+   Then the services rise into view: four full-screen 3D worlds, one per service (ServiceWorlds). */
 const headOutro = () => outroOf(0, 1.8);
 const scriptOutro = () => outroOf(WRITE_START, WRITE_END);
 const taglineOutro = () => outroOf(0.9, 2.1);
@@ -48,10 +48,9 @@ export default function HomeScreen() {
     update();
     return onOutroChange(update);
   }, []);
-  const [bookLive, setBookLive] = useState(canShowBook); // false: no WebGL, its words are shown plainly
-  const bookFailed = useCallback(() => setBookLive(false), []);
   return (
-    <div className="home-scroll" style={{ height: vp.h * (1 + BOOK_START + (bookLive ? BOOK_SCROLL : PLAIN_HOLD)) }}>
+    <>
+    <div className="home-scroll" style={{ height: vp.h * (1 + OUTRO_SCROLL + SERVICES_GAP) }}>
     <main className="home-screen" style={{ height: vp.h, "--s": s }}>
       <div className="home-screen__stage">
         <h1 ref={headRef} className="home-screen__headline" aria-label="Uncommon Design’s.">
@@ -73,8 +72,9 @@ export default function HomeScreen() {
         We imagine, design and engineer digital experiences that move businesses beyond the ordinary.
         <FluidTextLayer containerRef={taglineRef} targets={taglineTargets} introDelay={0.9} introDuration={1.2} outro={taglineOutro} />
       </p>
-      <ServicesBook vp={vp} live={bookLive} onFail={bookFailed} />
     </main>
     </div>
+    <ServiceWorlds vp={vp} />
+    </>
   );
 }

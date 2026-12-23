@@ -12,7 +12,8 @@
 
 export const OUTRO_TOTAL = 3.4; // s: the length of the intro timeline
 export const OUTRO_SCROLL = 2.2; // × viewport height of scrolling that closes the whole screen (more = calmer)
-/* Second section (ServicesBook): comes in on the same pinned screen, only once the hero is gone. */
+/* Used only by the earlier second section (ServicesBook, no longer mounted): it came in on the same pinned screen, only once the hero is gone. */
+export const SERVICES_GAP = 0.08; // × viewport height between the closed hero and the services rising into view (ServiceWorlds)
 export const WORK_SCROLL = 0.9; // × viewport height of scrolling that brings it in
 export const BOOK_START = OUTRO_SCROLL + WORK_SCROLL; // screens of scrolling before the book starts to open
 export const PLAIN_HOLD = 0.5; // without WebGL there is no book: how long its words then stay
