@@ -12,11 +12,20 @@
 
 export const OUTRO_TOTAL = 3.4; // s: the length of the intro timeline
 export const OUTRO_SCROLL = 2.2; // × viewport height of scrolling that closes the whole screen (more = calmer)
+export const SERVICES_GAP = 0.08; // × viewport height between the closed hero and the services rising into view (ServiceWorlds)
 const OUTRO_EASE = 0.1; // per-60fps-frame catch-up of the animation to the scroll (lower = softer, longer glide)
 
-/** Raw close progress straight from the scroll position. */
+/* The screen height the layout uses (HomeScreen sets it). Not innerHeight: on phones that grows
+   when the toolbar hides, and the end of the reveal would then lie beyond the end of the page. */
+let viewH = 0;
+export function setOutroViewport(h) {
+  viewH = h;
+  kick();
+}
+
+/** Raw progress straight from the scroll position: 0..1 closes the hero. */
 function rawProgress() {
-  return Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * OUTRO_SCROLL)));
+  return Math.min(1, Math.max(0, window.scrollY / ((viewH || window.innerHeight) * OUTRO_SCROLL)));
 }
 
 /* The animations do not follow the scroll position directly (wheel and trackpad steps made
@@ -45,11 +54,15 @@ if (typeof window !== "undefined") {
   window.addEventListener("resize", kick);
 }
 
-/** The page's close progress (0 = fully revealed, 1 = everything gone), smoothed. */
-export function homeOutroProgress() {
+function smoothed() {
   if (typeof window === "undefined") return 0;
   if (smooth.v == null) smooth.v = rawProgress();
   return smooth.v;
+}
+
+/** The hero's close progress (0 = fully revealed, 1 = everything gone), smoothed. */
+export function homeOutroProgress() {
+  return smoothed();
 }
 
 /** Calls cb on every step of the smoothed progress; returns an unsubscribe function. */

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-mode="loading" data-paper>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c1f36" />
+    <meta name="description" content="Innowaft transforms ambitious ideas into powerful digital experiences through technology, creativity and engineering." />
+    <meta name="robots" content="noindex" /><!-- remove when this page goes live as the official site -->
+    <link rel="icon" href="/favicon.svg" />
+    <title>Innowaft: Innovation Without Limits</title>
+    <link rel="preload" href="/expedition/near.dat" as="fetch" crossorigin />
+    <link rel="preload" href="/expedition/light.dat" as="fetch" crossorigin />
+    <script>
+      // the theme before anything is painted (kept up to date by src/expedition/theme/expeditionTheme.js)
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#090B0F";
+      })();
+    </script>
+    <style>
+      html { background: #0c1f36; }
+      html[data-theme="dark"] { background: #090b0f; }
+      #loader { --p: 0; position: fixed; inset: 0; z-index: 10; overflow: hidden; color: #1b1d21; font: 500 1rem/1.4 "Poppins", system-ui, sans-serif; background: #fff; }
+      [data-theme="dark"] #loader { color: #f5f5f5; background: #0b0d11; }
+      #loader svg { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 2; translate: -50% 0; overflow: visible; }
+      #loader .wide { display: none; }
+      #loader path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+      #loader svg { clip-path: inset(-10% calc(100% - var(--p) * 100%) -10% 0); }
+      #loader p { position: absolute; left: clamp(20px, 4vw, 64px); bottom: 28px; margin: 0; }
+      #loader output { position: absolute; right: clamp(20px, 4vw, 64px); bottom: 28px; font-variant-numeric: tabular-nums; }
+      #loader.is-done { pointer-events: none; background: none; }
+      #loader.is-done :is(p, output) { opacity: 0; transition: opacity 0.4s; }
+      #loader.is-done svg { opacity: 0; transition: opacity 1.4s 0.8s; }
+      @media (min-width: 1000px) and (min-height: 600px) { #loader .wide { display: block; } #loader .tall { display: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="loader" role="status">
+      <!-- skyline:start --><svg class="wide" style="margin-left:1.5vw" viewBox="0 0 200 100" aria-hidden="true"><path d="M0.0 83.34L0.8 83.10L1.5 82.98L2.3 82.69L3.1 82.27L3.9 82.05L4.6 81.49L5.4 80.92L6.2 80.71L6.9 80.64L7.7 80.56L8.5 80.54L9.3 80.56L10.0 80.44L10.8 80.26L11.6 79.93L12.4 79.44L13.1 79.13L13.9 78.92L14.7 78.80L15.4 78.66L16.2 78.81L17.0 79.01L17.8 79.19L18.5 79.41L19.3 79.62L20.1 79.66L20.8 79.92L21.6 80.04L22.4 80.16L23.2 80.15L23.9 80.23L24.7 80.39L25.5 80.74L26.3 81.07L27.0 81.09L27.8 81.06L28.6 81.01L29.3 80.91L30.1 80.77L30.9 80.64L31.7 80.35L32.4 79.76L33.2 79.01L34.0 78.33L34.7 77.88L35.5 77.65L36.3 77.28L37.1 76.78L37.8 76.63L38.6 76.36L39.4 76.15L40.2 76.06L40.9 75.69L41.7 75.40L42.5 75.14L43.2 74.97L44.0 74.60L44.8 74.38L45.6 74.09L46.3 73.86L47.1 73.55L47.9 73.19L48.6 72.77L49.4 72.47L50.2 72.14L51.0 71.66L51.7 71.21L52.5 70.57L53.3 70.00L54.1 69.38L54.8 68.60L55.6 67.81L56.4 67.12L57.1 66.73L57.9 66.12L58.7 65.51L59.5 64.88L60.2 64.30L61.0 63.56L61.8 62.72L62.5 61.84L63.3 60.81L64.1 59.79L64.9 58.74L65.6 57.74L66.4 56.23L67.2 55.22L68.0 54.30L68.7 53.38L69.5 52.58L70.3 51.46L71.0 50.21L71.8 49.04L72.6 48.58L73.4 47.72L74.1 46.88L74.9 46.11L75.7 45.69L76.4 44.97L77.2 44.86L78.0 45.02L78.8 45.16L79.5 45.34L80.3 45.45L81.1 45.46L81.9 45.56L82.6 45.66L83.4 45.79L84.2 45.81L84.9 45.76L85.7 45.65L86.5 45.63L87.3 45.60L88.0 45.31L88.8 44.92L89.6 44.30L90.3 43.88L91.1 43.11L91.9 42.71L92.7 41.87L93.4 41.18L94.2 40.23L95.0 39.53L95.8 38.51L96.5 37.45L97.3 36.36L98.1 35.28L98.8 34.35L99.6 33.41L100.4 33.59L101.2 34.62L101.9 35.32L102.7 36.22L103.5 37.16L104.2 38.10L105.0 39.33L105.8 40.53L106.6 41.65L107.3 42.79L108.1 43.84L108.9 44.85L109.7 45.71L110.4 46.53L111.2 47.24L112.0 47.99L112.7 48.79L113.5 49.64L114.3 50.37L115.1 51.25L115.8 52.25L116.6 53.14L117.4 54.14L118.1 55.02L118.9 55.80L119.7 56.54L120.5 57.18L121.2 57.91L122.0 58.55L122.8 59.55L123.6 60.86L124.3 62.00L125.1 62.99L125.9 63.95L126.6 64.93L127.4 65.61L128.2 66.55L129.0 67.43L129.7 68.53L130.5 69.70L131.3 70.72L132.0 71.67L132.8 72.70L133.6 73.51L134.4 74.18L135.1 74.84L135.9 75.34L136.7 75.94L137.5 76.51L138.2 77.07L139.0 77.46L139.8 77.75L140.5 78.06L141.3 78.41L142.1 78.54L142.9 78.52L143.6 78.76L144.4 78.79L145.2 78.85L145.9 79.31L146.7 79.74L147.5 80.29L148.3 80.72L149.0 81.14L149.8 81.47L150.6 81.68L151.4 81.72L152.1 81.65L152.9 81.53L153.7 81.15L154.4 80.97L155.2 81.19L156.0 81.69L156.8 82.25L157.5 82.79L158.3 83.24L159.1 83.61L159.8 83.93L160.6 84.30L161.4 84.49L162.2 84.56L162.9 84.81L163.7 84.99L164.5 85.03L165.3 85.04L166.0 84.97L166.8 84.93L167.6 84.92L168.3 84.98L169.1 85.51L169.9 85.86L170.7 86.26L171.4 86.53L172.2 86.72L173.0 86.98L173.7 87.19L174.5 87.47L175.3 87.71L176.1 88.07L176.8 88.30L177.6 88.63L178.4 88.98L179.2 89.35L179.9 89.67L180.7 89.92L181.5 90.28L182.2 90.60L183.0 90.87L183.8 91.15L184.6 91.52L185.3 91.84L186.1 92.08L186.9 92.26L187.6 92.29L188.4 92.09L189.2 92.09L190.0 92.44L190.7 92.94L191.5 92.82L192.3 92.75L193.1 92.65L193.8 92.54L194.6 92.87L195.4 93.13L196.1 93.30L196.9 93.46L197.7 93.46L198.5 93.42L199.2 93.32L200.0 93.43"/></svg>
+      <svg class="tall" style="margin-left:0vw" viewBox="0 0 200 100" aria-hidden="true"><path d="M0.0 69.92L0.8 69.85L1.5 69.58L2.3 69.07L3.1 68.54L3.9 68.15L4.6 67.74L5.4 67.57L6.2 67.26L6.9 66.95L7.7 66.62L8.5 66.27L9.3 65.83L10.0 65.89L10.8 65.93L11.6 65.85L12.4 65.61L13.1 65.27L13.9 65.22L14.7 65.33L15.4 65.40L16.2 65.56L17.0 65.65L17.8 65.53L18.5 65.60L19.3 65.55L20.1 65.42L20.8 65.21L21.6 64.99L22.4 64.64L23.2 64.52L23.9 64.47L24.7 64.45L25.5 64.30L26.3 64.30L27.0 64.07L27.8 63.93L28.6 63.34L29.3 63.04L30.1 62.75L30.9 62.25L31.7 61.98L32.4 62.14L33.2 61.98L34.0 61.86L34.7 61.83L35.5 61.91L36.3 61.98L37.1 62.01L37.8 62.05L38.6 62.03L39.4 61.87L40.2 61.63L40.9 61.28L41.7 60.70L42.5 60.48L43.2 60.43L44.0 60.40L44.8 60.25L45.6 59.95L46.3 59.50L47.1 59.38L47.9 59.26L48.6 59.49L49.4 59.72L50.2 59.88L51.0 60.09L51.7 60.20L52.5 60.28L53.3 60.44L54.1 60.80L54.8 60.79L55.6 60.77L56.4 60.63L57.1 60.48L57.9 59.97L58.7 59.23L59.5 58.79L60.2 58.50L61.0 58.12L61.8 57.88L62.5 57.74L63.3 57.43L64.1 57.19L64.9 56.89L65.6 56.64L66.4 56.40L67.2 56.08L68.0 55.69L68.7 55.37L69.5 54.94L70.3 54.37L71.0 53.76L71.8 53.10L72.6 52.24L73.4 51.83L74.1 51.18L74.9 50.57L75.7 49.83L76.4 48.94L77.2 47.92L78.0 46.83L78.8 45.52L79.5 44.46L80.3 43.48L81.1 42.61L81.9 41.29L82.6 40.57L83.4 39.70L84.2 38.88L84.9 38.31L85.7 38.12L86.5 38.28L87.3 38.47L88.0 38.51L88.8 38.63L89.6 38.67L90.3 38.68L91.1 38.62L91.9 38.62L92.7 38.28L93.4 37.78L94.2 37.24L95.0 36.73L95.8 35.97L96.5 35.10L97.3 34.20L98.1 33.13L98.8 32.05L99.6 31.10L100.4 31.22L101.2 32.06L101.9 32.98L102.7 33.85L103.5 35.07L104.2 36.22L105.0 37.38L105.8 38.38L106.6 39.19L107.3 39.89L108.1 40.70L108.9 41.49L109.7 42.42L110.4 43.38L111.2 44.31L112.0 45.13L112.7 45.83L113.5 46.50L114.3 47.38L115.1 48.64L115.8 49.67L116.6 50.69L117.4 51.50L118.1 52.38L118.9 53.54L119.7 54.59L120.5 55.56L121.2 56.36L122.0 57.03L122.8 57.57L123.6 58.14L124.3 58.58L125.1 58.87L125.9 59.22L126.6 59.26L127.4 59.39L128.2 59.46L129.0 59.91L129.7 60.48L130.5 60.83L131.3 61.17L132.0 61.21L132.8 61.17L133.6 60.83L134.4 60.87L135.1 61.38L135.9 61.92L136.7 62.37L137.5 62.70L138.2 62.92L139.0 63.04L139.8 63.25L140.5 63.22L141.3 63.18L142.1 63.14L142.9 63.53L143.6 63.89L144.4 64.15L145.2 64.39L145.9 64.65L146.7 64.91L147.5 65.19L148.3 65.54L149.0 65.89L149.8 66.19L150.6 66.55L151.4 66.81L152.1 67.14L152.9 67.43L153.7 67.65L154.4 67.75L155.2 67.80L156.0 67.72L156.8 67.59L157.5 67.68L158.3 67.92L159.1 68.10L159.8 68.07L160.6 68.00L161.4 68.07L162.2 68.04L162.9 67.91L163.7 67.80L164.5 67.52L165.3 67.47L166.0 67.61L166.8 67.74L167.6 68.00L168.3 68.29L169.1 68.67L169.9 69.11L170.7 69.48L171.4 69.78L172.2 70.08L173.0 70.11L173.7 70.14L174.5 70.11L175.3 70.10L176.1 69.94L176.8 69.61L177.6 69.87L178.4 70.14L179.2 70.30L179.9 70.50L180.7 70.67L181.5 70.80L182.2 70.88L183.0 70.97L183.8 70.88L184.6 70.74L185.3 70.65L186.1 70.58L186.9 70.57L187.6 70.58L188.4 70.58L189.2 70.60L190.0 70.44L190.7 70.23L191.5 70.14L192.3 69.90L193.1 69.75L193.8 69.55L194.6 69.33L195.4 69.23L196.1 69.10L196.9 68.93L197.7 68.82L198.5 68.53L199.2 68.49L200.0 68.55"/></svg><!-- skyline:end -->
+      <p>Preparing the route</p>
+      <output>0%</output>
+    </div>
+    <div id="root"></div>
+    <noscript><style>#loader { display: none; }</style><p style="padding: 2rem; color: #fff">This page needs JavaScript. <a style="color: inherit" href="/#projects">See the projects</a> instead.</p></noscript>
+    <script type="module" src="/src/expedition/main.jsx"></script>
+  </body>
+</html>

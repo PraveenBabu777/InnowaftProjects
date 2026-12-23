@@ -34,8 +34,8 @@ export default function App({ onMounted }) {
     // Home screen: header + the opening headline over the same artwork background
     return (
       <>
-        {/* home: the same cursor reveal and still-mouse ghost reveals as the projects screen */}
-        <FluidBackground src={architecturalBg} />
+        {/* home: a plain page, no cursor or ghost reveal of the artwork; the cursor still warps the hero words */}
+        <FluidBackground src={architecturalBg} reveal={false} />
         <SiteHeader />
         <HomeScreen />
       </>

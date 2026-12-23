@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./MenuPanel.css";
-import { showHome, showProjects, usePage } from "../../router/useRoute";
+import { siteNav } from "../../router/siteNav";
 
-/* Site menu (Figma "Frame 263"): four stacked tabs at the bottom-right, each 130px tall,
- * growing in length by position (298 · 447 · 566 · 670, the staircase) — in order
- * HOME · ABOUT US · PROJECTS (gradient, the current page) · CONTACT US — Anton SC 80px.
+/* Site menu (Figma "Frame 263"): five stacked tabs at the bottom-right, each 130px tall,
+ * growing in length by position (298 · 372 · 447 · 566 · 670, the staircase) — in order
+ * HOME · HOME 2 · ABOUT US · PROJECTS (gradient, the current page) · CONTACT US — Anton SC 80px.
  * Slides in from the right edge as a staircase. */
 const ITEMS = [
   { id: "home", label: "HOME", len: 298 },
+  { id: "home2", label: "HOME 2", len: 372, page: `${import.meta.env.BASE_URL}expedition/` }, // the Himalayan expedition: its own page (src/expedition)
   { id: "about", label: "ABOUT US", len: 447, href: "https://innowaft.com/about" },
   { id: "projects", label: "PROJECTS", len: 566 },
   { id: "contact", label: "CONTACT US", len: 670, href: "https://innowaft.com/contact" },
@@ -19,7 +20,7 @@ export default function MenuPanel({ open, onClose, buttonSelector }) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
   const navRef = useRef(null);
-  const page = usePage(); // the gradient tab marks the screen you are on
+  const page = siteNav.usePage(); // the gradient tab marks the screen you are on
 
   // mount → next frame "shown" (slide in); close → slide out, then unmount
   useEffect(() => {
@@ -58,10 +59,11 @@ export default function MenuPanel({ open, onClose, buttonSelector }) {
 
   const go = (id) => {
     // HOME and PROJECTS are two separate screens
-    if (id === "home") showHome();
-    if (id === "projects") showProjects();
+    if (id === "home") siteNav.showHome();
+    if (id === "projects") siteNav.showProjects();
     // ABOUT US / CONTACT US: the real pages on innowaft.com (same links as innowaft.dev)
     const item = ITEMS.find((it) => it.id === id);
+    if (item?.page && id !== page) window.location.assign(item.page); // same tab
     if (item?.href) window.open(item.href, "_blank", "noopener,noreferrer");
     onClose();
   };

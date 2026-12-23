@@ -7,9 +7,8 @@
  * runs, and the smoke reveals the new page. Opening a project keeps the liquid-glass
  * transition (router/useRoute.js); only menu page changes come here. */
 import { smokeExit } from "./smokeExit";
-import { createCounter } from "./preloader";
+import { createCounter, LOAD_DURATION as DURATION } from "./counter";
 
-const DURATION = 3000; // ms for 0 → 100, same as the first visit (preloader.js LOAD_DURATION)
 const IN_MS = 380; // ms for the screen to cover the page before it is switched (CSS pl-in)
 const EXIT_DURATION = 470; // same smoke dissolve as the first visit
 

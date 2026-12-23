@@ -21,6 +21,7 @@
       })();
     </script>
     <link rel="preload" href="./fonts/anton-sc-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- loader:style:start (this loading screen is also copied into expedition/index.html by vite.config.js) -->
     <style>
       /* ---- Preloader (Figma "LOADING..."; painted on the first frame, before any JS/CSS bundle) ---- */
       @font-face {
@@ -227,11 +228,14 @@
       }
       @keyframes pl-fade { to { opacity: 0; visibility: hidden; } }
     </style>
+    <!-- loader:style:end -->
   </head>
   <body>
+    <!-- loader:body:start -->
     <div id="preloader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="pl__logo" aria-hidden="true"><canvas></canvas></div>
       <p class="pl__word" aria-hidden="true">LOADING<span class="pl__dot">.</span><span class="pl__dot">.</span><span class="pl__dot">.</span></p>
+      <!-- loader:entry:start (sound choice: not copied) -->
       <section class="pl__entry" aria-labelledby="pl-entry-title" hidden>
         <h1 id="pl-entry-title" class="pl__entry-title" tabindex="-1"><span>LET THE</span> <span>EXPERIENCE</span> <span>BEGIN</span><span class="pl__entry-grad" aria-hidden="true"><span>LET THE</span> <span>EXPERIENCE</span> <span>BEGIN</span></span></h1>
         <p class="pl__entry-text">This experience is designed with sound. Enter with sound for the full immersive experience, or continue silently if you prefer.</p>
@@ -429,6 +433,7 @@
           cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); window.__plEntryFx = null; cv.remove(); h.classList.remove("pl__entry-title--gl"); });
         })();
       </script>
+      <!-- loader:entry:end -->
       <p class="pl__count" aria-hidden="true"><span class="pl__reel" hidden><span class="pl__strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span><span class="pl__reel" hidden><span class="pl__strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span><span class="pl__reel"><span class="pl__strip"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></span></span><span class="pl__pc">%</span></p>
     </div>
     <script>
@@ -621,6 +626,7 @@
       };
       window.__plWordmark(document.getElementById("preloader"));
     </script>
+    <!-- loader:body:end -->
     <div id="root" aria-busy="true"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

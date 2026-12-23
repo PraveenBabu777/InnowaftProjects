@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { pageLoader } from "../loading/pageLoader";
+import { siteNav } from "./siteNav";
 import { liquidGlassNavigate, liquidGlassTransition } from "../transitions/liquidGlassTransition";
 
 /* Tiny hash router, three screens: "#project/<id>" a project's page, "#projects" the
@@ -78,6 +79,7 @@ export function showHome() {
 export function showProjects() {
   viaLoader("#projects");
 }
+Object.assign(siteNav, { usePage, showHome, showProjects }); // for the shared header and menu
 
 /** Back to the projects list, scrolled to the given project's section (if any).
     Instant: no liquid-glass transition. */

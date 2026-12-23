@@ -6,7 +6,7 @@ import MenuButton from "./MenuButton";
 import MenuPanel from "./MenuPanel";
 import ThemeToggle from "../../theme/ThemeToggle";
 import SoundToggle from "../../audio/SoundToggle";
-import { showHome } from "../../router/useRoute";
+import { siteNav } from "../../router/siteNav";
 import { useViewport, headerScale } from "../../layout/viewport";
 
 /* The site header (Innowaft logo · sound · theme · Menu), shared by every page: the home
@@ -29,7 +29,7 @@ const LOGO_SPOT_RADIUS = 55; // in logo units (the logo is ~60 units tall) ≈ 2
 // On a project page it leaves the page first and lands at the top of the home page.
 function goHome(e) {
   e.preventDefault();
-  showHome(); // the Home screen (from the projects list or a project page)
+  siteNav.showHome(); // the Home screen (from the projects list or a project page)
 }
 
 /* The logo's visible letters: pure black over a light background, pure white over a dark

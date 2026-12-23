@@ -56,7 +56,7 @@ const PREVIEW_OUT = 0.3; // s, time constant of the dissolve when the cursor lea
 // smoke map below per pixel, and header controls the smoke reaches switch their tokens
 // (data-theme-preview). Nothing is inverted or faked.
 const PREVIEW_FOLLOW =
-  ".projects__header .projects__artboard > *:not(.projects__theme-toggle), .showcase__caption, .project-index, .back-to-top, .home-screen__headline, .home-screen__tagline";
+  ".projects__header .projects__artboard > *:not(.projects__theme-toggle), .showcase__caption, .project-index, .back-to-top, .home-screen__headline, .home-screen__tagline, .worlds__panel > *, .worlds__rail, .section__inner :is(h1, h2, h3, p, dt, dd, li, .button, .link, .project__media), .route-bar, .nav-shade, .scroll-hint"; // (last group: the Expedition page)
 
 /** Shared smoke map of the hover preview (read by the WebGL layers). */
 export const themePreview = {
@@ -168,6 +168,9 @@ function makeSmokeMask(origin) {
   const churn = field.churn;
   const draw = (p, t = 0) => {
     const front = p * span, k = churn(t);
+    // share of the width / height the smoke can have reached (the Expedition's 3D scene draws only that)
+    const r = Math.max(front, front * 0.94 + 0.03) * maxR;
+    c.reach = { x: Math.min(1, r / w), y: Math.min(1, r / h) };
     const d = img.data;
     for (let i = 0; i < w * h; i++) {
       const a = (at(i, front, k) * 255) | 0;
@@ -224,12 +227,18 @@ const smokeTime = () => (performance.now() - preview.t0) / 1000;
 const followers = () => [...document.querySelectorAll(PREVIEW_FOLLOW)];
 function syncFollowers() {
   // header controls switch to the previewed theme once the smoke has reached them
-  for (const el of followers()) {
+  // (all positions are read first, then only real changes are written: one layout per frame)
+  const els = followers();
+  const want = els.map((el) => {
+    if (!preview.frame) return null;
     const r = el.getBoundingClientRect();
-    const inSmoke = preview.frame && preview.frame.alphaAt(r.left + r.width / 2, r.top + r.height / 2) >= 0.5;
-    if (inSmoke) el.setAttribute("data-theme-preview", preview.for);
+    return preview.frame.alphaAt(r.left + r.width / 2, r.top + r.height / 2) >= 0.5 ? preview.for : null;
+  });
+  els.forEach((el, i) => {
+    if (el.getAttribute("data-theme-preview") === want[i]) return;
+    if (want[i]) el.setAttribute("data-theme-preview", want[i]);
     else el.removeAttribute("data-theme-preview");
-  }
+  });
 }
 function previewStep(now) {
   const dt = Math.min(0.1, (now - (preview.last || now)) / 1000);
@@ -356,13 +365,13 @@ export function settleScrub() {
  */
 export function setTheme(next, { save = true, origin = null } = {}) {
   if (next !== "light" && next !== "dark") return;
+  if (busy && origin) return; // ignore double-clicks mid-transition (and don't save them)
   if (save) KEY_SAVE(next);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (!origin || reduce || next === theme.current) {
     applyTheme(next);
     return;
   }
-  if (busy) return; // ignore double-clicks mid-transition
   busy = true;
 
   // a hover preview of this same switch is showing: carry ITS smoke on from where it is
