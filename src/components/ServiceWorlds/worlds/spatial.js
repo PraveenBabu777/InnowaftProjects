@@ -109,7 +109,7 @@ export function createSpatial(M, low) {
   const scan = new THREE.Mesh(frame(6.6, 4.3, 0.3, 0.03, 0.02), M.edge); scan.position.copy(centre); group.add(scan);
 
   return {
-    group, turn: 0,
+    group, turn: 0, hero: [rig, cage, ...rings, scan],
     update(t, dt, cursor) {
       model.update(t, dt, toPlan(cursor));
       const lx = look.to(0, cursor.x * cursor.power, dt), ly = look.to(1, cursor.y * cursor.power, dt);

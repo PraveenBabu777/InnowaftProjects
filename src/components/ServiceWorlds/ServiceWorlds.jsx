@@ -3,6 +3,7 @@ import { whenRevealed } from "../../loading/readiness";
 import { glideTo } from "../../scroll/smoothScroll";
 import { coverBackground } from "../fluid/backgroundCover";
 import { services } from "./content";
+import { createWordSmoke } from "./wordSmoke";
 import "./ServiceWorlds.css";
 
 /* Home, after the hero: the four services, each a full screen with its own 3D world. The screen
@@ -40,7 +41,7 @@ export const canShowWorlds = () => {
 };
 
 export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold: screens the last world stays put while the services book fades in over it
-  const root = useRef(null), host = useRef(null), pin = useRef(null), panels = useRef([]), marks = useRef([]), stage = useRef(null), height = useRef(vp.h);
+  const root = useRef(null), host = useRef(null), pin = useRef(null), panels = useRef([]), marks = useRef([]), stage = useRef(null), smoke = useRef(null), height = useRef(vp.h);
   const [load, setLoad] = useState(false), [version, setVersion] = useState(firstVersion);
   height.current = vp.h;
 
@@ -49,12 +50,15 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
     return { u: placeOf(screens), inView: screens > -1 && screens < (hold ? WORLDS_SCREENS - 1 + hold : WORLDS_SCREENS) }; // under the book it is out of sight
   }, [hold]);
 
-  // the words travel with the camera: written straight to the elements, no React render per frame
+  // the words travel with the camera and form out of smoke at each service (wordSmoke.js; reduced motion: a
+  // plain fade): written straight to the elements, no React render per frame
   const paint = useCallback((u) => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, at = Math.max(0, u);
     panels.current.forEach((el, i) => {
       if (!el) return; const d = at - i, a = 1 - glide(clamp((Math.abs(d) - 0.08) / 0.3));
-      el.style.opacity = a.toFixed(3); el.style.visibility = a > 0.002 ? "visible" : "hidden"; el.style.transform = calm ? "" : `translate3d(0, ${(-d * height.current * 0.42).toFixed(1)}px, 0)`;
+      if (smoke.current) smoke.current.set(i, a <= 0.002 ? 0 : i ? a : a * clamp((u + 0.2) / 0.18)); // the first one waits until the section has nearly risen
+      else { el.style.opacity = a.toFixed(3); el.style.visibility = a > 0.002 ? "visible" : "hidden"; }
+      el.style.transform = calm ? "" : `translate3d(0, ${(-d * height.current * 0.42).toFixed(1)}px, 0)`;
     });
     const now = Math.round(at); marks.current.forEach((el, i) => { if (!el) return; if (i === now) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); });
   }, []);
@@ -65,6 +69,12 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
     let timer; const go = () => { clearTimeout(timer); removeEventListener("scroll", go); setLoad(true); };
     whenRevealed().then(() => { timer = setTimeout(go, 4000); if (scrollY > 0) go(); else addEventListener("scroll", go, { passive: true, once: true }); });
     return () => { clearTimeout(timer); removeEventListener("scroll", go); };
+  }, [live]);
+
+  useLayoutEffect(() => {
+    if (!live || matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const s = smoke.current = createWordSmoke(() => panels.current);
+    return () => { smoke.current = null; s.dispose(); };
   }, [live]);
 
   useEffect(() => {
@@ -100,7 +110,6 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
   };
   const panel = (s, i) => (
     <article key={s.id} ref={(el) => { panels.current[i] = el; }} className="worlds__panel">
-      <span className="worlds__number" aria-hidden="true">{`0${i + 1}`}</span>
       <h3 className="worlds__title">{s.title.map((line) => <span key={line}>{line} </span>)}</h3>
       <p className="worlds__text">{s.text}</p>
     </article>

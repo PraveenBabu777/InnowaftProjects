@@ -15,7 +15,7 @@ const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Eule
 
 /** Collects many still parts, each with its own tone, into one mesh. `seg`: 1 = lighter geometry. */
 export class Build {
-  constructor(low) { this.seg = low ? 1 : 2; this.parts = []; this.m = new THREE.Matrix4(); }
+  constructor(low) { this.seg = low ? 1 : 2; this.parts = []; this.plan = []; this.m = new THREE.Matrix4(); }
   /** Runs `fn` with everything placed and turned relative to a point. */
   in(x, y, z, turn, fn) { const old = this.m; this.m = old.clone().multiply(m4.compose(v4.set(x, y, z), q4.setFromEuler(e4.set(0, turn, 0)), one)); fn(); this.m = old; return this; }
   add(geometry, tone = 1) {
@@ -27,10 +27,11 @@ export class Build {
   puck(x, y, z, r, h, tone = 1, bevel = 0.06, n = 40) { return this.add(puck(r, h, bevel, n).translate(x, y, z), tone); }
   mesh(M) {
     let n = 0; for (const [g] of this.parts) n += g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
-    for (const [g, c] of this.parts) { const k = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); for (let i = 0; i < k; i++) col.set(c, (o + i) * 3); o += k; g.dispose(); }
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), parts = []; let o = 0;
+    for (const [g, c] of this.parts) { const k = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); for (let i = 0; i < k; i++) col.set(c, (o + i) * 3); parts.push([o, k]); o += k; g.dispose(); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    this.parts = []; const mesh = new THREE.Mesh(g, M.voxel); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+    g.userData = { parts, plan: this.plan }; // which vertices are one piece, and the ground plan: for the building-up (assemble.js)
+    this.parts = []; this.plan = []; const mesh = new THREE.Mesh(g, M.voxel); mesh.castShadow = mesh.receiveShadow = true; return mesh;
   }
 }
 
@@ -45,7 +46,7 @@ export function puck(r, h, bevel = 0.06, n = 40, r2 = r) {
 /* ---- architecture ---- */
 /** A platform of jointed blocks of uneven size; courses of stone on its sides. */
 export function platform(b, rnd, x, z, w, d, y, h, { max = 2.3, tone = 0.87, jitter = 0.05, course = 1.15 } = {}) {
-  const rows = Math.max(1, Math.round(h / course)), hh = h / rows;
+  const rows = Math.max(1, Math.round(h / course)), hh = h / rows; if (y === 0) b.plan.push([x, z, w, d]);
   for (let r = 0; r < rows; r++) {
     const top = r === rows - 1, cut = (x0, z0, w0, d0) => {
       const big = Math.max(w0, d0);

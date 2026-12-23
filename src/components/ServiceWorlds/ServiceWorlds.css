@@ -69,20 +69,15 @@
   z-index: -1;
   inset: -22% -12% -34% -30%;
   background: radial-gradient(closest-side, var(--bg-primary), transparent);
-  opacity: 0.72;
+  opacity: calc(0.72 * var(--formed, 1)); /* gathers with the words (wordSmoke.js) */
 }
 [data-theme="dark"] .worlds--v2 .worlds__panel::before {
-  opacity: 0.9; /* light words on lit clay need more */
-}
-.worlds__number {
-  display: block;
-  margin-bottom: clamp(10px, 1.6vh, 18px);
-  font: 700 clamp(14px, 1.1vw, 18px) / 1 "Montserrat", sans-serif;
-  letter-spacing: 0.04em;
-  color: var(--accent);
+  opacity: calc(0.9 * var(--formed, 1)); /* light words on lit clay need more */
 }
 .worlds__title {
-  margin: 0;
+  /* room for the p's tail and the soft edge: the smoke mask ends at the element's box */
+  padding: 0.16em 0.12em 0.2em;
+  margin: -0.16em -0.12em -0.2em;
   font: 800 clamp(42px, 6.5vw, 112px) / 0.95 "Montserrat", sans-serif;
   letter-spacing: -0.045em;
   color: var(--text-strong);
@@ -91,8 +86,10 @@
   display: block;
 }
 .worlds__text {
-  max-width: 27em;
-  margin: clamp(16px, 2.6vh, 30px) 0 0;
+  --gap: clamp(16px, 2.6vh, 30px);
+  max-width: 28em;
+  padding: 0.4em 0.5em;
+  margin: calc(var(--gap) - 0.4em) -0.5em -0.4em;
   font: italic 500 clamp(16px, 1.3vw, 21px) / 1.4 "DM Sans", sans-serif;
   color: var(--text-primary);
 }
@@ -190,7 +187,7 @@
     font-size: clamp(30px, 5.4vw, 48px);
   }
   .worlds__text {
-    margin-top: 10px;
+    --gap: 10px;
     font-size: 15px;
   }
 }

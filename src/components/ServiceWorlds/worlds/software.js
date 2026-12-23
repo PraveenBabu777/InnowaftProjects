@@ -62,7 +62,8 @@ export function createSoftware(M, low) {
       const m = low ? 1 : 2 + Math.floor(rnd() * 2); for (let j = 0; j < m; j++) { const s = j ? 0.07 : 0.2 + 0.4 * rnd(), blink = rnd() * 9, u = -0.36 + j * 0.13 + (j ? 0.36 : 0.08); leds.push({ k, i, blink, p: [x + w * u, 0, z + d / 2 + 0.004], s: [s, 0.045, 0.02], h: 0.045 }, { k, i, blink, p: [x + w / 2 + 0.004, 0, z - d * u], s: [0.02, 0.045, s], h: 0.045 }); }
     }
   });
-  const racks = new Swarm(new RoundedBoxGeometry(1, U - 0.05, 1, 2, 0.03), M.pale, units), lights = new Swarm(new THREE.BoxGeometry(1, 1, 1), M.soft, leds, { cast: false, receive: false }); group.add(racks.mesh, lights.mesh, cores.mesh(M));
+  const racks = new Swarm(new RoundedBoxGeometry(1, U - 0.05, 1, 2, 0.03), M.pale, units), lights = new Swarm(new THREE.BoxGeometry(1, 1, 1), M.soft, leds, { cast: false, receive: false }); const coreMesh = cores.mesh(M); coreMesh.userData.after = 0.9; // when it is built up, the plates go first and hide it
+  group.add(racks.mesh, lights.mesh, coreMesh);
   const open = new Springs(RACKS.length, 22, 7);
 
   // the engine: a stack of frames turning against each other, over the drums
@@ -77,12 +78,13 @@ export function createSoftware(M, low) {
   nodes.forEach((n, i) => { nodes.map((m, j) => [j, pos[i].distanceTo(pos[j])]).filter(([j]) => j > i).sort((a, c) => a[1] - c[1]).slice(0, 2).forEach(([j, d]) => { if (d < 5) ties.push([pos[i], pos[j]]); }); });
   [0, 1, 2, 5].forEach((k) => { const r = RACKS[k], top = new THREE.Vector3(r[0], r[5] + r[4] * U, r[1]); ties.push([top, pos.reduce((a, c) => (c.distanceTo(top) < a.distanceTo(top) ? c : a))]); });
   const net2 = new Links(M.pale, ties, 0.035); const pulses = ties.filter((_, i) => i % 2 === 0).map((l, i) => ({ l, at: rnd(), v: 0.14 + rnd() * 0.12, back: i % 2, p: [0, 0, 0], s: 0.085 })), traffic = new Swarm(new THREE.SphereGeometry(1, 12, 8), M.glow, pulses, { cast: false, receive: false }), v = new THREE.Vector3(); group.add(traffic.mesh);
-  net2.mesh.castShadow = net.mesh.castShadow = false; group.add(net.mesh, net2.mesh);
+  net2.mesh.castShadow = net.mesh.castShadow = false; for (const m of [net.mesh, net2.mesh, traffic.mesh]) m.userData.after = 1.5; // it hangs from the racks, so it waits for them
+  group.add(net.mesh, net2.mesh);
 
   const run = new Route([[-3.6, 1.6], [-3.6, 3.1], [3.1, 3.1], [3.1, -1]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
 
   return {
-    group, shift: [-0.9, -1.8],
+    group, shift: [-0.9, -1.8], hero: [coreMesh, racks.mesh, lights.mesh],
     update(t, dt, cursor) {
       const gap = RACKS.map(([x, z, , , n, y0], k) => open.to(k, near(cursor, x, y0 + n * U * 0.5, z, 2.2), dt)), rise = (o) => RACKS[o.k][5] + 0.27 + o.i * (U + gap[o.k] * 0.07);
       units.forEach((u) => { u.p[1] = rise(u); }); leds.forEach((l) => { l.p[1] = rise(l); l.s[1] = Math.sin(t * 1.3 + l.blink * 7) > -0.55 ? l.h : 0.012; }); racks.update(t, dt, still); lights.update(t, dt, still);

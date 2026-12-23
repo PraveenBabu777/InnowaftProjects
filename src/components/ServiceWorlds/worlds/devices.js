@@ -104,7 +104,7 @@ export function createDevices(M, low) {
   const N = low ? 5 : 9, dots = routes.flatMap((r, k) => Array.from({ length: N }, (_, i) => ({ k, i, p: [0, 0, 0], s: 0.05 }))), particles = new Swarm(new THREE.SphereGeometry(1, 10, 8), M.pale, dots, { cast: false, receive: false }); group.add(particles.mesh);
   const springs = new Springs(devices.length * 4, 20, 7), v = new THREE.Vector3(), clock = (t) => { const b = Math.max(0, t) / BEAT; return [Math.floor(b), (b % 1) * BEAT]; };
   return {
-    group, turn: 0,
+    group, turn: 0, hero: devices.map((d) => d.g),
     update(t, dt, cursor) {
       model.update(t, dt, toPlan(cursor));
       const [step, s] = clock(t), settle = Math.min(1, Math.max(0, s - TRAVEL) / 1.1), hit = s > TRAVEL ? Math.exp(-(s - TRAVEL) * 3.2) : 0;
