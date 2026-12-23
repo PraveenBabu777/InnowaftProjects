@@ -74,6 +74,9 @@ if (typeof window !== "undefined") {
   else window.addEventListener("innowaft:entered", () => { entered.t = performance.now(); }, { once: true });
 }
 
+/** performance.now() of the moment the visitor entered (0 = not yet). */
+export const enteredAt = () => entered.t;
+
 /** Runs cb once the visitor is in the site (now, if already); returns a cancel function. */
 export function onSiteEntered(cb) {
   if (typeof window === "undefined") return () => {};

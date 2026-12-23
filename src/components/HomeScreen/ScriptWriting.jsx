@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { onSiteEntered } from "../ProjectsSection/FluidTextLayer";
+import { onSiteEntered, enteredAt } from "../ProjectsSection/FluidTextLayer";
 import { SCRIPT_GLYPHS, SCRIPT_PENS } from "./scriptPaths.generated";
 import { outroOf } from "./homeOutro";
 import { createScriptInk, EASE } from "./scriptInk";
@@ -73,8 +73,14 @@ function measure(span) {
 /** Paints the handwriting into the mask canvas of the warped copy (ctx is in CSS px of the span). */
 function paintInk(ctx, now, st) {
   if (!st.go || !st.place) return "hide";
-  if (st.start == null) st.start = now; // the strokes' clock starts when the word is first shown
-  const tNow = (now - st.start) / 1000;
+  // The strokes run on the SAME clock as UNCOMMON's entrance (FluidTextLayer's introAt): seconds
+  // since the visitor entered, advanced frame by frame with each step capped at 1/30 s. A slow
+  // first load therefore delays the handwriting together with the letters, instead of the pen
+  // racing ahead on wall-clock time while UNCOMMON is still fading in.
+  if (st.clock == null) st.clock = Math.max(0, (now - (enteredAt() || now)) / 1000);
+  else st.clock += Math.min(1 / 30, Math.max(0, (now - st.last) / 1000));
+  st.last = now;
+  const tNow = st.clock;
   const closing = outroOf(WRITE_START, WRITE_END) > 0; // scrolled: the writing runs backwards
   if (!closing && tNow >= WRITE_END) return "full"; // written: the copy as it is
   const len = SCRIPT_PENS.reduce((a, p, i) => a + drawnOf(i, tNow, closing) * p.len, 0);
@@ -97,7 +103,7 @@ function paintInk(ctx, now, st) {
 /** The mask for FluidTextLayer's `mask` prop on the script word: positions the handwriting on the
     span (measured), waits until the site is open, and keeps the scale of the --s stage. */
 export function useScriptInk(spanRef, scale) {
-  const st = useRef({ place: null, go: false, start: null, scale });
+  const st = useRef({ place: null, go: false, clock: null, last: 0, scale });
   st.current.scale = scale;
   useEffect(() => {
     const span = spanRef.current;
