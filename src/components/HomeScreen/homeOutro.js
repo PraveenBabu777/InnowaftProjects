@@ -12,11 +12,7 @@
 
 export const OUTRO_TOTAL = 3.4; // s: the length of the intro timeline
 export const OUTRO_SCROLL = 2.2; // × viewport height of scrolling that closes the whole screen (more = calmer)
-/* Used only by the earlier second section (ServicesBook, no longer mounted): it came in on the same pinned screen, only once the hero is gone. */
 export const SERVICES_GAP = 0.08; // × viewport height between the closed hero and the services rising into view (ServiceWorlds)
-export const WORK_SCROLL = 0.9; // × viewport height of scrolling that brings it in
-export const BOOK_START = OUTRO_SCROLL + WORK_SCROLL; // screens of scrolling before the book starts to open
-export const PLAIN_HOLD = 0.5; // without WebGL there is no book: how long its words then stay
 const OUTRO_EASE = 0.1; // per-60fps-frame catch-up of the animation to the scroll (lower = softer, longer glide)
 
 /* The screen height the layout uses (HomeScreen sets it). Not innerHeight: on phones that grows
@@ -27,10 +23,9 @@ export function setOutroViewport(h) {
   kick();
 }
 
-/** Raw progress straight from the scroll position: 0..1 closes the hero, 1..PROGRESS_MAX brings in the second section. */
-const PROGRESS_MAX = 1 + WORK_SCROLL / OUTRO_SCROLL;
+/** Raw progress straight from the scroll position: 0..1 closes the hero. */
 function rawProgress() {
-  return Math.min(PROGRESS_MAX, Math.max(0, window.scrollY / ((viewH || window.innerHeight) * OUTRO_SCROLL)));
+  return Math.min(1, Math.max(0, window.scrollY / ((viewH || window.innerHeight) * OUTRO_SCROLL)));
 }
 
 /* The animations do not follow the scroll position directly (wheel and trackpad steps made
@@ -67,13 +62,7 @@ function smoothed() {
 
 /** The hero's close progress (0 = fully revealed, 1 = everything gone), smoothed. */
 export function homeOutroProgress() {
-  return Math.min(1, smoothed());
-}
-
-/** How far the second section has come in (0..1). Same smoothed clock as the closing, so however fast the
-    visitor scrolls it never starts before the hero has gone. */
-export function workReveal() {
-  return Math.max(0, (smoothed() - 1) / (PROGRESS_MAX - 1));
+  return smoothed();
 }
 
 /** Calls cb on every step of the smoothed progress; returns an unsubscribe function. */

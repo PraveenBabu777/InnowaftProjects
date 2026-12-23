@@ -14,7 +14,7 @@ import "./ServiceWorlds.css";
 const STEP = 1.3; // screens of scrolling from one service to the next
 const REST = 0.15; // share of a step, at both ends, in which the camera stands still
 const TAIL = 0.3; // screens the last service stays
-export const WORLDS_SCREENS = 1 + 3 * STEP + TAIL;
+const WORLDS_SCREENS = 1 + 3 * STEP + TAIL;
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const glide = (t) => t * t * t * (t * (6 * t - 15) + 10);
@@ -30,15 +30,15 @@ export const canShowWorlds = () => {
   try { const gl = document.createElement("canvas").getContext("webgl2"); gl?.getExtension("WEBGL_lose_context")?.loseContext(); return !!gl; } catch { return false; }
 };
 
-export default function ServiceWorlds({ vp }) {
+export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold: screens the last world stays put while the services book fades in over it
   const root = useRef(null), host = useRef(null), pin = useRef(null), panels = useRef([]), marks = useRef([]), stage = useRef(null), height = useRef(vp.h);
-  const [live, setLive] = useState(canShowWorlds), [load, setLoad] = useState(false);
+  const [load, setLoad] = useState(false);
   height.current = vp.h;
 
   const read = useCallback(() => {
     const top = root.current ? root.current.getBoundingClientRect().top : 1e6, screens = -top / height.current;
-    return { u: placeOf(screens), inView: screens > -1 && screens < WORLDS_SCREENS };
-  }, []);
+    return { u: placeOf(screens), inView: screens > -1 && screens < (hold ? WORLDS_SCREENS - 1 + hold : WORLDS_SCREENS) }; // under the book it is out of sight
+  }, [hold]);
 
   // the words travel with the camera: written straight to the elements, no React render per frame
   const paint = useCallback((u) => {
@@ -63,12 +63,12 @@ export default function ServiceWorlds({ vp }) {
     let gone = false;
     import("./stage").then(({ createStage }) => {
       if (gone) return;
-      const s = createStage(host.current, { read, calm: matchMedia("(prefers-reduced-motion: reduce)").matches, onReady: () => { stage.current = s; }, onLost: () => setLive(false), onStep: paint });
+      const s = createStage(host.current, { read, calm: matchMedia("(prefers-reduced-motion: reduce)").matches, onReady: () => { stage.current = s; }, onLost: onFail, onStep: paint });
       cleanup = () => s.dispose();
-    }).catch(() => { if (!gone) setLive(false); });
+    }).catch(() => { if (!gone) onFail(); });
     let cleanup = null;
     return () => { gone = true; stage.current = null; cleanup?.(); };
-  }, [live, load, read, paint]);
+  }, [live, load, read, paint, onFail]);
 
   // while the section covers the page, the artwork behind it rests
   useLayoutEffect(() => {
@@ -97,7 +97,7 @@ export default function ServiceWorlds({ vp }) {
     return <section className="worlds worlds--plain" aria-label="Services"><h2 className="worlds__name">Services</h2>{services.map((s, i) => <div key={s.id} className="worlds__page" style={{ minHeight: vp.h }}>{panel(s, i)}</div>)}</section>;
   }
   return (
-    <section ref={root} className="worlds" style={{ height: vp.h * WORLDS_SCREENS }} aria-label="Services">
+    <section ref={root} className="worlds" style={{ height: vp.h * (WORLDS_SCREENS + hold) }} aria-label="Services">
       <div ref={pin} className="worlds__pin" style={{ height: vp.h }}>
         <div ref={host} className="worlds__stage" aria-hidden="true" />
         <h2 className="worlds__name">Services</h2>

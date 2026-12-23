@@ -2,7 +2,6 @@ import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } f
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { whenRevealed } from "../../loading/readiness";
-import { BOOK_START, onOutroChange, workReveal } from "../HomeScreen/homeOutro";
 import { book, wakeBook } from "./bookState";
 import { cover, services } from "./bookContent";
 import "./ServicesBook.css";
@@ -10,14 +9,16 @@ import "./ServicesBook.css";
 gsap.registerPlugin(ScrollTrigger);
 const BookStage = lazy(() => import("./BookStage"));
 
-/* Home, second section: Innowaft's services as a real book on a table. It opens and turns its
+/* Home, after the service worlds: Innowaft's services as a real book on a table. It opens and turns its
  * pages with the scroll, in both directions; when the scroll stops, the paper stops with it.
- * It lies in the hero's pinned screen: homeOutro.js brings it in once the hero has closed, then
- * the ScrollTrigger timeline below runs over the next BOOK_SCROLL screens of the page. */
+ * It has its own pinned screen. That screen lies over the last of the service worlds, which holds
+ * still for BOOK_ENTER screens while the book fades in on top of it (`over`, set by HomeScreen);
+ * then the ScrollTrigger timeline below runs over the next BOOK_SCROLL screens of the page. */
 
 /* The story, in screens of scrolling. */
 const OPEN = 1.45, FIRST = 0.95, TURN = 1, READ = 0.55, END = 0.6;
-export const BOOK_SCROLL = 0.3 + OPEN + FIRST * 0.8 + READ + 3 * (TURN + READ) + END;
+export const BOOK_ENTER = 0.9; // screens of scrolling that bring the book in
+const BOOK_SCROLL = 0.3 + OPEN + FIRST * 0.8 + READ + 3 * (TURN + READ) + END;
 
 const CAPTION_W = 640; // narrower than this the printed text is too small to read comfortably: a caption repeats it
 
@@ -63,8 +64,8 @@ export const canShowBook = () => {
   try { const gl = document.createElement("canvas").getContext("webgl2"); gl?.getExtension("WEBGL_lose_context")?.loseContext(); return !!gl; } catch { return false; }
 };
 
-export default function ServicesBook({ vp, live, onFail }) {
-  const section = useRef(null), [load, setLoad] = useState(false), [ready, setReady] = useState(false), [spread, setSpread] = useState(-1);
+export default function ServicesBook({ vp, live, onFail, over }) {
+  const root = useRef(null), section = useRef(null), [load, setLoad] = useState(false), [ready, setReady] = useState(false), [spread, setSpread] = useState(-1);
   const phone = vp.w < CAPTION_W && vp.w / vp.h < 0.8;
 
   // fetched after the hero has had its entrance, or as soon as the visitor starts to scroll
@@ -75,41 +76,47 @@ export default function ServicesBook({ vp, live, onFail }) {
     return () => { clearTimeout(timer); removeEventListener("scroll", go); };
   }, [live]);
 
-  // coming in after the hero, on the hero's own clock
+  // coming in
   useEffect(() => {
+    if (!live) return undefined;
     const update = () => {
-      const el = section.current, p = workReveal(); if (!el) return;
-      el.classList.toggle("is-open", p > 0);
-      el.style.setProperty("--in", Math.min(1, p / 0.7).toFixed(4));
+      const el = section.current, p = book.enter; if (!el) return;
+      el.toggleAttribute("data-open", p > 0); // not a class: React rewrites className when the book becomes ready
+      // first the last world goes into the page colour, then the book comes out of it: never two pictures at once
+      el.style.setProperty("--veil", Math.min(1, p / 0.42).toFixed(4));
+      el.style.setProperty("--in", Math.min(1, Math.max(0, (p - 0.42) / 0.5)).toFixed(4));
+      wakeBook();
     };
+    const tween = gsap.fromTo(book, { enter: 0 }, { enter: 1, ease: "none", onUpdate: update, scrollTrigger: { trigger: root.current, start: "top top", end: `+=${vp.h * BOOK_ENTER}`, scrub: 0.4 } });
     update();
-    return onOutroChange(update);
-  }, []);
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); };
+  }, [vp.w, vp.h, live, over]);
 
   // the scroll turns the pages
   useEffect(() => {
     if (!live) return undefined;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const tl = story(vp), start = vp.h * BOOK_START, end = start + vp.h * BOOK_SCROLL;
+    const tl = story(vp), where = { trigger: root.current, start: `top top-=${vp.h * BOOK_ENTER}`, end: `+=${vp.h * BOOK_SCROLL}` };
     const show = () => { setSpread(openSpread()); wakeBook(); };
     let trigger;
     if (calm) { // no movement: the book is simply open at the page the scroll has reached
       const stops = [[0, 0]]; let at = 0.3 + OPEN + FIRST * 0.8 + 0.01; // [scrolled this far, show this moment]
       for (let i = 0; i < 4; i++) { stops.push([i ? at - TURN / 2 : 0.7, at]); at += TURN + READ; }
       const jump = (self) => { const now = self.progress * BOOK_SCROLL; tl.time(stops.filter(([from]) => from <= now).pop()[1]); show(); };
-      trigger = ScrollTrigger.create({ start, end, onUpdate: jump, onRefresh: jump });
+      trigger = ScrollTrigger.create({ ...where, onUpdate: jump, onRefresh: jump });
     } else {
       tl.eventCallback("onUpdate", show);
-      trigger = ScrollTrigger.create({ start, end, animation: tl, scrub: 0.55 }); // follows the scroll with a soft hand
+      trigger = ScrollTrigger.create({ ...where, animation: tl, scrub: 0.55 }); // follows the scroll with a soft hand
     }
     show();
     return () => { trigger.kill(); tl.kill(); };
-  }, [vp.w, vp.h, live]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [vp.w, vp.h, live, over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = useCallback(() => setReady(true), []);
   const now = services[spread];
   return (
-    <section ref={section} className={`services-book${live ? "" : " services-book--plain"}${ready ? " is-ready" : ""}`} aria-labelledby="services-book-title">
+    <div ref={root} className="services-book-scroll" style={live ? { height: vp.h * (1 + BOOK_ENTER + BOOK_SCROLL), marginTop: over ? -vp.h * (1 + BOOK_ENTER) : 0 } : undefined}>
+    <section ref={section} style={live ? { height: vp.h } : { minHeight: vp.h }} className={`services-book${live ? "" : " services-book--plain"}${ready ? " is-ready" : ""}`} aria-labelledby="services-book-title">
       {live && load && (
         <div className="services-book__stage" aria-hidden="true">
           <Safe onFail={onFail}><Suspense fallback={null}><BookStage onReady={done} onLost={onFail} /></Suspense></Safe>
@@ -127,5 +134,6 @@ export default function ServicesBook({ vp, live, onFail }) {
         <ul>{services.map((s) => <li key={s.id}><h3>{s.title}</h3><p>{s.text}</p></li>)}</ul>
       </div>
     </section>
+    </div>
   );
 }

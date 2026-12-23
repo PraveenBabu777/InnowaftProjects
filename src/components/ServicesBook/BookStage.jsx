@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { onThemeChange, theme, themePreview } from "../../theme/theme";
-import { onOutroChange, workReveal } from "../HomeScreen/homeOutro";
 import { book, onBookChange } from "./bookState";
 import { createBook } from "./createBook";
 
@@ -44,7 +43,7 @@ function Studio({ rig, onReady }) {
     gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1;
     const size = new THREE.Vector2();
     render.current = () => {
-      const enter = workReveal(); if (enter <= 0) return;
+      const enter = book.enter; if (enter <= 0) return;
       if (rig.pose(book) || rig.fresh !== false) { gl.shadowMap.needsUpdate = true; rig.fresh = false; }
       // camera: fit the area it is told to look at, from the direction it is told to look from
       const v = book.view, near = 1 - ease(enter), el = v.el - near * 0.1, tan = Math.tan(((FOV / 2) * Math.PI) / 180);
@@ -78,7 +77,7 @@ function Studio({ rig, onReady }) {
       if (s.slow > 6 && s.scale > 0.5) { s.scale = Math.max(0.5, s.scale - 0.17); s.slow = 0; if (s.moving) setDpr(best * s.scale); }
       if (s.fast > 150 && s.scale < 1) { s.scale = Math.min(1, s.scale + 0.17); s.fast = 0; }
     });
-    const v = book.view, pose = `${workReveal()}|${book.cover}|${book.turns.map((t) => t.p)}|${v.az}|${v.el}|${v.w}`, moved = pose !== s.pose; s.pose = pose;
+    const v = book.view, pose = `${book.enter}|${book.cover}|${book.turns.map((t) => t.p)}|${v.az}|${v.el}|${v.w}`, moved = pose !== s.pose; s.pose = pose;
     if (s.scale < 1 && moved) {
       if (!s.moving) { s.moving = true; setDpr(best * s.scale); }
       clearTimeout(s.timer); s.timer = setTimeout(() => { s.moving = false; setDpr(best); invalidate(); }, 260);
@@ -91,7 +90,7 @@ function Studio({ rig, onReady }) {
   useEffect(() => {
     rig.setLook(theme.current); if (!rig.started) { rig.started = true; rig.printAll().then(() => { rig.printed = true; }); }
     const offs = [
-      onBookChange(invalidate), onOutroChange(invalidate),
+      onBookChange(invalidate),
       onThemeChange((t, why) => { if (why !== "preview") { rig.setLook(t.current); render.current(); } invalidate(); }), // drawn at once: the theme switch takes a picture of the page
     ];
     invalidate();

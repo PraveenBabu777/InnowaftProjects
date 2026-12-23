@@ -51,7 +51,7 @@ Reference copies of old entry files: `index.example.html`, `src/App.example.jsx`
 
 - **The Expedition (2026-12-22):** a separate 3D Himalayan page at `/expedition/` (opened from the site menu as **HOME 2**). Since 2026-12-22 its words are **Innowaft's corporate site**, not a personal portfolio; no placeholders remain. Still `noindex`. See Part 4.
 
-- **Home, after the hero (2026-12-23): the four service worlds.** After the "UNCOMMON Design’s" hero has closed on scroll, four full-screen 3D worlds follow: Games, Business Software, AR / VR Experiences, Hybrid Applications (`src/components/ServiceWorlds/`, see Part 4). They replaced the services book of the same day, whose code is still in `src/components/ServicesBook/` but is not mounted. Nothing follows them yet.
+- **Home, after the hero (2026-12-23): the four service worlds.** After the "UNCOMMON Design’s" hero has closed on scroll, four full-screen 3D worlds follow: Games, Business Software, AR / VR Experiences, Hybrid Applications (`src/components/ServiceWorlds/`, see Part 4). Below them comes the **services book** (`src/components/ServicesBook/`): a 3D hardcover that opens and turns its pages with the scroll. Nothing follows it yet.
 
 - **River journey (2026-12-19):** the projects screen (`#projects`) has a winding painted SVG river from the hero to the footer, drawn with the scroll, with a tiny rower boat travelling on it (`src/components/RiverJourney/`). Project images there are smaller (920×556) and alternate left/right around it.
 
@@ -398,6 +398,7 @@ UI changes), not this site. Ignore them for this project.
 | Commit and push to git (2026-12-23) | "push to git the changes which I have made till now" | No site changes. The open work (95 % snow, services book, `_backup/` copies, this README) was committed and pushed to GitHub on branch `mount-everest`. Not merged into `main`, not deployed to Vercel in this chat. |
 | Home: four immersive 3D service worlds (2026-12-23) | Pasted master brief: replace the services section with four full-viewport 3D environments (voxel game world, enterprise infrastructure, AR / VR space, connected devices), alive from the first moment, cursor-reactive, smooth scroll between them; then "should match my website color theme, work for dark mode as well" | New `src/components/ServiceWorlds/` (Part 4 has the map). **One** plain Three.js renderer, no new package: the four worlds stand one behind the other on a single camera flight, and distance dissolves into the page colour, so each comes out of the page and the next is already in sight. One small red cube (the site accent) leads through all four. **Themes:** white plaster by day, graphite and silver by night, both through the toggle's smoke, also on hover. The brief asked for deep black only; the follow-up line about the site theme was taken to mean black in dark mode, white in light mode. **Scroll:** native, sticky, no snapping; the flight slows to a stop at each service. **Changed elsewhere:** `HomeScreen.jsx` (mounts it instead of the services book), `homeOutro.js` (`SERVICES_GAP`), `theme.js` (`PREVIEW_FOLLOW`), `FluidBackground.jsx` + new `fluid/backgroundCover.js` (the artwork rests while fully covered). **Fallbacks:** reduced motion = still worlds that change through haze; no WebGL or a scene error = the same words on plain full screens. Checked in the built-in browser: 1440x860 light and dark, 375x812, 768x1024, 844x390, wheel both ways, rail, cursor, theme hover and click, resizing, leaving Home and returning, reduced motion (simulated), `?nowebgl`, no console errors, build passes. About 3 ms per frame at near-Retina size on the owner's Mac; the pane itself is too slow for a true fps reading. **Not verified:** real phones, Safari, Firefox, weaker laptops. Backup: `_backup/before-service-worlds-2026-12-23/`. Not deployed. |
 | Commit and push the service worlds to git (2026-12-23) | "push to git" | No site changes. The service worlds, their backup copy and this README were committed and pushed to GitHub on branch `mount-everest`. Not merged into `main`, not deployed to Vercel. |
+| Home: the services book is back, below the service worlds (2026-12-23) | "keep the book section below this section" (the new 3D environments) | Home is now hero → four service worlds → services book. The book has its own pinned screen (`.services-book-scroll`) instead of the hero's, and its own scroll clock (`book.enter`, `BOOK_ENTER` 0.9 screens); the old second-section clock (`workReveal`, `WORK_SCROLL`, `BOOK_START`, `PLAIN_HOLD`) was removed from `homeOutro.js`. The last world holds still, fades into the page colour, then the book fades in and opens as before. The book's pages, camera and timing are unchanged. `HomeScreen.jsx` now holds the "3D works" state of both sections. Checked in the built-in browser: 1440x860 dark and light, 375x812, scrolling back up, `?nowebgl` layout, no console errors, build and `tools/check-book.mjs` pass. **Not verified:** real phones, Safari, Firefox, frame rate, reduced motion for the book in its new place. Previous version: commit `aa441d2`. Committed and pushed to `mount-everest` ("Push it"). Not merged into `main`, not deployed. |
 
 ---
 
@@ -618,14 +619,14 @@ project, **not** one tour across all projects (the owner corrected this on the f
 - Resolution drops one step only if frames are missed, and goes back up if that did not help.
 - In dev, `window.__worlds` has `info()` and `bench()` (ms per frame).
 
-## The services book (not mounted since 2026-12-23; replaced by the service worlds)
+## The services book (Home, below the service worlds)
 
 | To change | Edit (`src/components/ServicesBook/`) |
 | --- | --- |
 | Any word (page, phone caption, screen readers, no-WebGL list) | `bookContent.js` |
 | Page and cover design; which pages follow the theme (`THEMED`) | `pageArt.js` (a page is a 1000 × 1400 sheet) |
 | Length of each step (`OPEN`, `TURN`, `READ`, `END`, in screens of scrolling); camera (`shots`) | `ServicesBook.jsx` |
-| When it comes in after the hero | `WORK_SCROLL` in `HomeScreen/homeOutro.js` |
+| How long it takes to come in over the last service world | `BOOK_ENTER` in `ServicesBook.jsx` |
 | Light, table, shadows by day and night (`LOOK`) | `createBook.js` |
 | Size, thickness, how paper bends (`makeLeaf`), hinges (`makeCase`) | `bookGeometry.js`, then run `node tools/check-book.mjs` |
 | The four pictures | `tools/book-art/render.js`, then `node tools/book-art/bake.mjs` with the dev server on (writes `public/book/`; needs Chrome) |

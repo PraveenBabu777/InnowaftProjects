@@ -1,11 +1,24 @@
-/* Home, second section: the services book (ServicesBook.jsx). Fills the hero's pinned screen. */
+/* Home, after the service worlds: the services book (ServicesBook.jsx), on its own pinned screen. */
+.services-book-scroll {
+  position: relative;
+  z-index: 1; /* over the last service world, under the header */
+  pointer-events: none;
+}
 .services-book {
-  position: absolute;
-  inset: 0;
-  visibility: hidden; /* until the hero has closed */
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  visibility: hidden; /* until it starts to come in */
   pointer-events: none; /* the site's cursor effects and the scroll go straight through */
 }
-.services-book.is-open {
+.services-book:not(.services-book--plain)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg-primary);
+  opacity: var(--veil, 0);
+}
+.services-book[data-open] {
   visibility: visible;
 }
 .services-book__stage {
@@ -58,10 +71,11 @@
 
 /* no WebGL: the same words, set as a plain contents page */
 .services-book--plain {
+  position: relative;
+  visibility: visible;
   display: grid;
   place-items: center;
   padding: 96px 24px 40px;
-  opacity: var(--in, 0);
   color: var(--text-strong);
 }
 .services-book__list {
