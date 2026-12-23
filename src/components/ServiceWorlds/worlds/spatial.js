@@ -1,8 +1,8 @@
 /* 03 AR / VR: a miniature spatial-reality lab. A headset hangs over a round stage inside its tracking
    frame; interface panes stand on projectors around it, with a gateway, a wireframe house, AR glasses
-   and hand controllers. Everything still hangs in its lattice of coordinate marks. */
+   and hand controllers. */
 import * as THREE from "three";
-import { Springs, Swarm, band, block, face, frame, merge, near, random, slab, softBox, plate } from "../kit";
+import { Springs, band, block, face, frame, merge, near, random, slab, softBox, plate } from "../kit";
 import { Build, FRONT, Floater, TURN, at, cloud, platform, puck, rubble, scenery, sd, solid, stairs, toPlan } from "../diorama";
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
@@ -105,10 +105,6 @@ export function createSpatial(M, low) {
   // solid geometry in the distance gives the space its depth
   const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { y, i }; group.add(m); return m; });
 
-  // the lattice: a mark at every coordinate, drawn aside by the cursor
-  const cross = merge([slab(1, 0.14, 0.14), slab(0.14, 1, 0.14), slab(0.14, 0.14, 1)]), marks = [];
-  for (let x = -5; x <= 5; x++) for (let y = 0; y < 5; y++) for (let z = -4; z <= (low ? 0 : 1); z++) { const p = [x * 2.1, 1.1 + y * 2.1, z * 2.4 - 1]; if (y < 2 || (x + z) % 2 || (y > 2 && Math.abs(x) < 1) || Math.hypot(p[0] - centre.x, (p[1] - centre.y) * 1.3, p[2]) < 3.7) continue; marks.push({ p, s: 0.1 + rnd() * 0.05, base: 0.13, bob: [0.03, 0.5, rnd() * 6] }); }
-  const lattice = new Swarm(cross, M.pale, marks, { push: 0.9, radius: 2, cast: false, receive: false }); group.add(lattice.mesh);
   // a plane of light reading the space, front to back
   const scan = new THREE.Mesh(frame(6.6, 4.3, 0.3, 0.03, 0.02), M.edge); scan.position.copy(centre); group.add(scan);
 
@@ -122,7 +118,6 @@ export function createSpatial(M, low) {
       rings.forEach((g, i) => { g.userData.m.rotation.z = t * g.userData.v; g.rotation.x = g.userData.tilt + Math.sin(t * 0.2 + i) * 0.05 - ly * 0.06; g.rotation.y = Math.sin(t * 0.17 + i * 2) * 0.08 + lx * 0.08; });
       panes.forEach((g, k) => { const { x, y, z, turn, i } = g.userData, f = near(cursor, x, y, z, 2.6), yy = y + Math.sin(t * 0.5 + i * 1.7) * 0.11; g.position.set(x, yy, z + lean.to(k * 3, f * 0.7, dt)); g.rotation.set(lean.to(k * 3 + 1, f * -0.1 * cursor.y, dt), turn + Math.sin(t * 0.27 + i) * 0.04 + lean.to(k * 3 + 2, f * 0.12 * cursor.x, dt), 0); });
       solids.forEach((m, i) => { m.rotation.set(t * 0.07 + i, t * 0.09 + i * 2, 0); m.position.y = m.userData.y + Math.sin(t * 0.3 + i * 1.4) * 0.25; });
-      marks.forEach((m) => { m.s = m.base * (1 + near(cursor, m.p[0], m.p[1], m.p[2], 2) * 1.4); }); lattice.update(t, dt, cursor);
       const f = (t * 0.09) % 2, s = f < 1 ? f : 2 - f; scan.position.z = -3.4 + s * s * (3 - 2 * s) * 6.8;
     },
     /** The bright cube is the tracked anchor: it circles the headset on the measuring ring. */
