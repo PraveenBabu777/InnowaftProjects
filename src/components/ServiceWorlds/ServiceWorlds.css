@@ -1,5 +1,23 @@
-/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js). Colours are the
-   site's tokens (theme.css); the 3D scene uses the same page colour, so it has no visible edge. */
+/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js). --bg-primary is the
+   colour of the table the worlds stand on (LOOK.page in kit.js: bright studio by day, dusk in dark
+   mode), so the scene has no visible edge. Elements the theme preview's smoke has reached carry the
+   other theme's set. */
+.worlds:not(.worlds--plain),
+.worlds:not(.worlds--plain) [data-theme-preview="light"] {
+  --bg-primary: #e5e8ee;
+  --text-strong: #1f252e;
+  --text-primary: #3a4350;
+  --accent: #950606;
+  --focus-ring: #1f252e;
+}
+[data-theme="dark"] .worlds:not(.worlds--plain),
+.worlds:not(.worlds--plain) [data-theme-preview="dark"] {
+  --bg-primary: #333d4e;
+  --text-strong: #f4f6fa;
+  --text-primary: #edf1f8;
+  --accent: #ff8a7a; /* the site's red, light enough to read on slate */
+  --focus-ring: #f4f6fa;
+}
 .worlds {
   position: relative;
   z-index: 1; /* above the fixed fluid background, under the header */
@@ -51,6 +69,9 @@
   inset: -22% -12% -34% -30%;
   background: radial-gradient(closest-side, var(--bg-primary), transparent);
   opacity: 0.72;
+}
+[data-theme="dark"] .worlds__panel::before {
+  opacity: 0.9; /* light words on lit clay need more */
 }
 .worlds__number {
   display: block;
