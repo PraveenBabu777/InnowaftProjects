@@ -1,4 +1,4 @@
-/* Shared building blocks of the four worlds: the two-theme palette, geometry helpers and the
+/* Shared building blocks of the four worlds: the clay palette, geometry helpers and the
    spring-driven instances that float on their own and give way to the cursor. */
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -6,54 +6,49 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 export { mergeGeometries, RoundedBoxGeometry };
 
-/* ---- palette: [light, dark]. Page and accent are the site's own tokens (theme.css) ---- */
+/* ---- the look: one white and cool-grey clay model. By day it stands in a bright studio; in dark mode
+   it is dusk: the same clay in low blue light on slate (never black), and the light lines, displays and
+   small lamps glow. Lights are balanced so that a white top face lands just under white: no tone mapping. ---- */
 export const LOOK = {
-  light: { page: 0xfffafa, key: 2.9, keyColor: 0xfffaf6, fill: 0.55, ground: 0xcfc7c7, rim: 0.3, env: 0.62, exposure: 1, shadow: 0.2 },
-  dark: { page: 0x121010, key: 3.5, keyColor: 0xf6f1f0, fill: 0.55, ground: 0x0a0909, rim: 2.6, env: 0.7, exposure: 1.1, shadow: 0.6 },
+  light: { page: 0xe5e8ee, key: 1.5, keyColor: 0xffffff, fill: 1.5, sky: 0xffffff, ground: 0xcfd8e6, env: 0.14, shadow: 0.34, shadowColor: 0x7f8ca2, ao: 1, glow: 0.22 },
+  dark: { page: 0x333d4e, key: 1.15, keyColor: 0xdde7ff, fill: 0.68, sky: 0xbfd0f5, ground: 0x7f93b8, env: 0.05, shadow: 0.5, shadowColor: 0x0e1219, ao: 1.1, glow: 0.8 },
 };
-const INKS = {
-  body: { color: [0xe9e4e4, 0x575353], rough: [0.72, 0.58], metal: [0, 0.25] }, // plaster / graphite
-  pale: { color: [0xf7f3f3, 0x767171], rough: [0.6, 0.42], metal: [0, 0.35] },
-  mid: { color: [0xc6c0c0, 0x353232], rough: [0.6, 0.5], metal: [0.1, 0.4] },
-  dark: { color: [0x2c2929, 0x0f0e0e], rough: [0.45, 0.4], metal: [0.2, 0.4] },
-  cloth: { color: [0x4a4646, 0x1b1919], rough: [0.95, 0.95], metal: [0, 0] },
-  metal: { color: [0xd8d3d3, 0xa39f9f], rough: [0.3, 0.26], metal: [0.85, 1] },
-  screen: { color: [0x151313, 0x070606], rough: [0.16, 0.14], metal: [0.1, 0.2] }, // glossy black glass
-  accent: { color: [0x950606, 0xc0392b], rough: [0.38, 0.38], metal: [0, 0], glow: [0.12, 0.55] },
+export const SHADE = 0x7f8ca2; // what shadows and corners tend to
+const CLAY = { // [colour, roughness]: matte, no metal anywhere
+  body: [0xe8ebf1, 0.92],
+  pale: [0xf7f8fa, 0.86],
+  mid: [0xd3d9e2, 0.92],
+  dark: [0xb7c0cd, 0.92],
+  cloth: [0xcdd4de, 1],
+  metal: [0xeef0f5, 0.7], // the smoothest clay: device shells
+  screen: [0xc6ceda, 0.75], // a switched-on display: grey, so that white marks read on it
 };
-const FLAT = { // unlit: lines, light pulses, interface marks
-  line: { color: [0xaaa3a3, 0x5e5959], opacity: [1, 1] },
-  ink: { color: [0x1c1a1a, 0xf4efef], opacity: [1, 1] },
-  soft: { color: [0x8f8888, 0x8a8484], opacity: [1, 1] },
-  onScreen: { color: [0xf4efef, 0xe6e0e0], opacity: [1, 1] }, // marks on a black screen: light in both themes
-  onScreenSoft: { color: [0x6d6868, 0x5a5555], opacity: [1, 1] },
-  card: { color: [0x2e2a2a, 0x242121], opacity: [1, 1] },
-  glass: { color: [0xffffff, 0xd8d2d2], opacity: [0.42, 0.075] },
-  edge: { color: [0x8d8686, 0xbcb6b6], opacity: [0.75, 0.5] },
+const FLAT = { // unlit: light lines, pulses, interface marks. [colour, opacity, colour at dusk, opacity at dusk]
+  line: [0xffffff, 1],
+  ink: [0xffffff, 1],
+  soft: [0xa9b4c4, 1, 0xdfe8f8],
+  onScreen: [0xffffff, 1],
+  onScreenSoft: [0xdfe5ed, 1, 0x9fadc3],
+  card: [0xcad2dd, 1, 0x64718a],
+  glass: [0xffffff, 0.34, 0xc4d3f0, 0.2],
+  edge: [0xffffff, 0.95, 0xdfe8f8, 0.8],
+  glow: [0xffffff, 1],
+  halo: [0xffffff, 0.42, 0xc4d3f0, 0.24],
 };
 
 export function createMaterials() {
   const m = {};
-  for (const [k, d] of Object.entries(INKS)) m[k] = new THREE.MeshStandardMaterial({ roughness: d.rough[0], metalness: d.metal[0] });
-  m.voxel = new THREE.MeshStandardMaterial({ vertexColors: true });
-  m.gloss = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 });
-  for (const k of Object.keys(FLAT)) {
-    m[k] = new THREE.MeshBasicMaterial({ toneMapped: false });
-    if (k === "glass" || k === "edge") Object.assign(m[k], { transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  }
-  const grids = [];
-  const set = (look) => {
-    const i = look === "dark" ? 1 : 0;
-    for (const [k, d] of Object.entries(INKS)) {
-      m[k].color.set(d.color[i]); m[k].roughness = d.rough[i]; m[k].metalness = d.metal[i];
-      if (d.glow) { m[k].emissive.set(d.color[i]); m[k].emissiveIntensity = d.glow[i]; }
-    }
-    m.voxel.color.copy(m.body.color); m.voxel.roughness = m.body.roughness; m.voxel.metalness = m.body.metalness;
-    m.gloss.color.copy(m.screen.color); m.gloss.roughness = m.screen.roughness; m.gloss.metalness = m.screen.metalness;
-    for (const [k, d] of Object.entries(FLAT)) { m[k].color.set(d.color[i]); m[k].opacity = d.opacity[i]; }
-    for (const g of grids) { g.uniforms.uInk.value.set(FLAT.line.color[i]); g.uniforms.uStrong.value.set(FLAT.ink.color[i]); g.uniforms.uAmount.value = [0.55, 0.6][i]; }
+  for (const [k, [color, roughness]] of Object.entries(CLAY)) m[k] = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+  m.voxel = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xf9fafc, roughness: 0.9, metalness: 0 }); // tones baked per block (Build)
+  m.gloss = m.screen;
+  m.accent = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.22 }); // the leading cube: the whitest thing here
+  for (const [k, [color, opacity]] of Object.entries(FLAT)) m[k] = new THREE.MeshBasicMaterial({ color, opacity, ...(opacity < 1 ? { transparent: true, depthWrite: false, side: THREE.DoubleSide } : {}) });
+  const extra = []; // made by one world, thrown away with the rest
+  const set = (name) => {
+    const dusk = name === "dark"; m.accent.emissiveIntensity = LOOK[name].glow;
+    for (const [k, [c, o, c2 = c, o2 = o]] of Object.entries(FLAT)) { m[k].color.set(dusk ? c2 : c); m[k].opacity = dusk ? o2 : o; }
   };
-  return { ...m, set, grids, dispose() { [...Object.values(m), ...grids].forEach((x) => x.dispose()); } };
+  return { ...m, set, extra, dispose() { [...Object.values(m), ...extra].forEach((x) => x.dispose()); } };
 }
 
 /* ---- numbers ---- */
@@ -63,11 +58,6 @@ export const mix = (a, b, t) => a + (b - a) * t;
 export function random(seed) { // the same world on every visit
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-export function noise2(seed) {
-  const r = random(seed), g = Float32Array.from({ length: 4096 }, r), at = (x, y) => g[((y & 63) << 6) | (x & 63)];
-  const one = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, u = f * f * (3 - 2 * f), v = h * h * (3 - 2 * h); return mix(mix(at(i, j), at(i + 1, j), u), mix(at(i, j + 1), at(i + 1, j + 1), u), v); };
-  return (x, y) => one(x, y) * 0.55 + one(x * 2.1 + 9, y * 2.1 + 4) * 0.3 + one(x * 4.3 + 3, y * 4.3 + 7) * 0.15;
 }
 
 /* ---- geometry ---- */
@@ -111,28 +101,6 @@ export const face = (w, h, r, x = 0, y = 0, z = 0) => new THREE.ShapeGeometry(ro
 export function frame(w, h, r, t = 0.02, d = 0.02, x = 0, y = 0, z = 0) {
   const s = roundedShape(w, h, r); s.holes.push(roundedShape(w - t * 2, h - t * 2, Math.max(0.001, r - t)));
   return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(x, y, z - d / 2);
-}
-
-/* ---- voxels: one mesh without hidden faces, ambient occlusion baked into the corners ---- */
-const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-export function voxelMesh(cells, size, rnd) {
-  const key = (x, y, z) => x + 64 + (y + 64) * 128 + (z + 64) * 16384, solid = new Map();
-  cells.forEach(([x, y, z, s = 1]) => solid.set(key(x, y, z), [x, y, z, s * (0.94 + rnd() * 0.1)]));
-  const has = (x, y, z) => (solid.has(key(x, y, z)) ? 1 : 0), pos = [], nor = [], col = [], idx = [];
-  for (const [x, y, z, tone] of solid.values()) for (const [dx, dy, dz] of DIRS) {
-    if (has(x + dx, y + dy, z + dz)) continue;
-    const u = dx ? [0, 1, 0] : [1, 0, 0], v = dx ? [0, 0, 1] : dy ? [0, 0, 1] : [0, 1, 0], base = pos.length / 3, ao = [];
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      const f = [x + dx, y + dy, z + dz], s1 = has(f[0] + u[0] * a, f[1] + u[1] * a, f[2] + u[2] * a), s2 = has(f[0] + v[0] * b, f[1] + v[1] * b, f[2] + v[2] * b);
-      const c = has(f[0] + u[0] * a + v[0] * b, f[1] + u[1] * a + v[1] * b, f[2] + u[2] * a + v[2] * b), o = s1 && s2 ? 0 : 3 - s1 - s2 - c;
-      ao.push(o); const k = tone * [0.42, 0.62, 0.82, 1][o];
-      pos.push((x + (dx + u[0] * a + v[0] * b) / 2) * size, (y + (dy + u[1] * a + v[1] * b) / 2) * size, (z + (dz + u[2] * a + v[2] * b) / 2) * size); nor.push(dx, dy, dz); col.push(k, k, k);
-    }
-    const flip = (dx || -dy || dz) * (dx ? 1 : dy ? 1 : 1) < 0, t = ao[0] + ao[2] > ao[1] + ao[3] ? [0, 1, 2, 0, 2, 3] : [1, 2, 3, 1, 3, 0];
-    if (flip) t.reverse(); t.forEach((i) => idx.push(base + i));
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
 }
 
 /* ---- things that float, turn and give way to the cursor ---- */
@@ -187,28 +155,4 @@ const Z = new THREE.Vector3(0, 0, 1);
 export class Route {
   constructor(points) { this.p = points; this.at = [0]; for (let i = 1; i < points.length; i++) this.at.push(this.at[i - 1] + points[i].distanceTo(points[i - 1])); this.length = this.at.at(-1); }
   point(t, out) { const d = clamp01(t) * this.length; let i = 1; while (i < this.at.length - 1 && this.at[i] < d) i++; return out.lerpVectors(this.p[i - 1], this.p[i], (d - this.at[i - 1]) / (this.at[i] - this.at[i - 1] || 1)); }
-}
-
-/** A floor of fine lines that fades out with distance; it lifts and brightens around the cursor. */
-export function gridFloor(materials, { size = 46, cell = 1.5, wave = 0, seg = 1, y = 0.012 }) {
-  const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { uInk: { value: new THREE.Color() }, uStrong: { value: new THREE.Color() }, uAmount: { value: 0.5 }, uCell: { value: cell }, uHalf: { value: size / 2 }, uTime: { value: 0 }, uWave: { value: wave }, uCursor: { value: new THREE.Vector3(0, 0, 0) } },
-    vertexShader: `uniform float uTime, uWave, uHalf; uniform vec3 uCursor; varying vec2 vP; varying float vL;
-      void main(){ vec3 p = position; vP = p.xz; float r = length(p.xz) / uHalf;
-        vec2 c = p.xz - uCursor.xy; vL = exp(-dot(c, c) / 7.) * uCursor.z;
-        p.y += uWave * ((sin(p.x * .45 + uTime * .5) + sin(p.z * .6 - uTime * .37)) * .16 * smoothstep(.05, .5, r) + vL * .75);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `uniform vec3 uInk, uStrong; uniform float uAmount, uCell, uHalf; uniform vec3 uCursor; varying vec2 vP; varying float vL;
-      float lines(vec2 p, float w){ vec2 g = abs(fract(p - .5) - .5) / fwidth(p); return 1. - min(min(g.x, g.y) / w, 1.); }
-      void main(){ vec2 p = vP / uCell, c = vP - uCursor.xy; float near = exp(-dot(c, c) / 9.) * uCursor.z;
-        float a = max(lines(p, 1.3) * .55, lines(p / 4., 1.7)) * uAmount; a *= 1. - smoothstep(.35, 1., length(vP) / uHalf);
-        gl_FragColor = vec4(mix(uInk, uStrong, near * .8), a * (1. + near * .8));
-        #include <colorspace_fragment>
-      }`,
-  });
-  materials.grids.push(material);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), material); mesh.position.y = y;
-  mesh.userData.update = (t, cursor) => { material.uniforms.uTime.value = t; material.uniforms.uCursor.value.set(cursor.ground.x, cursor.ground.z, cursor.power); };
-  return mesh;
 }

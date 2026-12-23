@@ -5,7 +5,9 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { onThemeChange, theme, themePreview } from "../../theme/theme";
-import { LOOK, RoundedBoxGeometry, clamp01, createMaterials, mix, smooth } from "./kit";
+import { LOOK, SHADE, RoundedBoxGeometry, clamp01, createMaterials, mix, smooth } from "./kit";
+import { createRenderer } from "./render";
+import { TURN } from "./diorama";
 import { createGames } from "./worlds/games";
 import { createSoftware } from "./worlds/software";
 import { createSpatial } from "./worlds/spatial";
@@ -22,14 +24,15 @@ const FLIGHT = [
   { at: [2.4, 6.2, 20.5], look: [1.3, 3.3, 0] },
 ];
 const TALL = [1, 1.08, 1, 1.32]; // upright screens: how much farther back each world needs
+const SPAN = 23; // half the width the shadows cover
 const V = (a, z = 0) => new THREE.Vector3(a[0], a[1], a[2] - z);
 
-function studio(gl, dark) { // softboxes in a room: the highlights on metal and glass
-  const room = new THREE.Scene(), base = dark ? 0.05 : 0.6; room.background = new THREE.Color(base, base * 0.985, base * 0.985);
-  for (const [w, h, x, y, z, p] of dark ? [[8, 3, -4, 7, -3, 7], [1.2, 9, 9, 3, 2, 9], [1, 8, -9, 3, 3, 5], [10, 0.8, 0, 2.5, -9, 6], [7, 1.1, -3, 4.2, 9, 5], [1, 5, 6, 2, 8, 3.5]] : [[9, 6, -3, 8, -2, 4], [2, 9, 9, 4, 1, 2.6], [8, 3, 2, 5, 9, 1.8]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(p, p * 0.98, p * 0.97), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
+function studio(gl) { // a white room with large softboxes: only a breath of sheen on the clay
+  const room = new THREE.Scene(); room.background = new THREE.Color(0.8, 0.82, 0.86);
+  for (const [w, h, x, y, z, p] of [[12, 9, -4, 9, -2, 2.2], [3, 9, -9, 4, 3, 1.6], [9, 4, 2, 5, 9, 1.2]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(p, p, p), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
   }
-  const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(room, 0.03); pm.dispose(); room.children.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); return rt;
+  const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(room, 0.05); pm.dispose(); room.children.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); return rt;
 }
 
 /**
@@ -40,17 +43,16 @@ function studio(gl, dark) { // softboxes in a room: the highlights on metal and 
 export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const coarse = matchMedia("(hover: none) and (pointer: coarse)").matches, low = coarse || innerWidth < 900;
   const canvas = document.createElement("canvas"); host.appendChild(canvas);
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NeutralToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.4, 130); scene.fog = new THREE.Fog(0, 20, 60); scene.background = new THREE.Color();
-  const M = createMaterials(), envs = { light: studio(gl, false), dark: studio(gl, true) };
-  const key = new THREE.DirectionalLight(), rim = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight();
-  key.castShadow = true; key.shadow.mapSize.setScalar(low ? 1024 : 3072); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05; key.shadow.radius = 3.5; Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
-  scene.add(key, key.target, rim, rim.target, sky);
-  // the floor all worlds stand on: by day only its shadows show, so it is the page itself
-  const plane = new THREE.PlaneGeometry(160, 320).rotateX(-Math.PI / 2), dayFloor = new THREE.Mesh(plane, new THREE.ShadowMaterial({ color: 0x1c1212 })), nightFloor = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ color: 0x141212, roughness: 0.86, metalness: 0 }));
-  for (const f of [dayFloor, nightFloor]) { f.receiveShadow = true; f.position.z = -GAP * 1.5; scene.add(f); }
-  // the red cube: it belongs to every world, and leads from one to the next
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; const picture = createRenderer(gl, low);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 1, 150); scene.fog = new THREE.Fog(0, 20, 60); scene.background = new THREE.Color();
+  const M = createMaterials(), room = studio(gl); scene.environment = room.texture;
+  const key = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight();
+  key.castShadow = true; key.shadow.mapSize.setScalar(low ? 1024 : 3072); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.14; key.shadow.radius = 9; Object.assign(key.shadow.camera, { left: -SPAN, right: SPAN, top: SPAN, bottom: -SPAN, near: 1, far: 90 });
+  scene.add(key, key.target, sky);
+  // the table all worlds stand on: only its shadows show, so it is the page itself
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(220, 380).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: SHADE })); floor.receiveShadow = true; floor.position.z = -GAP * 1.5; scene.add(floor);
+  // the bright cube: it belongs to every world, and leads from one to the next
   const cube = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, 0.09), M.accent); cube.castShadow = true; scene.add(cube);
 
   const worlds = [], pts = [], looks = [], makers = [createGames, createSoftware, createSpatial, createDevices];
@@ -60,9 +62,8 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   let look = null, w = 1, h = 1, dead = false, ready = false, raf = 0, last = 0, time = 0, u = null, opened = calm ? 1 : 0;
   const setLook = (name) => {
     if (look === name) return; look = name; const L = LOOK[name];
-    scene.background.set(L.page); scene.fog.color.set(L.page); scene.environment = envs[name].texture; scene.environmentIntensity = L.env; gl.toneMappingExposure = L.exposure;
-    key.color.set(L.keyColor); key.intensity = L.key; rim.intensity = L.rim; sky.color.set(0xffffff); sky.groundColor.set(L.ground); sky.intensity = L.fill;
-    dayFloor.visible = name === "light"; nightFloor.visible = name === "dark"; dayFloor.material.opacity = L.shadow; M.set(name);
+    scene.background.set(L.page); scene.fog.color.set(L.page); scene.environmentIntensity = L.env;
+    key.color.set(L.keyColor); key.intensity = L.key; sky.color.set(L.sky); sky.groundColor.set(L.ground); sky.intensity = L.fill; floor.material.opacity = L.shadow; floor.material.color.set(L.shadowColor); M.set(name);
   };
 
   /* ---- cursor: a pointer with weight. It never sets anything directly, it only pulls ---- */
@@ -88,14 +89,14 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     camera.position.set(aim.x + Math.sin(az) * Math.cos(el) * d, Math.max(1.1, aim.y + Math.sin(el) * d), aim.z + Math.cos(az) * Math.cos(el) * d); camera.lookAt(aim);
     side.crossVectors(dir, UP).normalize(); camera.position.addScaledVector(side, -cursor.ox * 0.35);
     const sx = tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy = tall ? 0.15 : 0.015; camera.setViewOffset(w, h, sx * w, sy * h, w, h); camera.updateMatrixWorld();
-    const open = 0.12 + 0.88 * smooth(0, 1, opened), far = d - dist; scene.fog.near = (20 + far) * open; scene.fog.far = (62 + far) * open;
+    const open = 0.12 + 0.88 * smooth(0, 1, opened), far = d - dist; scene.fog.near = (24 + far) * open; scene.fog.far = (72 + far) * open;
     // the light travels along, in whole shadow texels so that edges do not swim
-    const step = 34 / key.shadow.mapSize.x, z = Math.round((-clamp01(u / 3) * 3 * GAP) / step) * step; key.target.position.set(0, 1, z); key.position.set(-13, 25, z + 13); rim.target.position.set(0, 2, z); rim.position.set(12, 9, z - 18);
+    const step = (SPAN * 2) / key.shadow.mapSize.x, z = Math.round((-clamp01(u / 3) * 3 * GAP) / step) * step; key.target.position.set(0, 0, z); key.position.set(-15, 34, z + 13);
   };
 
   const A = { p: new THREE.Vector3() }, B = { p: new THREE.Vector3() }, mid = new THREE.Vector3();
   const placeCube = () => {
-    const c = Math.min(2.9999, Math.max(0, u)), i = Math.floor(c), f = smooth(0.1, 0.9, c - i); worlds[i].thread(time, A); A.p.z -= i * GAP; worlds[i + 1].thread(time, B); B.p.z -= (i + 1) * GAP;
+    const c = Math.min(2.9999, Math.max(0, u)), i = Math.floor(c), f = smooth(0.1, 0.9, c - i); for (const [k, o] of [[i, A], [i + 1, B]]) { const { group } = worlds[k]; worlds[k].thread(time, o); o.p.applyAxisAngle(UP, group.rotation.y).add(group.position); }
     camera.getWorldDirection(mid).multiplyScalar(8.5).add(camera.position); mid.y -= 0.7; mid.x += 1.3; // on the way it flies ahead of the camera
     const a = (1 - f) * (1 - f), b = 2 * f * (1 - f), k = f * f; cube.position.set(A.p.x * a + mid.x * b + B.p.x * k, A.p.y * a + mid.y * b + B.p.y * k, A.p.z * a + mid.z * b + B.p.z * k);
     if (f > 0 && f < 1) { const g = Math.sin(f * Math.PI) ** 2; cube.position.lerp(mid, g * 0.5); }
@@ -114,10 +115,10 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
       gl.getDrawingBufferSize(size); if (!smoke.shot || smoke.shot.image.width !== size.x || smoke.shot.image.height !== size.y) { smoke.shot?.dispose(); smoke.shot = new THREE.FramebufferTexture(size.x, size.y); smoke.quad.material.uniforms.tView.value = smoke.shot; }
       if (smoke.map?.image !== themePreview.canvas) { smoke.map?.dispose(); smoke.map = new THREE.CanvasTexture(themePreview.canvas); smoke.quad.material.uniforms.tSmoke.value = smoke.map; }
       if (smoke.version !== themePreview.version) { smoke.map.needsUpdate = true; smoke.version = themePreview.version; }
-      setLook(themePreview.target); gl.render(scene, camera); gl.copyFramebufferToTexture(smoke.shot); gl.shadowMap.autoUpdate = false;
+      setLook(themePreview.target); picture.render(scene, camera, LOOK[look].ao); gl.copyFramebufferToTexture(smoke.shot); gl.shadowMap.autoUpdate = false;
       const r = host.getBoundingClientRect(); smoke.quad.material.uniforms.uBox.value.set(0, 1 - r.bottom / innerHeight, 1, r.height / innerHeight); // the smoke is laid out on the window
     }
-    setLook(theme.current); gl.render(scene, camera);
+    setLook(theme.current); picture.render(scene, camera, LOOK[look].ao);
     if (other) { const c = gl.autoClear; gl.autoClear = false; smoke.quad.render(gl); gl.autoClear = c; }
   };
 
@@ -127,8 +128,10 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     if (!calm) stepCursor(dt); placeCamera(); ray.setFromCamera(ndc.set(cursor.x, cursor.y), camera);
     worlds.forEach((world, i) => {
       const on = Math.abs(u - i) < 0.97; world.group.visible = on; if (!on) return;
-      local.o.copy(ray.ray.origin); local.o.z += i * GAP; local.d.copy(ray.ray.direction); local.power = cursor.power * (1 - smooth(0.35, 0.8, Math.abs(u - i))); local.x = cursor.x; local.y = cursor.y;
-      const t = local.d.y < -0.02 ? Math.min(60, (0.5 - local.o.y) / local.d.y) : 60; local.ground.copy(local.d).multiplyScalar(t).add(local.o); world.update(time, dt, local);
+      // the cursor, seen from that world
+      const [ax, az] = world.shift, turn = -world.group.rotation.y; local.o.copy(ray.ray.origin); local.o.x -= ax; local.o.z += i * GAP - az; local.o.applyAxisAngle(UP, turn); local.d.copy(ray.ray.direction).applyAxisAngle(UP, turn);
+      local.power = cursor.power * (1 - smooth(0.35, 0.8, Math.abs(u - i))); local.x = cursor.x; local.y = cursor.y; local.pass = smooth(0.12, 0.34, u - i); // 1: the camera is flying on through it
+      const t = local.d.y < -0.02 ? Math.min(90, (0.8 - local.o.y) / local.d.y) : 90; local.ground.copy(local.d).multiplyScalar(t).add(local.o); world.update(time, dt, local);
     });
     placeCube(); onStep?.(calm ? goal.u : u);
   };
@@ -137,7 +140,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   let scale = 1, slow = 0, fast = 0, mean = 16, trial = null;
   const resize = () => {
     w = Math.max(1, host.clientWidth); h = Math.max(1, host.clientHeight); camera.aspect = w / h; camera.fov = w / h < 0.85 ? 42 : FOV; camera.updateProjectionMatrix();
-    gl.setPixelRatio(Math.min(low ? 1.6 : 2, devicePixelRatio || 1, Math.sqrt(4.6e6 / (w * h))) * scale); gl.setSize(w, h, false);
+    gl.setPixelRatio(Math.min(low ? 1.6 : 2, devicePixelRatio || 1, Math.sqrt(3.8e6 / (w * h))) * scale); gl.setSize(w, h, false); picture.resize();
   };
   const judge = (ms) => {
     if (ms > 100) return; mean += (ms - mean) * 0.08; if (trial === "off") return;
@@ -163,7 +166,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
 
   // built one world per task, so the page stays responsive meanwhile
   (async () => {
-    for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.group.position.z = -i * GAP; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); worlds.push(world); }
+    for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.shift ??= [0, 0]; world.group.position.set(world.shift[0], 0, world.shift[1] - i * GAP); world.group.rotation.y = world.turn ?? TURN; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); worlds.push(world); }
     setLook(theme.current); resize(); u = null; update(0.001); worlds.forEach((x) => { x.group.visible = true; }); await gl.compileAsync(scene, camera); if (dead) return;
     draw(); // everything visible once: all buffers are on the graphics card before the visitor arrives
     ready = true; if (!read().inView) opened = 1; ro.observe(host); onReady(); now(); wake();
@@ -173,7 +176,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     wake,
     dispose() {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); offTheme(); on.forEach(([t, n, f]) => t.removeEventListener(n, f)); canvas.removeEventListener("webglcontextlost", lost);
-      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); dayFloor.material.dispose(); nightFloor.material.dispose(); Object.values(envs).forEach((e) => e.dispose()); key.shadow.dispose?.();
+      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); floor.material.dispose(); room.dispose(); picture.dispose(); key.shadow.dispose?.();
       smoke.map?.dispose(); smoke.shot?.dispose(); smoke.quad.material.dispose(); smoke.quad.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove();
     },
   };
