@@ -23,16 +23,17 @@ const FLIGHT = [
   { at: [-2.4, 4.8, 17], look: [0.2, 3.7, 0], via: [0.3, 8.6, -8], viaLook: [0, 3.6, -34] },
   { at: [2.4, 6.2, 20.5], look: [1.3, 3.3, 0] },
 ];
+const BACK = [1.36, 1.36, 1.42, 1.34]; // how much farther off than FLIGHT each world is seen, same angle: these worlds are built wider than version 1
 const TALL = [1, 1.08, 1, 1.32]; // upright screens: how much farther back each world needs
 const SPAN = 23; // half the width the shadows cover
 const V = (a, z = 0) => new THREE.Vector3(a[0], a[1], a[2] - z);
 
-function studio(gl) { // a white room with large softboxes: only a breath of sheen on the clay
-  const room = new THREE.Scene(); room.background = new THREE.Color(0.8, 0.82, 0.86);
-  for (const [w, h, x, y, z, p] of [[12, 9, -4, 9, -2, 2.2], [3, 9, -9, 4, 3, 1.6], [9, 4, 2, 5, 9, 1.2]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(p, p, p), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
+function studio(gl, dark) { // softboxes in a room: the highlights on metal and glass
+  const room = new THREE.Scene(), base = dark ? 0.05 : 0.6; room.background = new THREE.Color(base, base * 0.985, base * 0.985);
+  for (const [w, h, x, y, z, p] of dark ? [[8, 3, -4, 7, -3, 7], [1.2, 9, 9, 3, 2, 9], [1, 8, -9, 3, 3, 5], [10, 0.8, 0, 2.5, -9, 6], [7, 1.1, -3, 4.2, 9, 5], [1, 5, 6, 2, 8, 3.5]] : [[9, 6, -3, 8, -2, 4], [2, 9, 9, 4, 1, 2.6], [8, 3, 2, 5, 9, 1.8]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(p, p * 0.98, p * 0.97), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
   }
-  const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(room, 0.05); pm.dispose(); room.children.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); return rt;
+  const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(room, 0.03); pm.dispose(); room.children.forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); return rt;
 }
 
 /**
@@ -46,13 +47,13 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping; const picture = createRenderer(gl, low);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 1, 150); scene.fog = new THREE.Fog(0, 20, 60); scene.background = new THREE.Color();
-  const M = createMaterials(), room = studio(gl); scene.environment = room.texture;
-  const key = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight();
+  const M = createMaterials(), envs = { light: studio(gl, false), dark: studio(gl, true) };
+  const key = new THREE.DirectionalLight(), rim = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight();
   key.castShadow = true; key.shadow.mapSize.setScalar(low ? 1024 : 3072); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.14; key.shadow.radius = 9; Object.assign(key.shadow.camera, { left: -SPAN, right: SPAN, top: SPAN, bottom: -SPAN, near: 1, far: 90 });
-  scene.add(key, key.target, sky);
+  scene.add(key, key.target, rim, rim.target, sky);
   // the table all worlds stand on: only its shadows show, so it is the page itself
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(220, 380).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: SHADE })); floor.receiveShadow = true; floor.position.z = -GAP * 1.5; scene.add(floor);
-  // the bright cube: it belongs to every world, and leads from one to the next
+  // the red cube: it belongs to every world, and leads from one to the next
   const cube = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, 0.09), M.accent); cube.castShadow = true; scene.add(cube);
 
   const worlds = [], pts = [], looks = [], makers = [createGames, createSoftware, createSpatial, createDevices];
@@ -62,8 +63,8 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   let look = null, w = 1, h = 1, dead = false, ready = false, raf = 0, last = 0, time = 0, u = null, opened = calm ? 1 : 0;
   const setLook = (name) => {
     if (look === name) return; look = name; const L = LOOK[name];
-    scene.background.set(L.page); scene.fog.color.set(L.page); scene.environmentIntensity = L.env;
-    key.color.set(L.keyColor); key.intensity = L.key; sky.color.set(L.sky); sky.groundColor.set(L.ground); sky.intensity = L.fill; floor.material.opacity = L.shadow; floor.material.color.set(L.shadowColor); M.set(name);
+    scene.background.set(L.page); scene.fog.color.set(L.page); scene.environment = envs[name].texture; scene.environmentIntensity = L.env;
+    key.color.set(L.keyColor); key.intensity = L.key; rim.intensity = L.rim; sky.color.set(0xffffff); sky.groundColor.set(L.ground); sky.intensity = L.fill; floor.material.opacity = L.shadow; floor.material.color.set(L.shadowColor); M.set(name);
   };
 
   /* ---- cursor: a pointer with weight. It never sets anything directly, it only pulls ---- */
@@ -82,8 +83,8 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const pos = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3(), side = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const placeCamera = () => {
     const tall = w / h < 0.85, c = clamp01(u / 3), e = Math.max(0, -u); path.getPoint(c, pos); gaze.getPoint(c, aim);
-    const at = Math.min(2, Math.floor(c * 3)), room = mix(TALL[at], TALL[at + 1], smooth(0, 1, c * 3 - at));
-    const fit = tall ? room * mix(1.5, 1.12, clamp01((w / h - 0.42) / 0.4)) : Math.max(1, 1.42 / (w / h)); // narrow screens step back
+    const at = Math.min(2, Math.floor(c * 3)), k = smooth(0, 1, c * 3 - at), room = mix(TALL[at], TALL[at + 1], k), back = mix(BACK[at], BACK[at + 1], k);
+    const fit = back * (tall ? room * mix(1.5, 1.12, clamp01((w / h - 0.42) / 0.4)) : Math.max(1, 1.42 / (w / h))); // narrow screens step back
     dir.subVectors(pos, aim); const dist = dir.length(); dir.multiplyScalar(1 / dist);
     const az = Math.atan2(dir.x, dir.z) + cursor.ox * 0.13 + Math.sin(time * 0.13) * 0.02, el = Math.min(1.2, Math.max(0.03, Math.asin(dir.y) - cursor.oy * 0.065 + Math.sin(time * 0.17 + 1) * 0.01)), d = dist * fit + e * 9;
     camera.position.set(aim.x + Math.sin(az) * Math.cos(el) * d, Math.max(1.1, aim.y + Math.sin(el) * d), aim.z + Math.cos(az) * Math.cos(el) * d); camera.lookAt(aim);
@@ -91,7 +92,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     const sx = tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy = tall ? 0.15 : 0.015; camera.setViewOffset(w, h, sx * w, sy * h, w, h); camera.updateMatrixWorld();
     const open = 0.12 + 0.88 * smooth(0, 1, opened), far = d - dist; scene.fog.near = (24 + far) * open; scene.fog.far = (72 + far) * open;
     // the light travels along, in whole shadow texels so that edges do not swim
-    const step = (SPAN * 2) / key.shadow.mapSize.x, z = Math.round((-clamp01(u / 3) * 3 * GAP) / step) * step; key.target.position.set(0, 0, z); key.position.set(-15, 34, z + 13);
+    const step = (SPAN * 2) / key.shadow.mapSize.x, z = Math.round((-clamp01(u / 3) * 3 * GAP) / step) * step; key.target.position.set(0, 0, z); key.position.set(-15, 34, z + 13); rim.target.position.set(0, 2, z); rim.position.set(12, 9, z - 18);
   };
 
   const A = { p: new THREE.Vector3() }, B = { p: new THREE.Vector3() }, mid = new THREE.Vector3();
@@ -176,7 +177,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     wake,
     dispose() {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); offTheme(); on.forEach(([t, n, f]) => t.removeEventListener(n, f)); canvas.removeEventListener("webglcontextlost", lost);
-      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); floor.material.dispose(); room.dispose(); picture.dispose(); key.shadow.dispose?.();
+      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); floor.material.dispose(); Object.values(envs).forEach((e) => e.dispose()); picture.dispose(); key.shadow.dispose?.();
       smoke.map?.dispose(); smoke.shot?.dispose(); smoke.quad.material.dispose(); smoke.quad.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove();
     },
   };

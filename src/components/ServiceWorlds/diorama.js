@@ -1,4 +1,4 @@
-/* The miniature-model kit all four worlds are built from: jointed clay blocks, platforms, stairs,
+/* The miniature-model kit all four worlds are built from: jointed plaster blocks, platforms, stairs,
    voxel trees and clouds, inlaid light paths, and smooth solids for the hero objects.
    Worlds are laid out on an isometric plan: +x runs to the lower right of the screen, +z to the
    lower left. `at(across, toward)` gives the plan position of a place on the screen instead. */
@@ -10,7 +10,7 @@ export const FRONT = Math.PI / 4; // rotation.y of an object on the plan that sh
 const D = Math.SQRT1_2;
 export const at = (across, toward) => [(across + toward) * D, (toward - across) * D];
 
-const tint = (t) => [t * (1 - 0.2 * (1 - t)), t, t * (1 + 0.27 * (1 - t))]; // darker clay is cooler
+const tint = (t) => [t, t, t]; // the warmth is in the material
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), v4 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
 /** Collects many still parts, each with its own tone, into one mesh. `seg`: 1 = lighter geometry. */
@@ -105,16 +105,16 @@ export function scenery(b, rnd, list) {
 }
 
 /* ---- light inlaid in the floor ---- */
-/** White paths ([[x, y, z], …] each) with a soft halo, and pulses that travel along them. */
+/** Fine paths ([[x, y, z], …] each) with a soft halo, and pulses that travel along them. */
 export class LightPaths {
   constructor(M, group, lines, { width = 0.075, pulses = 1, speed = 0.9, seed = 3 } = {}) {
     const core = [], halo = [], rnd = random(seed), strip = (list, a, b, w, y) => { const l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) + w * 0.9, g = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2); m4.lookAt(a, b, v4.set(0, 1, 0)); g.applyMatrix4(m4).translate((a.x + b.x) / 2, (a.y + b.y) / 2 + y, (a.z + b.z) / 2); list.push(g); };
     this.routes = lines.map((l) => new Route(l.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p)))));
     for (const r of this.routes) for (let i = 1; i < r.p.length; i++) { if (r.p[i].distanceTo(r.p[i - 1]) < 0.01) continue; strip(core, r.p[i - 1], r.p[i], width, 0.03); strip(halo, r.p[i - 1], r.p[i], width * 4.2, 0.022); }
     const up = (list) => { const g = joined(list); return g; };
-    group.add(new THREE.Mesh(up(core), M.glow), new THREE.Mesh(up(halo), M.halo));
+    group.add(new THREE.Mesh(up(core), M.soft), new THREE.Mesh(up(halo), M.halo));
     this.dots = this.routes.flatMap((r, i) => Array.from({ length: pulses }, (_, j) => ({ route: r, at: rnd(), v: (speed * (0.8 + rnd() * 0.5)) / r.length, back: (i + j) % 2, p: [0, 0, 0], s: 0.085 })));
-    this.swarm = new Swarm(new THREE.SphereGeometry(1, 12, 8), M.glow, this.dots, { cast: false, receive: false }); group.add(this.swarm.mesh); this.v = new THREE.Vector3();
+    this.swarm = new Swarm(new THREE.SphereGeometry(1, 12, 8), M.ink, this.dots, { cast: false, receive: false }); group.add(this.swarm.mesh); this.v = new THREE.Vector3();
   }
   update(t, dt, cursor) { for (const d of this.dots) { let f = (d.at + t * d.v) % 1; if (d.back) f = 1 - f; d.route.point(f, this.v); d.p[0] = this.v.x; d.p[1] = this.v.y + 0.09; d.p[2] = this.v.z; d.s = 0.085 * Math.min(1, f * 12, (1 - f) * 12); } this.swarm.update(t, dt, cursor); }
 }
@@ -137,7 +137,7 @@ export function toPlan(c) { for (const k of ["o", "d", "ground"]) plan[k].copy(c
 export class Field {
   constructor(M, spots, seed = 9) {
     const rnd = random(seed); this.items = spots.map(([x, y, z, s]) => ({ p: [x, y + s / 2, z], y: y + s / 2, s, tone: 0.8 + rnd() * 0.12, ph: rnd() * 6 }));
-    this.swarm = new Swarm(new RoundedBoxGeometry(1, 1, 1, 2, 0.07), M.pale, this.items); this.mesh = this.swarm.mesh; this.rise = new Springs(spots.length, 26, 7);
+    this.swarm = new Swarm(new RoundedBoxGeometry(1, 1, 1, 2, 0.07), M.body, this.items); this.mesh = this.swarm.mesh; this.rise = new Springs(spots.length, 26, 7);
   }
   update(t, dt, cursor) {
     const g = cursor.ground; this.items.forEach((it, i) => { const dx = it.p[0] - g.x, dz = it.p[2] - g.z, f = cursor.power > 0.002 ? Math.exp(-(dx * dx + dz * dz) / 5) * cursor.power : 0; it.p[1] = it.y + this.rise.to(i, f * 0.5, dt) + (Math.sin(t * 0.6 + it.ph) - 1) * 0.03; });
