@@ -2,7 +2,7 @@
    down four light paths; monitor, laptop, tablet and phone run the same app, each in its own layout,
    and all of them move together when it arrives. */
 import * as THREE from "three";
-import { Links, Route, Springs, Swarm, block, face, frame, merge, mix, near, plate, slab, smooth, random } from "../kit";
+import { BLACK, Links, Route, Springs, Swarm, block, face, frame, merge, mix, near, plate, slab, smooth, random } from "../kit";
 import { Build, FRONT, Floater, TURN, at, cloud, platform, rubble, scenery, stairs, toPlan } from "../diorama";
 
 const BEAT = 3.4, TRAVEL = 1.25; // seconds between two changes; how long one takes to arrive
@@ -45,11 +45,11 @@ function ecosystem(M, low) {
   stand(0.4, -4, 5, 5, 2.2, 7); stand(5.6, 0.2, 4.4, 4.4, 1.62); stand(-5, -1.3, 3.2, 3.2, 1.98); stand(2.5, 2.6, 1.9, 1.9, 1.04, 3); const [sx, sz] = at(-0.65, 1.3); platform(b, rnd, sx, sz, 2.7, 2.7, 0, 0.12, { max: 1.2, jitter: 0 });
   // the cloud everything is kept in, over its server station
   const [kx, kz] = at(-7.4, -8); platform(b, rnd, kx, kz, 5.8, 5.4, 0, 1.8, { max: 2 }); platform(b, rnd, kx, kz, 4.2, 3.8, 1.8, 0.4, { max: 1.6, tone: 0.92 }); rubble(b, rnd, kx, kz, 6.2, 5.8, 0, 10, 0.4, 1);
-  for (const [dx, dz, n] of [[-1, -0.7, 7], [0.5, -0.8, 5], [-0.9, 0.8, 4]]) for (let i = 0; i < n; i++) b.box(kx + dx, 2.2 + i * 0.36, kz + dz, 1.25, 0.31, 1.25, i % 3 === 2 ? 0.84 : 0.96).box(kx + dx - 0.3, 2.3 + i * 0.36, kz + dz + 0.62, 0.4, 0.06, 0.04, 0.6, 0.01).box(kx + dx + 0.62, 2.3 + i * 0.36, kz + dz + 0.3, 0.04, 0.06, 0.4, 0.6, 0.01);
+  for (const [dx, dz, n] of [[-1, -0.7, 7], [0.5, -0.8, 5], [-0.9, 0.8, 4]]) for (let i = 0; i < n; i++) b.box(kx + dx, 2.2 + i * 0.36, kz + dz, 1.25, 0.31, 1.25, i % 3 === 2 ? 0.84 : 0.96).box(kx + dx - 0.3, 2.3 + i * 0.36, kz + dz + 0.62, 0.4, 0.06, 0.04, BLACK, 0.01).box(kx + dx + 0.62, 2.3 + i * 0.36, kz + dz + 0.3, 0.04, 0.06, 0.4, BLACK, 0.01);
   for (let i = 0; i < 3; i++) b.puck(kx + 0.85, 2.2 + i * 0.46, kz + 0.9, 0.66, 0.4, 0.97, 0.08, 48);
   // icons of the app, set out as tiles on the hill to the right
   const [ix, iz] = at(7.2, -9.6); platform(b, rnd, ix, iz, 6.4, 5.4, 0, 1.6, { max: 2 }); stairs(b, ix - 1.6, iz + 4.3, 0, 1.6, 5, 0.32, 0.32); rubble(b, rnd, ix, iz, 6.8, 5.8, 0, 10, 0.4, 1.1);
-  const icon = (marks, x, y, z, s, phase) => { const h = new Build(low); h.add(plate(1.7, 1.7, 0.42, 0.42, 0.07), 0.98).add(plate(1.36, 1.36, 0.3, 0.05, 0.015).translate(0, 0, 0.22), 0.74); const o = new THREE.Group(); o.add(h.mesh(M)); marks.forEach((g) => { const m = new THREE.Mesh(g, M.onScreen); m.position.z = 0.26; o.add(m); }); o.scale.setScalar(s); float(o, x, y + 0.6, z, 0.5, { bob: 0.1, speed: 0.7, phase, sway: 0.08 }); };
+  const icon = (marks, x, y, z, s, phase) => { const h = new Build(low); h.add(plate(1.7, 1.7, 0.42, 0.42, 0.07), 0.98).add(plate(1.36, 1.36, 0.3, 0.05, 0.015).translate(0, 0, 0.22), BLACK); const o = new THREE.Group(); o.add(h.mesh(M)); marks.forEach((g) => { const m = new THREE.Mesh(g, M.onScreen); m.position.z = 0.26; o.add(m); }); o.scale.setScalar(s); float(o, x, y + 0.6, z, 0.5, { bob: 0.1, speed: 0.7, phase, sway: 0.08 }); };
   const heart = new THREE.Shape().moveTo(0, -0.42).bezierCurveTo(-0.7, 0.05, -0.42, 0.5, 0, 0.2).bezierCurveTo(0.42, 0.5, 0.7, 0.05, 0, -0.42);
   icon([new THREE.ShapeGeometry(heart, 20)], ix - 1.7, 2.75, iz + 0.9, 1.05, 0); icon([face(0.86, 0.6, 0.16), new THREE.ShapeGeometry(new THREE.Shape().moveTo(-0.3, -0.2).lineTo(-0.3, -0.48).lineTo(0, -0.28))], ix + 1, 2.7, iz + 1.1, 0.95, 1.4);
   icon([slab(0.16, 0.36, 0.01, -0.3, -0.18), slab(0.16, 0.62, 0.01, 0, -0.05), slab(0.16, 0.86, 0.01, 0.3, 0.07)], ix - 0.5, 4.7, iz - 1, 1.1, 2.6); b.box(ix - 0.5, 1.6, iz - 1, 1.8, 2.5, 1.5, 0.9); icon([new THREE.RingGeometry(0.2, 0.36, 40), slab(0.13, 0.4, 0.01, 0.3, -0.3).rotateZ(0.1)], ix + 2, 3.7, iz - 1.3, 0.95, 4); b.box(ix + 2, 1.6, iz - 1.3, 1.5, 1.7, 1.4, 0.93);
@@ -93,15 +93,15 @@ export function createDevices(M, low) {
   const layers = []; for (const [k, w, h, r] of [[0, 6.8, 3.95, 0.16], [2, 2.72, 3.65, 0.22]]) for (let i = 1; i <= 2; i++) { const l = new THREE.Group(); l.add(new THREE.Mesh(face(w, h, r), M.glass), new THREE.Mesh(frame(w, h, r, 0.022, 0.014), M.edge)); devices[k].body.add(l); l.userData = { i, k }; layers.push(l); }
 
   // the shared codebase: a stack of plates with lines of code on top
-  const core = new THREE.Vector3(-0.65, 0, 1.3), stack = []; for (let i = 0; i < 5; i++) { const m = mesh(group, plate(2 - i * 0.05, 2 - i * 0.05, 0.22, 0.15, 0.03).rotateX(-Math.PI / 2), [M.mid, M.pale, M.mid, M.pale, M.screen][i]); m.position.copy(core); m.userData.y = 0.28 + i * 0.3; stack.push(m); }
+  const core = new THREE.Vector3(-0.65, 0, 1.3), stack = []; for (let i = 0; i < 5; i++) { const m = mesh(group, plate(2 - i * 0.05, 2 - i * 0.05, 0.22, 0.15, 0.03).rotateX(-Math.PI / 2), [M.dark, M.pale, M.metal, M.pale, M.dark][i]); m.position.copy(core); m.userData.y = 0.28 + i * 0.3; stack.push(m); }
   const code = []; [[0, 0.7], [0.2, 0.9], [0.4, 0.55], [0.4, 0.8], [0.2, 0.4], [0, 0.6]].forEach(([x, w], i) => code.push(slab(w, 0.012, 0.075, -0.68 + x + w / 2, 0.084, -0.6 + i * 0.235))); mesh(stack[4], merge(code), M.onScreen, false);
 
   // one line from the stack to a dock under each device
   const H = 0.1, routes = devices.map(({ dock: [x, y, z] }) => { const sx = Math.sign(x - core.x), sz = Math.sign(z - core.z) || 1, c = Math.min(0.6, Math.abs(z - core.z) * 0.9, Math.abs(x - core.x) * 0.9), v = (a, b, d) => new THREE.Vector3(a, b, d); return new Route([v(core.x, H, core.z), v(core.x, H, z - sz * c), v(core.x + sx * c, H, z), v(x - sx * 0.25, H, z), v(x, H + 0.02, z), v(x, y, z)]); });
-  const wires = new Links(M.glow, routes.flatMap((r) => r.p.slice(1).map((p, i) => [r.p[i], p])), 0.05); group.add(wires.mesh);
+  const wires = new Links(M.soft, routes.flatMap((r) => r.p.slice(1).map((p, i) => [r.p[i], p])), 0.05); group.add(wires.mesh);
   mesh(group, merge(devices.flatMap(({ dock: [x, y, z] }) => [new THREE.TorusGeometry(0.3, 0.035, 12, 48).rotateX(Math.PI / 2).translate(x, y, z), new THREE.CylinderGeometry(0.1, 0.1, 0.07, 28).translate(x, y, z)])), M.metal);
 
-  const N = low ? 5 : 9, dots = routes.flatMap((r, k) => Array.from({ length: N }, (_, i) => ({ k, i, p: [0, 0, 0], s: 0.05 }))), particles = new Swarm(new THREE.SphereGeometry(1, 10, 8), M.pale, dots, { cast: false, receive: false }); group.add(particles.mesh);
+  const N = low ? 5 : 9, dots = routes.flatMap((r, k) => Array.from({ length: N }, (_, i) => ({ k, i, p: [0, 0, 0], s: 0.05 }))), particles = new Swarm(new THREE.SphereGeometry(1, 10, 8), M.ink, dots, { cast: false, receive: false }); group.add(particles.mesh);
   const springs = new Springs(devices.length * 4, 20, 7), v = new THREE.Vector3(), clock = (t) => { const b = Math.max(0, t) / BEAT; return [Math.floor(b), (b % 1) * BEAT]; };
   return {
     group, turn: 0,

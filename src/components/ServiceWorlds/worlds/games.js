@@ -2,7 +2,7 @@
    a portal, voxel trees and all the small things of play stand around it, joined by light paths,
    and one bright cube, the player, keeps jumping along the course. */
 import * as THREE from "three";
-import { RoundedBoxGeometry, Swarm, face, mix, plate, random, slab, smooth } from "../kit";
+import { BLACK, RUBBER, RoundedBoxGeometry, Swarm, face, mix, plate, random, slab, smooth } from "../kit";
 import { Build, FRONT, Field, Floater, LightPaths, at, cloud, elbow, mound, platform, puck, rubble, sd, solid, stairs, topOf, tree } from "../diorama";
 
 const HOP = 1.25; // seconds per jump
@@ -16,15 +16,15 @@ function controller(M, low) {
   b.add(solid((x, yy, z) => Math.max(f(x, yy, z) - 0.028, Math.abs(yy + 0.16 + z * 0.06) - 0.035), [-4.1, -0.7, -1.9], [4.1, 0.3, 3.4], low ? 0.09 : 0.055), 0.93); // the seam between the shells
   // cross pad in its dish
   const px = -1.85, pz = -0.35, py = y(px, pz); b.puck(px, py - 0.05, pz, 0.78, 0.09, 0.95, 0.04, 56);
-  b.in(px, py, pz, 0, () => { b.add(new RoundedBoxGeometry(1.14, 0.26, 0.37, 3, 0.06).translate(0, 0.12, 0), 0.9).add(new RoundedBoxGeometry(0.37, 0.262, 1.14, 3, 0.06).translate(0, 0.12, 0), 0.9).puck(0, 0.24, 0, 0.1, 0.02, 0.8, 0.01); });
+  b.in(px, py, pz, 0, () => { b.add(new RoundedBoxGeometry(1.14, 0.26, 0.37, 3, 0.06).translate(0, 0.12, 0), RUBBER).add(new RoundedBoxGeometry(0.37, 0.262, 1.14, 3, 0.06).translate(0, 0.12, 0), RUBBER).puck(0, 0.24, 0, 0.1, 0.02, 0.3, 0.01); });
   // two sticks
-  for (const [x, z] of [[-0.78, 0.62], [0.95, 0.62]]) { const h = y(x, z); b.puck(x, h - 0.08, z, 0.57, 0.16, 0.99, 0.07, 56).puck(x, h + 0.02, z, 0.43, 0.09, 0.8, 0.03, 48).puck(x, h + 0.08, z, 0.25, 0.26, 0.84, 0.04).puck(x, h + 0.3, z, 0.4, 0.15, 1, 0.06, 48).puck(x, h + 0.425, z, 0.29, 0.03, 0.9, 0.012, 48); }
+  for (const [x, z] of [[-0.78, 0.62], [0.95, 0.62]]) { const h = y(x, z); b.puck(x, h - 0.08, z, 0.57, 0.16, 0.99, 0.07, 56).puck(x, h + 0.02, z, 0.43, 0.09, 0.8, 0.03, 48).puck(x, h + 0.08, z, 0.25, 0.26, RUBBER, 0.04).puck(x, h + 0.3, z, 0.4, 0.15, RUBBER, 0.06, 48).puck(x, h + 0.425, z, 0.29, 0.03, 0.2, 0.012, 48); }
   // four buttons, menu keys, light bar, shoulder keys
-  for (const [dx, dz] of [[0, -0.42], [0.42, 0], [0, 0.42], [-0.42, 0]]) { const x = 1.9 + dx, z = -0.42 + dz; b.puck(x, y(x, z) - 0.05, z, 0.235, 0.09, 0.86, 0.03).puck(x, y(x, z) - 0.02, z, 0.19, 0.17, 0.97, 0.06); }
-  for (const x of [-0.52, 0.62]) b.puck(x, y(x, -0.25) - 0.03, -0.25, 0.15, 0.09, 0.86, 0.03);
-  for (const s of [-1, 1]) b.add(new RoundedBoxGeometry(1.35, 0.42, 0.42, 3, 0.18).rotateY(s * -0.12).translate(s * 1.8, 0.2, -1.28), 0.92);
+  for (const [dx, dz] of [[0, -0.42], [0.42, 0], [0, 0.42], [-0.42, 0]]) { const x = 1.9 + dx, z = -0.42 + dz; b.puck(x, y(x, z) - 0.05, z, 0.235, 0.09, 0.86, 0.03).puck(x, y(x, z) - 0.02, z, 0.19, 0.17, RUBBER, 0.06); }
+  for (const x of [-0.52, 0.62]) b.puck(x, y(x, -0.25) - 0.03, -0.25, 0.15, 0.09, RUBBER, 0.03);
+  for (const s of [-1, 1]) b.add(new RoundedBoxGeometry(1.35, 0.42, 0.42, 3, 0.18).rotateY(s * -0.12).translate(s * 1.8, 0.2, -1.28), RUBBER);
   const g = new THREE.Group(); g.add(b.mesh(M));
-  const bar = new THREE.Mesh(plate(0.62, 0.3, 0.08, 0.03, 0.008).rotateX(-Math.PI / 2), M.glow); bar.position.set(0.05, y(0.05, -0.95) + 0.005, -0.95); g.add(bar); return g;
+  const bar = new THREE.Mesh(plate(0.62, 0.3, 0.08, 0.03, 0.008).rotateX(-Math.PI / 2), M.ink); bar.position.set(0.05, y(0.05, -0.95) + 0.005, -0.95); g.add(bar); return g;
 }
 
 function castle(b, rnd, x, z, y) {
@@ -45,9 +45,9 @@ function castle(b, rnd, x, z, y) {
 /** Cloth on a pole: `n` columns, moved every frame. */
 function flag(M, x, y, z, w, h, turn, checks) {
   const nx = checks ? 24 : 12, ny = checks ? 16 : 4, g = new THREE.PlaneGeometry(w, h, nx, ny).toNonIndexed().translate(w / 2, 0, 0), p = g.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i += 3) { const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, dark = checks && (Math.floor((cx / w) * 6) + Math.floor((cy / h + 0.5) * 4)) % 2, t = dark ? 0.42 : checks ? 1 : 0.9; for (let k = 0; k < 3; k++) col.set([t * 0.93, t, t * 1.08], (i + k) * 3); }
-  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); const base = p.array.slice(), material = M.voxel.clone(); material.side = THREE.DoubleSide; M.extra.push(material);
-  const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); m.rotation.y = turn;
+  for (let i = 0; i < p.count; i += 3) { const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, dark = checks && (Math.floor((cx / w) * 6) + Math.floor((cy / h + 0.5) * 4)) % 2, t = dark ? BLACK : checks ? 1 : 0.9; for (let k = 0; k < 3; k++) col.set([t, t, t], (i + k) * 3); }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); const base = p.array.slice();
+  const m = new THREE.Mesh(g, M.flag); m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); m.rotation.y = turn;
   return { m, update(t) { for (let i = 0; i < p.count; i++) { const u = base[i * 3] / w; p.array[i * 3 + 2] = Math.sin(u * 5.2 - t * 2.4 + x) * 0.11 * u * w ** 0.5; p.array[i * 3 + 1] = base[i * 3 + 1] - u * u * 0.08; } p.needsUpdate = true; g.computeVertexNormals(); } };
 }
 
@@ -76,10 +76,10 @@ export function createGames(M, low) {
   const coinAt = plinth(-7.6, 0.6, 2.7, 2.7, 1.9), screenAt = plinth(8.7, -1.6, 2.8, 2.8, 1.5, 6), phonesAt = plinth(8.2, 3.2, 3, 2.7, 1.3), flagAt = plinth(-5.7, 5, 2.6, 2.6, 0.9, 6);
   plinth(12.4, 0.6, 2.4, 2.2, 0.5, 5); plinth(-9.6, 5.4, 2.6, 2.2, 0.4, 4); plinth(5, 7, 2.6, 2.6, 0.5, 5); plinth(10.6, 8, 3.4, 2.6, 0.45, 7); plinth(-13.4, 4.4, 3, 2.6, 0.8, 6);
   // arcade screen
-  b.in(screenAt[0], screenAt[1], screenAt[2], 0.16, () => { b.box(0, 0, 0, 1.5, 0.14, 1, 0.98, 0.05).box(0, 0.1, 0, 0.42, 0.75, 0.3, 0.86, 0.05).add(plate(3.5, 2.7, 0.26, 0.42, 0.07).translate(0, 2.1, 0), 1).add(plate(3.02, 2.2, 0.1, 0.06, 0.02).translate(0, 2.1, 0.2), 0.74); });
+  b.in(screenAt[0], screenAt[1], screenAt[2], 0.16, () => { b.box(0, 0, 0, 1.5, 0.14, 1, 0.98, 0.05).box(0, 0.1, 0, 0.42, 0.75, 0.3, 0.86, 0.05).add(plate(3.5, 2.7, 0.26, 0.42, 0.07).translate(0, 2.1, 0), 1).add(plate(3.02, 2.2, 0.1, 0.06, 0.02).translate(0, 2.1, 0.2), BLACK); });
   const screen = new THREE.Group(), px2 = 0.125; screen.position.set(screenAt[0], screenAt[1] + 2.1, screenAt[2]); screen.rotation.y = 0.16; group.add(screen);
   const bits = []; INVADER.forEach((row, j) => [...row].forEach((c, i) => { if (c === "#") bits.push(slab(px2, px2, 0.02, (i - 5) * px2, (3.5 - j) * px2, 0)); }));
-  const invader = new THREE.Group(); bits.forEach((g) => invader.add(new THREE.Mesh(g, M.glow))); invader.position.z = 0.25; screen.add(invader);
+  const invader = new THREE.Group(); bits.forEach((g) => invader.add(new THREE.Mesh(g, M.onScreen))); invader.position.z = 0.25; screen.add(invader);
   // checkered flag, castle flags
   b.puck(flagAt[0], flagAt[1], flagAt[2], 0.26, 0.14, 0.95).add(new THREE.CylinderGeometry(0.075, 0.075, 3, 20).translate(flagAt[0], flagAt[1] + 1.55, flagAt[2]), 0.9).add(new THREE.SphereGeometry(0.17, 24, 16).translate(flagAt[0], flagAt[1] + 3.1, flagAt[2]), 0.96);
   poles.forEach(([x, y, z]) => b.add(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 10).translate(x, y + 0.45, z), 0.85));
@@ -106,7 +106,7 @@ export function createGames(M, low) {
     h.box(0, -0.55, 0, 1.15, 1.1, 1.15, 0.9, 0.05); for (const s of [-1, 1]) for (const q of [-1, 1]) h.box(s * 0.53, -0.59, q * 0.53, 0.18, 1.18, 0.18, 0.99, 0.03); for (const y of [-0.59, 0.43]) for (const s of [-1, 1]) h.box(0, y, s * 0.53, 1.1, 0.16, 0.18, 0.98, 0.03).box(s * 0.53, y, 0, 0.18, 0.16, 1.1, 0.98, 0.03);
     h.box(0, 0.5, 0, 0.3, 0.14, 0.3, 0.9); const o = new THREE.Group(); o.add(h.mesh(M)); const [x, z] = P(-6.7, -8.2); float(o, x, 9, z, 0.2, { bob: 0.32, speed: 0.45, sway: 0.12, phase: 3 });
   }
-  const coin = new Build(low); coin.add(new THREE.TorusGeometry(0.55, 0.12, 16, 56), 1).add(puck(0.5, 0.12, 0.03, 48).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0.8); const coinO = new THREE.Group(); coinO.add(coin.mesh(M)); for (const s of [-1, 1]) { const star = new THREE.Mesh(face(0.2, 0.46, 0.08, 0, 0, 0.075), M.glow); star.rotation.y = s < 0 ? Math.PI : 0; coinO.add(star); } coinO.position.set(coinAt[0], coinAt[1] + 0.85, coinAt[2]); group.add(coinO);
+  const coin = new Build(low); coin.add(new THREE.TorusGeometry(0.55, 0.12, 16, 56), 1).add(puck(0.5, 0.12, 0.03, 48).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0.8); const coinO = new THREE.Group(); coinO.add(coin.mesh(M)); for (const s of [-1, 1]) { const star = new THREE.Mesh(face(0.2, 0.46, 0.08, 0, 0, 0.075), M.ink); star.rotation.y = s < 0 ? Math.PI : 0; coinO.add(star); } coinO.position.set(coinAt[0], coinAt[1] + 0.85, coinAt[2]); group.add(coinO);
   for (const [a, t, y, s, k] of [[-12, -9.5, 11.2, 1, 3], [1.6, -12, 11.4, 0.8, 5], [12, -10.5, 11, 0.9, 8], ...(low ? [] : [[-14.5, -12, 7.6, 0.9, 11]])]) { const [x, z] = P(a, t); float(cloud(M, low, k, s), x, y, z, FRONT + 0.25, { bob: 0.2, speed: 0.35, phase: k }); }
 
   // the course: tiles from the portal round the stage to the front steps
