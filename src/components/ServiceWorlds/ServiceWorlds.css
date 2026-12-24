@@ -144,6 +144,30 @@
   outline-offset: -2px;
 }
 
+/* the button painted on the ground after the last world (groundWords.js draws it): this is only its link */
+.worlds__action {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  visibility: hidden;
+}
+.worlds__action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+.worlds__link {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 16px 30px;
+  border-radius: 999px;
+  background: var(--text-strong);
+  color: var(--bg-primary);
+  font: 700 16px / 1 "Montserrat", sans-serif;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
 /* upright screens: the world above, the words below */
 @media (max-aspect-ratio: 85/100) {
   .worlds__panel {

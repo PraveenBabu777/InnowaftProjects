@@ -1,9 +1,10 @@
-/* The miniature-model kit all four worlds are built from: jointed plaster blocks, platforms, stairs,
-   voxel trees and clouds, inlaid light paths, and smooth solids for the hero objects.
+/* The miniature-model kit all four worlds are built from: smooth rounded bases with cables between them
+   (forms.js), stairs, plain blocks, round trees and clouds, and smooth solids for the hero objects.
    Worlds are laid out on an isometric plan: +x runs to the lower right of the screen, +z to the
    lower left. `at(across, toward)` gives the plan position of a place on the screen instead. */
 import * as THREE from "three";
 import { Route, RoundedBoxGeometry, Springs, Swarm, near, random } from "./kit";
+import { CABLE, cableWay, fillet, loft, relief, sideOf, socket, tube, vents } from "./forms";
 
 export const TURN = -Math.PI / 4; // how the plan is turned towards the camera
 export const FRONT = Math.PI / 4; // rotation.y of an object on the plan that should face the camera
@@ -15,23 +16,29 @@ const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Eule
 
 /** Collects many still parts, each with its own tone, into one mesh. `seg`: 1 = lighter geometry. */
 export class Build {
-  constructor(low) { this.seg = low ? 1 : 2; this.parts = []; this.plan = []; this.m = new THREE.Matrix4(); }
+  constructor(low) { this.seg = low ? 1 : 2; this.parts = []; this.m = new THREE.Matrix4(); }
   /** Runs `fn` with everything placed and turned relative to a point. */
   in(x, y, z, turn, fn) { const old = this.m; this.m = old.clone().multiply(m4.compose(v4.set(x, y, z), q4.setFromEuler(e4.set(0, turn, 0)), one)); fn(); this.m = old; return this; }
   add(geometry, tone = 1) {
     let g = geometry; if (g.index) { g = g.toNonIndexed(); geometry.dispose(); }
-    g.applyMatrix4(this.m); this.parts.push([g, tint(tone)]); return this;
+    g.applyMatrix4(this.m); this.parts.push([g, tint(tone), this.name, this.ink ?? []]); return this;
   }
+  /** Everything `fn` adds is one object for the hand (grab.js); the same name joins it to others. */
+  one(fn, name = {}) { const old = this.name, { ink } = this; this.name ??= name; fn(); this.name = old; this.ink = ink; return this; }
+  /** The natural colour (colours.js) of what is added from here on, until the end of `one`; `always`: of black parts too. */
+  as(ink, always = false) { this.ink = [ink, always]; return this; }
   /** Box standing on y. */
-  box(x, y, z, w, h, d, tone = 1, r = 0.05) { return this.add(new RoundedBoxGeometry(w, h, d, this.seg, Math.min(r, w / 2.05, h / 2.05, d / 2.05)).translate(x, y + h / 2, z), tone); }
+  box(x, y, z, w, h, d, tone = 1, r = 0.09) { return this.add(new RoundedBoxGeometry(w, h, d, this.seg, Math.min(r, w / 2.05, h / 2.05, d / 2.05)).translate(x, y + h / 2, z), tone); }
+  /** Slab with a rounded-square plan and soft upper edge, standing on y; `seams`: heights of fine grooves above y. */
+  slab(x, y, z, w, h, d, tone = 1, r = 0.3, bevel = 0.08, seams = []) { return this.add(loft(w, d, r, sideOf(0, h, Math.min(bevel, h / 2.5, r * 0.8), seams)).translate(x, y, z), tone); }
   puck(x, y, z, r, h, tone = 1, bevel = 0.06, n = 40) { return this.add(puck(r, h, bevel, n).translate(x, y, z), tone); }
   mesh(M) {
     let n = 0; for (const [g] of this.parts) n += g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), parts = []; let o = 0;
-    for (const [g, c] of this.parts) { const k = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); for (let i = 0; i < k; i++) col.set(c, (o + i) * 3); parts.push([o, k]); o += k; g.dispose(); }
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), parts = [], keys = [], inks = [], tones = []; let o = 0;
+    for (const [g, c, name, ink] of this.parts) { const k = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); for (let i = 0; i < k; i++) col.set(c, (o + i) * 3); parts.push([o, k]); keys.push(name); inks.push(ink); tones.push(c[0]); o += k; g.dispose(); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    g.userData = { parts, plan: this.plan }; // which vertices are one piece, and the ground plan: for the building-up (assemble.js)
-    this.parts = []; this.plan = []; const mesh = new THREE.Mesh(g, M.voxel); mesh.castShadow = mesh.receiveShadow = true; return mesh;
+    g.userData = { parts, keys, inks, tones }; // which vertices are one piece: for the building-up (assemble.js), and which object it is part of (grab.js); its colour (bloom.js)
+    this.parts = []; const mesh = new THREE.Mesh(g, M.voxel); mesh.castShadow = mesh.receiveShadow = true; return mesh;
   }
 }
 
@@ -44,89 +51,76 @@ export function puck(r, h, bevel = 0.06, n = 40, r2 = r) {
 }
 
 /* ---- architecture ---- */
-/** A platform of jointed blocks of uneven size; courses of stone on its sides. */
-export function platform(b, rnd, x, z, w, d, y, h, { max = 2.3, tone = 0.87, jitter = 0.05, course = 1.15 } = {}) {
-  const rows = Math.max(1, Math.round(h / course)), hh = h / rows; if (y === 0) b.plan.push([x, z, w, d]);
-  for (let r = 0; r < rows; r++) {
-    const top = r === rows - 1, cut = (x0, z0, w0, d0) => {
-      const big = Math.max(w0, d0);
-      if (big > max || (big > max * 0.62 && rnd() < 0.4)) { const f = 0.34 + rnd() * 0.32; if (w0 >= d0) { cut(x0, z0, w0 * f, d0); cut(x0 + w0 * f, z0, w0 * (1 - f), d0); } else { cut(x0, z0, w0, d0 * f); cut(x0, z0 + d0 * f, w0, d0 * (1 - f)); } return; }
-      if (!top && x0 > x - w / 2 + 0.01 && z0 > z - d / 2 + 0.01 && x0 + w0 < x + w / 2 - 0.01 && z0 + d0 < z + d / 2 - 0.01) return; // never seen
-      const out = rnd() < 0.2 ? 0.05 : 0; // some stones stand proud
-      b.box(x0 + w0 / 2, y + r * hh, z0 + d0 / 2, w0 - 0.025 + out, hh - 0.012 + (top ? (rnd() - 0.3) * jitter : 0), d0 - 0.025 + out, tone * (0.95 + rnd() * 0.06), 0.045);
-    }; cut(x - w / 2, z - d / 2, w, d);
-  }
+/** The base everything stands on: one smooth slab with generous corners and a fine seam under its lid; tall ones
+    are ribbed below it. Returns what cables need to know. */
+export function platform(b, rnd, x, z, w, d, y, h, { tone = 0.96 } = {}) {
+  const least = Math.min(w, d), r = Math.min(0.95, Math.max(0.2, least * 0.16)), lid = Math.min(0.42, h * 0.42), seams = h < 0.3 ? [] : [h - lid], base = { x, z, w, d, h };
+  if (h > 1.05) seams.unshift(...(h > 2.6 ? [0.55] : [h - lid - 0.34, h - lid - 0.17]));
+  b.one(() => {
+    b.slab(x, y, z, w, h, d, tone, r, Math.min(0.13, h * 0.3), seams);
+    if (y === 0 && h > 0.75 && least > 2.4) { if (rnd() < 0.5) vents(b, base, "x", -0.24); else socket(b, base, "z", -0.2, 0.12); }
+  });
+  return base;
 }
-/** Loose cubes gathered along the edges of an area; now and then one on top of another. */
-export function rubble(b, rnd, x, z, w, d, y, n, s0 = 0.3, s1 = 0.75) {
-  for (let i = 0; i < n; i++) {
-    const s = s0 + rnd() * (s1 - s0), side = Math.floor(rnd() * 4), t = rnd() - 0.5, px = side < 2 ? x + t * w : x + (side === 2 ? 1 : -1) * (w / 2 - s * 0.4), pz = side < 2 ? z + (side ? 1 : -1) * (d / 2 - s * 0.4) : z + t * d;
-    b.box(px, y, pz, s, s * (0.8 + rnd() * 0.4), s, 0.82 + rnd() * 0.09); if (rnd() < 0.3) b.box(px + (rnd() - 0.5) * s * 0.3, y + s * 0.95, pz, s * 0.62, s * 0.62, s * 0.62, 0.9);
-  }
-}
-/** A mound of cubes, `n` layers. */
+/** Plain upright blocks standing on the floor. [across, toward, width, height, depth] */
+export function blocks(b, list) { for (const [a, t, w, h, d = w] of list) { const [x, z] = at(a, t); b.box(x, 0, z, w, h, d, 0.97, 0.05); } }
+/** `n` steps of rounded slabs, each smaller than the one below; on the floor a group of plain blocks instead. */
 export function mound(b, rnd, x, z, y, n, s) {
-  for (let l = 0; l < n; l++) { const k = n - l; for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { if (l && i && j && i < k - 1 && j < k - 1) continue; if (rnd() < 0.1 && l < n - 1) continue; b.box(x + (i - (k - 1) / 2) * s, y + l * s * 0.9, z + (j - (k - 1) / 2) * s, s * 0.985, s * (0.9 + rnd() * 0.22), s * 0.985, 0.83 + rnd() * 0.1); } }
+  if (y === 0) { b.as("moss"); const h = s * (1.3 + rnd() * 1.1); b.box(x, 0, z, s * 1.15, h, s * 1.15, 0.97, 0.05).box(x + s * 1.15, 0, z + s * 0.1, s, h * 0.42, s, 0.97, 0.05); if (n > 2) b.box(x - s * 0.1, 0, z + s * 1.15, s, h * 0.24, s, 0.97, 0.05); b.as(); return; }
+  b.one(() => { b.as("moss"); for (let l = 0; l < n; l++) { const w = (n - l) * s; b.slab(x, y + l * s * 0.62, z, w, s * 0.6, w, 0.97, w * 0.2, 0.09); } });
 }
-/** Steps rising towards -z from (x, z), between two rails. */
+/** Steps rising towards -z from (x, z). */
 export function stairs(b, x, z, y, w, n, rise, run, turn = 0) {
-  b.in(x, y, z, turn, () => {
-    for (let i = 0; i < n; i++) b.box(0, 0, -(i + 0.5) * run, w, (i + 1) * rise, run - 0.01, 0.98, 0.025);
-    const len = Math.hypot(n * run, n * rise), a = Math.atan2(n * rise, n * run);
-    for (const s of [-1, 1]) b.add(new RoundedBoxGeometry(0.2, 0.24, len + 0.1, b.seg, 0.04).rotateX(a).translate(s * (w / 2 + 0.1), (n * rise) / 2 + 0.16, (-n * run) / 2), 1).box(s * (w / 2 + 0.1), 0, 0.02, 0.28, 0.42, 0.28, 1);
+  b.one(() => b.in(x, y, z, turn, () => { b.as("step"); for (let i = 0; i < n; i++) b.box(0, i * rise, -(n + i) * run / 2, w, rise, (n - i) * run, 0.98, 0.05); }));
+}
+const crowns = {}; // the leaves of all trees: three spheres grown into one
+const crown = (seg) => (crowns[seg] ??= solid((x, y, z) => sd.join(sd.join(Math.hypot(x, y - 1.7, z) - 0.86, Math.hypot(x - 0.42, y - 1.42, z - 0.2) - 0.6, 0.5), Math.hypot(x + 0.12, y - 2.35, z) - 0.56, 0.5), [-1.2, 0.5, -1.2], [1.3, 3.2, 1.2], seg === 1 ? 0.16 : 0.09));
+/** Round tree on a small base. */
+export function tree(b, rnd, x, z, y, s = 1, base = true) {
+  b.one(() => {
+    b.as("moss"); if (base) platform(b, rnd, x, z, 2.5 * s, 2.5 * s, y, 0.42 * s);
+    const y0 = y + (base ? 0.42 * s : 0); b.as("trunk").puck(x, y0, z, 0.42 * s, 0.1 * s, 0.95).puck(x, y0 + 0.08 * s, z, 0.15 * s, 1.2 * s, 0.92, 0.03, 24);
+    b.as("leaf").add(crown(b.seg).clone().scale(s, s, s).translate(x, y0, z), 0.98);
   });
 }
-/** Voxel tree on a small jointed base. */
-export function tree(b, rnd, x, z, y, s = 1, base = true) {
-  if (base) platform(b, rnd, x, z, 2.5 * s, 2.5 * s, y, 0.42 * s, { max: 1.3 * s, course: 9 });
-  const y0 = y + (base ? 0.42 * s : 0), c = 0.68 * s; b.box(x, y0, z, 0.72 * s, 0.14 * s, 0.72 * s, 0.95); b.box(x, y0 + 0.12 * s, z, 0.46 * s, 0.62 * s, 0.46 * s, 0.86); b.box(x, y0 + 0.72 * s, z, 0.43 * s, 0.6 * s, 0.43 * s, 0.9);
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = 0; k < 2; k++) { if (Math.abs(i) + Math.abs(j) === 2 && rnd() < (k ? 0.75 : 0.35)) continue; const q = c * (0.94 + rnd() * 0.14); b.box(x + i * c * 0.95, y0 + (1.2 + k * 0.6 + (rnd() - 0.5) * 0.24) * s, z + j * c * 0.95, q, q, q, 0.85 + rnd() * 0.1); }
-  b.box(x + 0.12 * s, y0 + 2.32 * s, z - 0.08 * s, c * 1.15, c * 0.95, c * 1.15, 1); b.box(x - 0.36 * s, y0 + 2.2 * s, z + 0.3 * s, c * 0.8, c * 0.7, c * 0.8, 0.96);
-}
-/** Voxel cloud: its own mesh, to drift. */
+/** Cloud: a smooth body of joined spheres, its own mesh, to drift. */
 export function cloud(M, low, seed, s = 1) {
-  const b = new Build(low), rnd = random(seed), c = 0.62 * s;
-  for (let i = -3; i <= 3; i++) { const h = [1, 2, 3, 3, 2, 2, 1][i + 3]; for (let j = 0; j < h; j++) for (const k of [0, 1]) { if (k && rnd() < 0.35) continue; const q = c * (0.98 + rnd() * 0.12); b.box(i * c * 0.92, j * c * 0.82 + (rnd() - 0.5) * 0.12 * s, (k - 0.5) * c * 0.9, q, q, q, 0.96 + rnd() * 0.04, 0.05 * s); } }
-  const m = b.mesh(M); return m;
+  const b = new Build(low), rnd = random(seed), v = () => 0.9 + rnd() * 0.2, balls = [[-0.75, 0.62, 0.05, 0.66 * v()], [0.2, 0.98, -0.05, 0.86 * v()], [1.02, 0.5, 0.05, 0.6 * v()]];
+  const f = (x, y, z) => balls.reduce((d, [a, h, c, r]) => sd.join(d, Math.hypot(x - a, y - h, z - c) - r, 0.22), sd.limb(x, y, z, [-1.35, 0.12, 0], [1.4, 0.12, 0], 0.44, 0.42));
+  b.as("cloud").add(solid(f, [-2.1, -0.6, -1.2], [2.1, 2.2, 1.2], low ? 0.19 : 0.11).scale(s, s, s), 1); return b.mesh(M);
 }
 
-/** An office block with rows of windows on the two sides that face the camera. */
-export function building(b, rnd, x, z, y, w, d, h, { cols = 4, tone = 0.93 } = {}) {
-  b.box(x, y, z, w + 0.3, 0.22, d + 0.3, 0.96).box(x, y + 0.2, z, w, h, d, tone, 0.04).box(x, y + h + 0.16, z, w + 0.14, 0.16, d + 0.14, 0.99).box(x - w * 0.12, y + h + 0.3, z - d * 0.1, w * 0.5, 0.34, d * 0.45, 0.88).box(x + w * 0.27, y + h + 0.3, z + d * 0.25, w * 0.2, 0.2, d * 0.2, 0.96);
-  const rows = Math.max(2, Math.round((h - 0.5) / 0.56)), gap = (h - 0.55) / rows;
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const t = 0.6 + rnd() * 0.14, u = (c - (cols - 1) / 2) / cols, yy = y + 0.55 + r * gap; b.box(x + u * w * 0.94, yy, z + d / 2, (w / cols) * 0.6, gap * 0.56, 0.05, t, 0.015).box(x + w / 2, yy, z + u * d * 0.94, 0.05, gap * 0.56, (d / cols) * 0.6, t, 0.015); }
+/** An office block: a rounded tower on a slab. Long slots on the front, two handles or slots on the side, a perforated roof. */
+export function building(b, rnd, x, z, y, w, d, h, { cols = 4, tone = 0.97 } = {}) {
+  const top = y + 0.24 + h, handles = rnd() < 0.55, rows = Math.max(1, Math.round((h - 0.9) / 0.62)), n = cols + 1, wall = ["brick", "sand", "teal", "slate"][Math.round(w * 13 + h * 7) % 4];
+  b.one(() => {
+    b.as("trim").slab(x, y, z, w + 0.36, 0.24, d + 0.36, 0.97, 0.42).as(wall).slab(x, y + 0.24, z, w, h, d, tone, 0.34, 0.1, [0.42, h - 0.4]).as("window");
+    for (let r = 0; r < rows; r++) { const yy = y + 0.95 + r * 0.62, l = w * (r % 3 === 1 ? 0.38 : 0.56); b.box(x - w * 0.28 + l / 2, yy, z + d / 2, l, 0.13, 0.09, 0.9, 0.04); if (!handles || h < 2.2) b.box(x + w / 2, yy, z + d * 0.28 - (d * 0.56 - l) / 2, 0.09, 0.13, l, 0.9, 0.04); }
+    b.as("trim"); if (handles && h >= 2.2) for (const s of [-0.16, 0.16]) { const X = x + w / 2, Z = z + s * d, y0 = y + 0.85, y1 = top - 0.7; b.add(tube(new Route(fillet([[-0.02, y0], [0.17, y0], [0.17, y1], [-0.02, y1]].map(([o, q]) => new THREE.Vector3(X + o, q, Z)), 0.16)), 0.055), 0.99); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) b.add(new THREE.CircleGeometry(0.045, 10).rotateX(-Math.PI / 2).translate(x + (i / (n - 1) - 0.5) * w * 0.52, top + 0.006, z + (j / (n - 1) - 0.5) * d * 0.52), 0.5);
+  });
 }
-/** Low tiles, mounds and trees that fill the edges of a world. [across, toward, kind, size] */
+/** Low bases, blocks and trees that fill the edges of a world. [across, toward, kind, size] */
 export function scenery(b, rnd, list) {
   for (const [a, t, kind, s = 1] of list) {
     const [x, z] = at(a, t);
-    if (kind === "tree") tree(b, rnd, x, z, 0, s); else if (kind === "mound") mound(b, rnd, x, z, 0, 3, 0.85 * s);
-    else { const w = (2.6 + rnd() * 1.2) * s, d = (2.2 + rnd()) * s; platform(b, rnd, x, z, w, d, 0, 0.35 + rnd() * 0.4 * s, { max: 1.6 }); rubble(b, rnd, x, z, w + 0.4, d + 0.4, 0, 6, 0.3, 0.75); }
+    if (kind === "tree") tree(b, rnd, x, z, 0, s); else if (kind === "mound") mound(b, rnd, x, z, 0, 3, 0.85 * s); else platform(b, rnd, x, z, (2.6 + rnd() * 1.2) * s, (2.2 + rnd()) * s, 0, 0.35 + rnd() * 0.4 * s);
   }
 }
 
-/* ---- light inlaid in the floor ---- */
-/** Fine paths ([[x, y, z], …] each) with a soft halo, and pulses that travel along them. */
-export class LightPaths {
-  constructor(M, group, lines, { width = 0.075, pulses = 1, speed = 0.9, seed = 3 } = {}) {
-    const core = [], halo = [], rnd = random(seed), strip = (list, a, b, w, y) => { const l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) + w * 0.9, g = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2); m4.lookAt(a, b, v4.set(0, 1, 0)); g.applyMatrix4(m4).translate((a.x + b.x) / 2, (a.y + b.y) / 2 + y, (a.z + b.z) / 2); list.push(g); };
-    this.routes = lines.map((l) => new Route(l.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p)))));
-    for (const r of this.routes) for (let i = 1; i < r.p.length; i++) { if (r.p[i].distanceTo(r.p[i - 1]) < 0.01) continue; strip(core, r.p[i - 1], r.p[i], width, 0.03); strip(halo, r.p[i - 1], r.p[i], width * 4.2, 0.022); }
-    const up = (list) => { const g = joined(list); return g; };
-    group.add(new THREE.Mesh(up(core), M.soft), new THREE.Mesh(up(halo), M.halo));
-    this.dots = this.routes.flatMap((r, i) => Array.from({ length: pulses }, (_, j) => ({ route: r, at: rnd(), v: (speed * (0.8 + rnd() * 0.5)) / r.length, back: (i + j) % 2, p: [0, 0, 0], s: 0.085 })));
-    this.swarm = new Swarm(new THREE.SphereGeometry(1, 12, 8), M.ink, this.dots, { cast: false, receive: false }); group.add(this.swarm.mesh); this.v = new THREE.Vector3();
+/* ---- the floor and what runs over it ---- */
+/** Relief lines on the floor and cables from base to base, with a bead travelling along each cable.
+    `links`: [from, to] with [base, "x" | "z" (the side it leaves from), place along that side -0.5 … 0.5]. */
+export class Ground {
+  constructor(M, group, low, links, { seed = 3, speed = 0.9, keep } = {}) {
+    const rnd = random(seed), lines = new Build(true), wires = new Build(low), ports = new Build(low); relief(lines, seed, { n: low ? 8 : 14, keep });
+    this.routes = links.map(([a, b]) => { ports.one(() => socket(ports, ...a)); ports.one(() => socket(ports, ...b)); return cableWay(a, b); });
+    for (const r of this.routes) wires.add(tube(r, CABLE, low ? 8 : 12), 0.98);
+    const still = [lines.mesh(M)]; if (links.length) still.push(wires.mesh(M), ports.mesh(M)); group.add(...still); this.v = new THREE.Vector3();
+    this.dots = this.routes.map((r, i) => ({ route: r, at: rnd(), v: (speed * (0.8 + rnd() * 0.5)) / r.length, back: i % 2, p: [0, 0, 0], s: 0.13 })); for (const m of still) m.userData.grab = false; if (!links.length) return;
+    this.swarm = new Swarm(new THREE.SphereGeometry(1, 16, 12), M.ink, this.dots, { cast: false, receive: false }); this.swarm.mesh.userData.grab = false; group.add(this.swarm.mesh);
   }
-  update(t, dt, cursor) { for (const d of this.dots) { let f = (d.at + t * d.v) % 1; if (d.back) f = 1 - f; d.route.point(f, this.v); d.p[0] = this.v.x; d.p[1] = this.v.y + 0.09; d.p[2] = this.v.z; d.s = 0.085 * Math.min(1, f * 12, (1 - f) * 12); } this.swarm.update(t, dt, cursor); }
-}
-function joined(list) {
-  const pos = []; for (const g of list) { const f = g.toNonIndexed(); pos.push(...f.attributes.position.array); g.dispose(); f.dispose(); }
-  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-}
-/** A route on the plan with cut corners: straight along one axis, then along the other. */
-export function elbow([ax, ay, az], [bx, by, bz], first = "x", cut = 0.5) {
-  const sx = Math.sign(bx - ax), sz = Math.sign(bz - az), c = Math.min(cut, Math.abs(bx - ax), Math.abs(bz - az));
-  return first === "x" ? [[ax, ay, az], [bx - sx * c, ay, az], [bx, ay, az + sz * c], [bx, by, bz]] : [[ax, ay, az], [ax, ay, bz - sz * c], [ax + sx * c, ay, bz], [bx, by, bz]];
+  update(t, dt, cursor) { if (!this.swarm) return; for (const d of this.dots) { let f = (d.at + t * d.v) % 1; if (d.back) f = 1 - f; d.route.point(f, this.v); d.p[0] = this.v.x; d.p[1] = this.v.y; d.p[2] = this.v.z; d.s = 0.13 * Math.min(1, f * 12, (1 - f) * 12); } this.swarm.update(t, dt, cursor); }
 }
 
 const plan = { o: new THREE.Vector3(), d: new THREE.Vector3(), ground: new THREE.Vector3() }, UP = new THREE.Vector3(0, 1, 0);
