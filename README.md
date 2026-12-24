@@ -15,7 +15,9 @@ onwards is the technical reference.
 
 ## 1.1 The five rules the owner has set (do not wait to be reminded)
 
-1. **Do NOT deploy after a change. Deploy to Vercel only when the owner says so (since 2026-12-23).**
+1. **Do NOT deploy after a change. Deploy only when the owner says so (since 2026-12-23), and only
+   through git (since 2026-12-24):** push to `mount-everest`, merge into `main`, and Vercel deploys
+   from GitHub by itself. **Never run `vercel deploy`.** A merge or push to `main` publishes the site.
    Finish and check locally, say it is not deployed, and stop. This replaces the earlier "deploy after
    every change" rule. Do **not** republish the Artifact either unless the owner asks (frozen at
    version `1797673835-9a16` since 2026-12-19).
@@ -40,7 +42,7 @@ onwards is the technical reference.
 | Project folder | `/Users/praveenpb777/Downloads/ProjectsSection` (not a git repo) |
 | Artifact (**no longer updated since 2026-12-19**; private to owner, outside guests were invited) | "Innowaft Projects", slug `7d2e5b84-39de-403e-99a1-fa2d89ab0777`, https://claude.ai/artifact/GTZMbi384VhjPVjgvrFuY2 |
 | Older artifact (first preview, no longer updated) | https://claude.ai/artifact/9YTYTn9NyWig5s41AAc21X |
-| Vercel project | `projects-section` (linked in `.vercel/`), production https://projects-section-ten.vercel.app (public) |
+| Vercel project | `projects-section` (linked in `.vercel/`), production https://projects-section-ten.vercel.app (public). **Old backup site: do not deploy to it** |
 | Vercel project (Git) | `projects-section-git`, production https://projects-section-git.vercel.app, deploys automatically on every push to `main` |
 | Reference site for real content | https://innowaft-projects.web.app/ |
 | Node.js | Not on the system PATH. Installed at `/Users/praveenpb777/.local/node/bin` (add it to PATH). No global `vercel` CLI, use `npx vercel@latest`. |
@@ -97,15 +99,15 @@ Reference copies of old entry files: `index.example.html`, `src/App.example.jsx`
 
 ## 1.4 How to publish (only when the owner says to deploy)
 
-Run from the project folder with Node on PATH:
+**Git only (since 2026-12-24). Never run `vercel deploy`.**
 
-```bash
-export PATH="/Users/praveenpb777/.local/node/bin:$PATH"
-npx vercel@latest deploy --prod --yes         # Vercel runs its own plain `vite build`; this is the only publish step
-# (Artifact publishing is OFF since 2026-12-19. If the owner ever asks for it again:
-#  `npx vite build --base=./`, then publish the WHOLE dist/ with mode "replace" via publish_files,
-#  base_version from get_artifact, shared_live from the artifact's read mode.)
-```
+1. Check that `npx vite build` passes, commit, and push to `mount-everest`. This does not change the live site.
+2. When the owner says to deploy, merge `mount-everest` into `main` on GitHub (pull request or push).
+3. Vercel builds `main` and updates https://projects-section-git.vercel.app by itself, usually within minutes.
+
+Artifact publishing is OFF since 2026-12-19. If the owner ever asks for it again:
+`npx vite build --base=./`, then publish the WHOLE `dist/` with mode "replace" via `publish_files`,
+`base_version` from `get_artifact`, `shared_live` from the artifact's read mode.
 
 Gotchas learned the hard way (the Artifact ones apply only if Artifact publishing is switched back on):
 
@@ -116,16 +118,11 @@ Gotchas learned the hard way (the Artifact ones apply only if Artifact publishin
   Retrying the same call has worked. A **version conflict** means another chat published in the
   meantime: re-read with `get_artifact`, compare, and rebuild; do not blindly overwrite.
 - Never publish debug builds to this artifact. Use a separate private one.
-- Vercel does **not** update by itself: a change goes live only with a new `deploy --prod`, run when the owner says so.
-- **Cloud chats (claude.ai linked to this Mac) cannot reach Vercel**: their shell is a Linux VM
-  whose network blocks `api.vercel.com` and has no Vercel login. There: build in a VM copy of the
-  folder (link a Linux `node_modules`, never replace this folder's macOS one), stage `dist/` as a
-  tar (`_backup/artifact-build.tar`, overwritten each time) to publish the Artifact, and ask the
-  owner to run `npx vercel@latest deploy --prod --yes` in a **new** Terminal tab (not the tab
-  running `npm run dev`, which swallows typed commands as Vite shortcuts).
-  The owner added `vercel.com` / `api.vercel.com` to the org's allowed domains on 2026-12-17;
-  it applies to **new** sessions only. A new chat can then run `npx vercel@latest login` (owner
-  approves in the browser, no token in chat) and deploy by itself.
+- The old site `projects-section-ten.vercel.app` does **not** follow git. It is the backup; leave it as it is.
+- **Cloud chats (claude.ai linked to this Mac)** publish the same way, through git; they need no Vercel
+  login. For the Artifact only: build in a VM copy of the folder (link a Linux `node_modules`, never
+  replace this folder's macOS one) and stage `dist/` as a tar (`_backup/artifact-build.tar`,
+  overwritten each time).
 - Verify afterwards: compare artifact files with the local build, and check the Vercel bundle
   contains the change. Say plainly what you could and could not check.
 - Dev server: `npm run dev` (port 5173). Several chats may already have servers running; reuse
@@ -467,6 +464,7 @@ UI changes), not this site. Ignore them for this project.
 | Pull and push (2026-12-24) | "check and pull anything and push anythig missing" | No site changes. Pulled 4 newer commits into the local `mount-everest` (up to `cdeab82`) and brought the local `main` up to date with GitHub. The only thing missing on GitHub was the "Deploy check" row above; it was committed with this row and pushed to `mount-everest`. Not merged into `main`, not deployed. |
 | Pull request into `main` (2026-12-24) | "Create PR" | No further site changes. PraveenBabu777/InnowaftProjects#8 (`mount-everest` into `main`), "Service worlds: black dot (white in dark mode), worlds alternate right and left", opened on GitHub, ready for review, no conflicts. Opened through the built-in browser because `gh` is not installed on this Mac. Then "Merge it": merged on GitHub as `436b0f1`, which deployed it to https://projects-section-git.vercel.app; the new build is live there, `/` and `/expedition/` answer. **Not verified:** the live site by eye. `projects-section-ten.vercel.app` unchanged. This note was committed to `mount-everest` after the merge, so `main` gets it with the next one. |
 | Merge and deploy (2026-12-24) | "Merge and deploy" | No site changes. Pull request 8 had already merged `mount-everest` into `main` (`436b0f1`) while this chat was building, so no second merge was made. The push to `main` deployed https://projects-section-git.vercel.app by itself: its home page and the four script and style files that page loads are identical to a fresh local build, `/` and `/expedition/` return 200. **Not verified:** the live site by eye in a browser. The backup site projects-section-ten.vercel.app was not redeployed. This row is on `mount-everest` only. |
+| Deploy through git only (2026-12-24) | "make it like i till push to git git vercel deploye" | No site changes. The rule is now: push to git, and Vercel deploys from `main` by itself; no chat runs `vercel deploy`. README rule 1, the Vercel row in 1.3 and section 1.4 rewritten to say so (they still told chats to deploy with the Vercel command). No Vercel settings changed: `projects-section-git` already deploys from `main`. The old `projects-section` stays as the backup. Pushed to `mount-everest`; not merged into `main`. |
 
 ---
 
