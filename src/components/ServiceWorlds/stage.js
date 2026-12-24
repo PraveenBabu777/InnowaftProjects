@@ -4,6 +4,7 @@
    Plain Three.js: the scene is driven every frame by scroll and cursor, React only mounts it. */
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import { services } from "./content";
 import { onThemeChange, theme, themePreview } from "../../theme/theme";
 import { LOOK, SHADE, RoundedBoxGeometry, clamp01, createMaterials, mix, smooth } from "./kit";
 import { createRenderer } from "./render";
@@ -25,11 +26,12 @@ const FOV = 33;
    (x, y, z from the centre of that world), with what it looks at. */
 const FLIGHT = [
   { at: [-1.2, 8.4, 25], look: [1.9, 6.5, 0], via: [-3.2, 8.6, -9], viaLook: [0, 5, -30] },
-  { at: [4.4, 9.2, 22.5], look: [-1, 4.5, -1], via: [0.4, 9.6, -8], viaLook: [0, 4, -34] },
+  { at: [5.6, 9.2, 22.5], look: [0.2, 4.5, -1], via: [0.4, 9.6, -8], viaLook: [0, 4, -34] },
   { at: [-2.4, 4.8, 17], look: [0.2, 3.7, 0], via: [0.3, 8.6, -8], viaLook: [0, 3.6, -34] },
-  { at: [2.4, 6.2, 20.5], look: [1.3, 3.3, 0] },
+  { at: [4.6, 6.2, 20.2], look: [1.3, 3.3, 0] },
 ];
 const BACK = [1.36, 1.36, 1.42, 1.34]; // how much farther off than FLIGHT each world is seen, same angle: these worlds are built wider than version 1
+const SIDE = services.map((s) => (s.world === "right" ? 1 : -1)), ASIDE = 0.15; // the half of a wide screen each world stands in, and how far from the middle (share of the width)
 const TALL = [1, 1.08, 1, 1.32]; // upright screens: how much farther back each world needs
 const SPAN = 23; // half the width the shadows cover
 const V = (a, z = 0) => new THREE.Vector3(a[0], a[1], a[2] - z);
@@ -100,7 +102,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     dir.subVectors(pos, aim); const dist = dir.length(); dir.multiplyScalar(1 / dist);
     const lift = plain ? 0 : (1 - smooth(0, 1, assembly.built(0))) * smooth(0.3, 0, Math.max(0, u)); // the first world is seen from a little higher and farther while it is built; to the others the camera flies in anyway (and higher up it would meet the clouds)
     const az = Math.atan2(dir.x, dir.z) + cursor.ox * 0.13 + Math.sin(time * 0.13) * 0.02, el = Math.min(1.2, Math.max(0.03, Math.asin(dir.y) - cursor.oy * 0.065 + Math.sin(time * 0.17 + 1) * 0.01 + 0.17 * lift)), d = dist * fit * (1 + 0.16 * lift) + e * 9;
-    const shot = { aim, az, el, d, far: d - dist, sx: tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy: tall ? 0.15 : 0.015 }; words?.steer(shot, u, camera, cursor, w, h); // after the last world: up, and over the words
+    const shot = { aim, az, el, d, far: d - dist, sx: tall ? 0 : -ASIDE * mix(SIDE[at], SIDE[at + 1], smooth(0, 1, c * 3 - at)) * smooth(0.85, 1.35, w / h), sy: tall ? 0.15 : 0.015 }; words?.steer(shot, u, camera, cursor, w, h); // after the last world: up, and over the words
     const flat = Math.cos(shot.el) * shot.d; camera.position.set(aim.x + Math.sin(shot.az) * flat, Math.max(1.1, aim.y + Math.sin(shot.el) * shot.d), aim.z + Math.cos(shot.az) * flat); camera.lookAt(aim);
     side.crossVectors(dir, UP).normalize(); camera.position.addScaledVector(side, -cursor.ox * 0.35 * (1 - clamp01(u - 3)));
     camera.setViewOffset(w, h, shot.sx * w, shot.sy * h, w, h); camera.updateMatrixWorld();

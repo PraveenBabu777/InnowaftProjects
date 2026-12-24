@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 export { mergeGeometries, RoundedBoxGeometry };
 
 /* ---- the look. By day everything is one warm white plaster, displays and rubber included: shape comes from
-   soft shadow only, marks and lines are the grey of its deepest creases, and the red cube is the one colour.
+   soft shadow only, marks and lines are the grey of its deepest creases, and the leading cube is pure black (white by night).
    By night: version 1's graphite with black glass displays. Page and accent are the site's own tokens (theme.css),
    so hero, worlds and book share one background. The night back light is softer than in version 1 (`rim`: at 2.6 flat block tops flash white). ---- */
 export const LOOK = {
@@ -26,7 +26,7 @@ const INKS = { // lit: [light, dark]
   cloth: { color: [0xe0dbdb, 0x1b1919], rough: [0.95, 0.95], metal: [0, 0] },
   metal: { color: [0xebe6e6, 0xa39f9f], rough: [0.5, 0.26], metal: [0.1, 1] },
   screen: { color: [0xebe8e8, 0x070606], rough: [0.42, 0.14], metal: [0, 0.2] }, // satin plaster / glossy black glass
-  accent: { color: [0x950606, 0xc0392b], rough: [0.38, 0.38], metal: [0, 0], glow: [0.12, 0.55] }, // the leading cube only
+  accent: { color: [0x000000, 0xffffff], rough: [1, 1], metal: [1, 0], glow: [0.12, 0.8] }, // the leading cube only: pure black by day (as black metal it reflects nothing), glowing white by night
 };
 const FLAT = { // unlit: lines, pulses, interface marks. [light, dark]
   line: { color: [0xcdc6c6, 0x5e5959], opacity: [1, 1] },
@@ -48,7 +48,7 @@ const NEUTRAL = `vec3 neutralTone(vec3 c){ float x = min(c.r, min(c.g, c.b)), o 
 export function createMaterials() {
   const m = {}, exposure = { value: 1 }, lift = { value: 0 };
   const lit = (x) => { x.onBeforeCompile = (s) => { s.uniforms.uExposure = exposure; s.uniforms.uLift = lift; s.fragmentShader = s.fragmentShader.replace("void main() {", `uniform float uExposure, uLift;\n${NEUTRAL}\nvoid main() {`).replace("#include <color_fragment>", "#ifdef USE_COLOR\n vec3 tone = min(vColor.rgb, 1.); diffuseColor.rgb *= tone + uLift * (1. - tone) * (1. - tone);\n#endif").replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = neutralTone(gl_FragColor.rgb * uExposure);"); }; return x; };
-  for (const k of Object.keys(INKS)) m[k] = lit(new THREE.MeshStandardMaterial());
+  for (const k of Object.keys(INKS)) m[k] = lit(new THREE.MeshStandardMaterial()); m.accent.fog = false; // the same black or white at any distance
   m.voxel = lit(new THREE.MeshStandardMaterial({ vertexColors: true })); // tones baked per block (Build)
   m.flag = lit(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })); // flags
   m.gloss = lit(new THREE.MeshPhysicalMaterial({ clearcoatRoughness: 0.06 }));

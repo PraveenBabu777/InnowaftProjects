@@ -19,7 +19,7 @@ const INKS = {
   cloth: { color: [0x4a4646, 0x1b1919], rough: [0.95, 0.95], metal: [0, 0] },
   metal: { color: [0xd8d3d3, 0xa39f9f], rough: [0.3, 0.26], metal: [0.85, 1] },
   screen: { color: [0x151313, 0x070606], rough: [0.16, 0.14], metal: [0.1, 0.2] }, // glossy black glass
-  accent: { color: [0x950606, 0xc0392b], rough: [0.38, 0.38], metal: [0, 0], glow: [0.12, 0.55] },
+  accent: { color: [0x000000, 0xffffff], rough: [1, 1], metal: [1, 0], glow: [0.12, 0.8] },
 };
 const FLAT = { // unlit: lines, light pulses, interface marks
   line: { color: [0xaaa3a3, 0x5e5959], opacity: [1, 1] },
@@ -35,6 +35,7 @@ const FLAT = { // unlit: lines, light pulses, interface marks
 export function createMaterials() {
   const m = {};
   for (const [k, d] of Object.entries(INKS)) m[k] = new THREE.MeshStandardMaterial({ roughness: d.rough[0], metalness: d.metal[0] });
+  m.accent.fog = false; // the same black or white at any distance
   m.voxel = new THREE.MeshStandardMaterial({ vertexColors: true });
   m.gloss = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 });
   for (const k of Object.keys(FLAT)) {

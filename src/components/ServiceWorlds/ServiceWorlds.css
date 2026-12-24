@@ -76,6 +76,21 @@
   color: var(--text-primary);
 }
 
+/* wide screens: every second world stands on the left, its words mirrored on the right (content.js `world`) */
+@media not all and (max-aspect-ratio: 85/100) {
+  .worlds__panel--right {
+    right: clamp(24px, 3.9vw, 76px);
+    left: auto;
+    text-align: right;
+  }
+  .worlds__panel--right::before {
+    inset: -22% -30% -34% -12%;
+  }
+  .worlds__panel--right .worlds__text {
+    margin-left: auto;
+  }
+}
+
 /* version 1 or 2 of the worlds */
 .worlds__versions {
   position: absolute;
