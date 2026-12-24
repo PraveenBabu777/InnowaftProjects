@@ -1,6 +1,6 @@
-/* The object under the cursor shows what it is really made of (colours.js: which colour and material, matter.js: their
+/* The object under the cursor, and the one the red cube is on, shows what it is really made of (colours.js: which colour and material, matter.js: their
    surfaces): colour, texture, sheen and relief come up together at its visual centre and drift outwards over its
-   surface like smoke, and draw back the same way when the cursor leaves. At rest every world is plaster or graphite.
+   surface like smoke, and draw back the same way when the cursor or the cube leaves. At rest every world is plaster or graphite.
    Uses the objects of the dragging (grab.js, aGrab). Each has its own progress, so any number can come and go at
    the same time; it lies in a small texture that every vertex looks its object up in. Nothing is compiled or
    created while hovering, and an object at progress 0 is drawn exactly as without this file. */
@@ -11,7 +11,8 @@ import { MATTER, grainOf, grainVertex, matterGLSL } from "./matter";
 const COME = 0.4, GO = 0.5; // seconds for the colours to spread, and to draw back
 const BIG = 0.015; // so much longer per unit of size
 const EASE = 20; // how quickly the spreading takes up speed or turns round
-const LOOKS = 0.07; // seconds between two looks at what is under a resting cursor
+const LOOKS = 0.07; // seconds between two looks at what is under a resting cursor, or under the red cube
+const BELOW = 0.35, BESIDE = 0.06; // how far from its faces the red cube still counts as being on something, or against it
 const VIVID = { light: 1, dark: 0.62 }; // the colours at night, under the brighter lamp
 
 const ACROSS = 64; // objects per row of the texture, two texels each: centre and size | progress and seed
@@ -57,7 +58,8 @@ const LIT = [
     if (bare > 0.) { vec3 a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a) * faceDirection; vec3 slope = sign(det) * (hx * a + hy * b) / max(abs(det), 1e-9); slope *= min(1., .7 / max(length(slope), 1e-6)); normal = normalize(normal - slope * bare); } }`], // relief: the height bends the normal, never by more than some 35 degrees
 ];
 
-export function createBloom(canvas, grab, M, { calm, onHover }) {
+/** @param dot  () => the red cube: { t: its object, p: where it is, size, on: the object it is on, if that is known } or null while it is not there */
+export function createBloom(canvas, grab, M, { calm, onHover, dot }) {
   const { things } = grab, tex = new THREE.DataTexture(new Float32Array(ACROSS * 8), ACROSS * 2, 1, THREE.RGBAFormat, THREE.FloatType);
   const uniforms = { tBloom: { value: tex }, uBloomTime: { value: 0 }, uVivid: { value: 1 }, uBloomCalm: { value: calm ? 1 : 0 } };
   const seen = new Set(), alive = new Set(); // alive: objects with some colour, or on their way to it
@@ -104,22 +106,31 @@ export function createBloom(canvas, grab, M, { calm, onHover }) {
   const leave = (e) => { if (!e.relatedTarget) { at.on = false; at.moved = true; onHover(); } };
   const on = [[window, "pointermove", move], [document, "mouseout", leave], [window, "blur", leave]]; on.forEach(([t, n, f]) => t.addEventListener(n, f, { passive: true }));
 
+  /* ---- what the red cube is on: the object right below it, else one it is held against ---- */
+  const ray = new THREE.Ray(), DOWN = new THREE.Vector3(0, -1, 0), SIDES = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]].map((d) => new THREE.Vector3(...d)); let looked = LOOKS, ridden = null;
+  const under = () => {
+    const c = dot?.(); if (!c) return null; if (c.on) return c.on;
+    const meet = (dir, gap) => { ray.origin.copy(c.p); ray.direction.copy(dir); return grab.trace(ray, c.size / 2 + gap, c.t)?.t; };
+    let t = meet(DOWN, BELOW); for (let i = 0; !t && c.t.on && i < SIDES.length; i++) t = meet(SIDES[i], BESIDE); return t ?? null; // against something: only while it is dragged about
+  };
+
   const step = (dt) => {
+    looked += dt; if (looked > LOOKS || calm) { looked = 0; ridden = under(); if (ridden?.home) alive.add(ridden); }
     since += dt; uniforms.uBloomTime.value += calm ? 0 : dt;
     if (grab.held) hover = grab.held; // in the hand it keeps its colours, wherever the cursor is
     else if (!at.on) hover = null; else if (at.moved || since > LOOKS || calm) { since = 0; at.moved = false; hover = grab.pick(at.x, at.y)?.t ?? null; } // objects and camera move under a resting cursor too
     if (hover && hover.home) alive.add(hover); if (!alive.size) return;
     const data = tex.image.data;
     for (const t of alive) {
-      const want = t === hover ? 1 / (COME + t.radius * BIG) : -1 / (GO + t.radius * BIG); t.pace += (want - t.pace) * (1 - Math.exp(-dt * EASE)); t.glow += t.pace * dt; // it turns round from where it is
-      if (t.glow >= 1) { t.glow = 1; t.pace = Math.min(0, t.pace); } if (t.glow <= 0 && t !== hover) { t.glow = 0; t.pace = 0; alive.delete(t); } t.glow = Math.max(0, t.glow);
+      const wanted = t === hover || t === ridden, want = wanted ? 1 / (COME + t.radius * BIG) : -1 / (GO + t.radius * BIG); t.pace += (want - t.pace) * (1 - Math.exp(-dt * EASE)); t.glow += t.pace * dt; // it turns round from where it is
+      if (t.glow >= 1) { t.glow = 1; t.pace = Math.min(0, t.pace); } if (t.glow <= 0 && !wanted) { t.glow = 0; t.pace = 0; alive.delete(t); } t.glow = Math.max(0, t.glow);
       grab.carry(t, v.copy(t.home).applyMatrix4(frame(t))); const o = t.id * 8; data[o] = v.x; data[o + 1] = v.y; data[o + 2] = v.z; data[o + 3] = t.radius; data[o + 4] = t.glow; data[o + 5] = (t.id * 0.618) % 1;
     }
     tex.needsUpdate = true;
   };
   return {
-    prepare, step, alive, get hover() { return hover; },
-    get busy() { for (const t of alive) if (t !== hover || t.glow < 1) return true; return false; },
+    prepare, step, alive, get hover() { return hover; }, get ridden() { return ridden; },
+    get busy() { for (const t of alive) if ((t !== hover && t !== ridden) || t.glow < 1) return true; return false; },
     setLook(name) { uniforms.uVivid.value = VIVID[name]; },
     dispose() { on.forEach(([t, n, f]) => t.removeEventListener(n, f)); tex.dispose(); },
   };

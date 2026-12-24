@@ -12,6 +12,7 @@ import { createAssembly } from "./assemble";
 import { createGrab } from "./grab";
 import { createBloom } from "./bloom";
 import { createPowder } from "./powder";
+import { createTour } from "./tour";
 import { createGames } from "./worlds/games";
 import { createSoftware } from "./worlds/software";
 import { createSpatial } from "./worlds/spatial";
@@ -63,10 +64,11 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const assembly = createAssembly(GAP); assembly.always(cube); // the worlds are built up as they appear
   const grab = createGrab(canvas, camera, { calm, clocks: assembly.clocks, onGrab: () => wake() }); grab.prepare(cube, -1); // every object can be taken with the mouse
   const powder = calm ? null : createPowder(gl, canvas, camera, scene, grab, cube, assembly.clocks, GAP, low); // a click bursts the red cube into pigment powder that settles on the worlds and gathers again
-  const bloom = createBloom(canvas, grab, M, { calm, onHover: () => { if (calm) wake(); } }); // and shows its colours under it
+  const dot = { t: grab.things.find((t) => t?.root === cube), p: new THREE.Vector3(), size: 0, rail: null, on: null };
+  const bloom = createBloom(canvas, grab, M, { calm, onHover: () => { if (calm) wake(); }, dot: () => (powder?.on ? null : Object.assign(dot, { p: grab.carry(dot.t, dot.p.copy(cube.position)), size: cube.scale.y, on: dot.t.on ? null : dot.rail })) }); // and shows its colours under it, and under the red cube
 
   let words = null; // the line on the ground after the last world (groundWords.js)
-  const worlds = [], pts = [], looks = [], makers = [createGames, createSoftware, createSpatial, createDevices];
+  const worlds = [], tours = [], pts = [], looks = [], makers = [createGames, createSoftware, createSpatial, createDevices];
   FLIGHT.forEach((s, i) => { pts.push(V(s.at, i * GAP)); looks.push(V(s.look, i * GAP)); if (s.via) { pts.push(V(s.via, i * GAP)); looks.push(V(s.viaLook, i * GAP)); } });
   const path = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.35), gaze = new THREE.CatmullRomCurve3(looks, false, "catmullrom", 0.35);
 
@@ -108,8 +110,16 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   };
 
   const A = { p: new THREE.Vector3() }, B = { p: new THREE.Vector3() }, mid = new THREE.Vector3();
+  /* The cube visits every object of a world (tour.js). It sets out once the world stands, from the middle each time;
+     the way is laid for what this window shows. */
+  const plan = (i) => { const was = u; u = i; placeCamera(); tours[i].plan(camera); u = was; placeCamera(); tours[i].shape = w / h; tours[i].time = 0; };
+  const stepTours = (dt) => tours.forEach((tour, i) => {
+    const d = Math.abs(u - i); if (d >= 0.97) { tour.time = 0; return; } if (!tour.shape || Math.abs(tour.shape - w / h) > 0.02) plan(i);
+    if (!calm && d < 0.35 && assembly.built(i) >= 1) tour.time += dt;
+  });
   const placeCube = () => {
-    const c = Math.min(3.9999, Math.max(0, u)), i = Math.floor(c), f = smooth(0.1, 0.9, c - i); for (const [k, o] of [[i, A], [i + 1, B]]) { if (k > 3) { words ? words.thread(time, o) : Object.assign(o, { p: o.p.copy(A.p), size: A.size, squash: A.squash, turn: A.turn }); continue; } const { group } = worlds[k]; worlds[k].thread(time, o); o.p.applyAxisAngle(UP, group.rotation.y).add(group.position); }
+    const c = Math.min(3.9999, Math.max(0, u)), i = Math.floor(c), f = smooth(0.1, 0.9, c - i); for (const [k, o] of [[i, A], [i + 1, B]]) { if (k > 3) { words ? words.thread(time, o) : Object.assign(o, { p: o.p.copy(A.p), size: A.size, squash: A.squash, turn: A.turn }); continue; } tours[k].thread(tours[k].time, o); }
+    dot.rail = (f === 0 ? A.on : f === 1 && i < 3 ? B.on : null) ?? null;
     camera.getWorldDirection(mid).multiplyScalar(8.5).add(camera.position); mid.y -= 0.7; mid.x += 1.3; // on the way it flies ahead of the camera
     const a = (1 - f) * (1 - f), b = 2 * f * (1 - f), k = f * f; cube.position.set(A.p.x * a + mid.x * b + B.p.x * k, A.p.y * a + mid.y * b + B.p.y * k, A.p.z * a + mid.z * b + B.p.z * k);
     if (f > 0 && f < 1) { const g = Math.sin(f * Math.PI) ** 2; cube.position.lerp(mid, g * 0.5); }
@@ -149,7 +159,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
       const t = local.d.y < -0.02 ? Math.min(90, (0.8 - local.o.y) / local.d.y) : 90; local.ground.copy(local.d).multiplyScalar(t).add(local.o); world.update(time, dt, local);
     });
     words?.update(calm ? Math.max(u, goal.u > WORDS ? goal.u : 0) : u, time, dt, camera, scene.fog, gl.domElement.height, calm);
-    placeCube(); powder?.step(dt, u); bloom.step(dt); onStep?.(calm ? goal.u : u, words?.button(calm ? goal.u : u, camera));
+    stepTours(dt); placeCube(); powder?.step(dt, u); bloom.step(dt); onStep?.(calm ? goal.u : u, words?.button(calm ? goal.u : u, camera));
   };
 
   /* resolution: as sharp as the screen allows, a step lower while frames are really being missed */
@@ -183,7 +193,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
 
   // built one world per task, so the page stays responsive meanwhile
   (async () => {
-    for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.shift ??= [0, 0]; world.group.position.set(world.shift[0], 0, world.shift[1] - i * GAP); world.group.rotation.y = world.turn ?? TURN; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); world.update(0, 0, local); assembly.prepare(world, i); grab.prepare(world.group, i); bloom.prepare(world.group, i); powder?.prepare(world.group); worlds.push(world); }
+    for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.shift ??= [0, 0]; world.group.position.set(world.shift[0], 0, world.shift[1] - i * GAP); world.group.rotation.y = world.turn ?? TURN; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); world.update(0, 0, local); assembly.prepare(world, i); grab.prepare(world.group, i); bloom.prepare(world.group, i); powder?.prepare(world.group); worlds.push(world); tours.push(Object.assign(createTour(world, i, -i * GAP, grab), { time: 0, shape: 0 })); }
     const made = await createGroundWords(-(makers.length - 1) * GAP, low); if (dead) { made.dispose(); return; } words = made; look = null; words.scatter(M.body); scene.add(words.group); words.stones.children.forEach(assembly.always); grab.prepare(words.stones, WORDS); bloom.prepare(words.stones, WORDS); powder?.prepare(words.stones);
     setLook(theme.current); resize(); u = null; update(0.001); worlds.forEach((x) => { x.group.visible = true; }); words.group.traverse((o) => { o.visible = true; }); await gl.compileAsync(scene, camera); if (dead) return;
     draw(); // everything visible once: all buffers are on the graphics card before the visitor arrives
@@ -198,6 +208,6 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
       smoke.map?.dispose(); smoke.shot?.dispose(); smoke.quad.material.dispose(); smoke.quad.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove();
     },
   };
-  if (import.meta.env.DEV) window.__worlds = { stage, assembly, grab, bloom, powder, cube, hold: (seconds) => { heldAt = seconds; /* every world stays at that moment of its building; null lets go */ }, gl, scene, camera, worlds, FLIGHT, info: () => ({ scale, u, calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: gl.getPixelRatio() }), bench: (n = 60) => { const px = new Uint8Array(4), c = gl.getContext(), t = performance.now(); for (let i = 0; i < n; i++) { time += 0.016; update(0.016); draw(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); } return (performance.now() - t) / n; } };
+  if (import.meta.env.DEV) window.__worlds = { stage, assembly, grab, bloom, powder, cube, tours, hold: (seconds) => { heldAt = seconds; /* every world stays at that moment of its building; null lets go */ }, gl, scene, camera, worlds, FLIGHT, info: () => ({ scale, u, calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: gl.getPixelRatio() }), bench: (n = 60) => { const px = new Uint8Array(4), c = gl.getContext(), t = performance.now(); for (let i = 0; i < n; i++) { time += 0.016; update(0.016); draw(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); } return (performance.now() - t) / n; } };
   return stage;
 }
