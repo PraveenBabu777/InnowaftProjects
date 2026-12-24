@@ -1,0 +1,173 @@
+/* Shared building blocks of the four worlds: the two-theme palette, geometry helpers and the
+   spring-driven instances that float on their own and give way to the cursor. */
+import * as THREE from "three";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+export { mergeGeometries, RoundedBoxGeometry };
+
+/* ---- the look. By day everything is one warm white plaster, displays and rubber included: shape comes from
+   soft shadow only, marks and lines are the grey of its deepest creases, and the red cube is the one colour.
+   By night: version 1's graphite with black glass displays. Page and accent are the site's own tokens (theme.css),
+   so hero, worlds and book share one background. The night back light is softer than in version 1 (`rim`: at 2.6 flat block tops flash white). ---- */
+export const LOOK = {
+  light: { page: 0xfffafa, key: 2.1, keyColor: 0xfffefd, fill: 1.5, ground: 0xf0eaea, rim: 0.3, env: 0.8, exposure: 1, shadow: 0.13, shadowColor: 0x3a2e2e, ao: 0.46, lift: 0.9, colour: { key: 1.22, fill: 0.55, env: 0.72 } },
+  dark: { page: 0x121010, key: 3.5, keyColor: 0xf6f1f0, fill: 0.55, ground: 0x0a0909, rim: 0.7, env: 0.7, exposure: 1.1, shadow: 0.6, shadowColor: 0x000000, ao: 0.9, lift: 0 },
+};
+export const SHADE = 0x8a8080; // what corners tend to (ambient occlusion)
+/** `colour` (LOOK): the light over the Games world, which is in full colour, as shares of the rest: more sun, less from all around. */
+/** `lift` (LOOK) raises the dark baked tones towards plaster by day; the pale ones hardly move.
+    Tones for parts baked into a Build: a switched-off or black display, and dark rubber. */
+export const BLACK = 0.035, RUBBER = 0.13;
+const INKS = { // lit: [light, dark]
+  body: { color: [0xefeded, 0x575353], rough: [0.8, 0.58], metal: [0, 0.25] }, // white plaster / graphite
+  pale: { color: [0xf7f5f5, 0x767171], rough: [0.72, 0.42], metal: [0, 0.35] },
+  mid: { color: [0xe4dfdf, 0x353232], rough: [0.75, 0.5], metal: [0, 0.4] },
+  dark: { color: [0xe2dddd, 0x0f0e0e], rough: [0.7, 0.4], metal: [0, 0.4] },
+  cloth: { color: [0xe0dbdb, 0x1b1919], rough: [0.95, 0.95], metal: [0, 0] },
+  metal: { color: [0xebe6e6, 0xa39f9f], rough: [0.5, 0.26], metal: [0.1, 1] },
+  screen: { color: [0xebe8e8, 0x070606], rough: [0.42, 0.14], metal: [0, 0.2] }, // satin plaster / glossy black glass
+  accent: { color: [0x950606, 0xc0392b], rough: [0.38, 0.38], metal: [0, 0], glow: [0.12, 0.55] }, // the leading cube only
+};
+const FLAT = { // unlit: lines, pulses, interface marks. [light, dark]
+  line: { color: [0xcdc6c6, 0x5e5959], opacity: [1, 1] },
+  ink: { color: [0xa19999, 0xf4efef], opacity: [1, 1] },
+  led: { color: [0x4fbdf0, 0x7fd4ff], opacity: [1, 1] }, // light running through the cables of Business Software
+  brass: { color: [0xb98a2c, 0xe0b254], opacity: [1, 1] }, // and through its network
+  soft: { color: [0xbdb5b5, 0x8a8484], opacity: [1, 1] },
+  onScreen: { color: [0xa8a0a0, 0xe6e0e0], opacity: [1, 1] }, // marks on a display: grey on white by day, light on black by night
+  onScreenSoft: { color: [0xc4bdbd, 0x5a5555], opacity: [1, 1] },
+  card: { color: [0xe0dbdb, 0x242121], opacity: [1, 1] },
+  glass: { color: [0xffffff, 0xd8d2d2], opacity: [0.42, 0.075] },
+  edge: { color: [0xb5adad, 0xbcb6b6], opacity: [0.75, 0.5] },
+  halo: { color: [0xb5adad, 0xd8d2d2], opacity: [0.13, 0.08] }, // beams, and the breath around paths on the floor
+};
+
+/* Lit materials carry the soft highlight curve themselves (Khronos neutral, as in version 1): the picture is
+   drawn off-screen, where three.js applies none, and page, lines and marks must keep their exact colours. */
+const NEUTRAL = `vec3 neutralTone(vec3 c){ float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25 * x * x : .04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < .76) return c;
+  float d = .24, n = 1. - d * d / (p + d - .76); c *= n / p; return mix(c, vec3(n), 1. - 1. / (.15 * (p - n) + 1.)); }`;
+
+export function createMaterials() {
+  const m = {}, exposure = { value: 1 }, lift = { value: 0 };
+  const lit = (x) => { x.onBeforeCompile = (s) => { s.uniforms.uExposure = exposure; s.uniforms.uLift = lift; s.fragmentShader = s.fragmentShader.replace("void main() {", `uniform float uExposure, uLift;\n${NEUTRAL}\nvoid main() {`).replace("#include <color_fragment>", "#ifdef USE_COLOR\n vec3 tone = min(vColor.rgb, 1.); diffuseColor.rgb *= tone + uLift * (1. - tone) * (1. - tone);\n#endif").replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = neutralTone(gl_FragColor.rgb * uExposure);"); }; return x; };
+  for (const k of Object.keys(INKS)) m[k] = lit(new THREE.MeshStandardMaterial());
+  m.voxel = lit(new THREE.MeshStandardMaterial({ vertexColors: true })); // tones baked per block (Build)
+  m.flag = lit(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })); // flags
+  m.gloss = lit(new THREE.MeshPhysicalMaterial({ clearcoatRoughness: 0.06 }));
+  for (const [k, d] of Object.entries(FLAT)) m[k] = new THREE.MeshBasicMaterial(d.opacity[0] < 1 ? { transparent: true, depthWrite: false, side: THREE.DoubleSide } : {});
+  const set = (name) => {
+    const i = name === "dark" ? 1 : 0; exposure.value = LOOK[name].exposure; lift.value = LOOK[name].lift;
+    const ink = (x, d) => { x.color.set(d.color[i]); x.roughness = d.rough[i]; x.metalness = d.metal[i]; if (d.glow) { x.emissive.set(d.color[i]); x.emissiveIntensity = d.glow[i]; } };
+    for (const [k, d] of Object.entries(INKS)) ink(m[k], d);
+    ink(m.voxel, INKS.body); ink(m.flag, INKS.pale); ink(m.gloss, INKS.screen); m.gloss.clearcoat = i ? 1 : 0.25;
+    for (const [k, d] of Object.entries(FLAT)) { m[k].color.set(d.color[i]); m[k].opacity = d.opacity[i]; }
+  };
+  return { ...m, set, dispose() { Object.values(m).forEach((x) => x.dispose()); } };
+}
+
+/* ---- numbers ---- */
+export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const mix = (a, b, t) => a + (b - a) * t;
+export function random(seed) { // the same world on every visit
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* ---- geometry ---- */
+/** A box with soft edges at any place; for merging many still parts into one mesh. */
+export const block = (w, h, d, x = 0, y = 0, z = 0, r = 0.03, seg = 1) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)).translate(x, y, z);
+export const slab = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+export const merge = (list) => {
+  const flat = list.map((g) => { const f = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(f.attributes)) if (n !== "position" && n !== "normal") f.deleteAttribute(n); return f; });
+  const out = mergeGeometries(flat); list.forEach((g) => g.dispose()); flat.forEach((g) => g.dispose()); return out;
+};
+/** A smooth rounded solid that can be bent: `bend(v)` moves each point. */
+export function softBox(w, h, d, r, seg, bend) {
+  let g = new THREE.BoxGeometry(w, h, d, seg[0], seg[1], seg[2]); g.deleteAttribute("uv"); g.deleteAttribute("normal"); g = mergeVertices(g, 1e-5);
+  const p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), inner = new THREE.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); c.copy(v).clamp(inner.clone().negate(), inner); v.sub(c);
+    if (v.lengthSq() > 1e-10) v.setLength(r); v.add(c); bend?.(v); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+}
+/** A flat band (a strap, a ring) swept along `path(t)`; `side(t)` is the direction of its width. */
+export function band(path, side, width, thick, steps = 64) {
+  const ring = 14, pos = [], idx = [], a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, c = path(t), w = side(t).normalize(), W = (typeof width === "function" ? width(t) : width) / 2, T = thick / 2;
+    a.copy(path(Math.max(0, t - 0.004))); b.copy(path(Math.min(1, t + 0.004))).sub(a).normalize(); n.crossVectors(b, w).normalize();
+    for (let k = 0; k < ring; k++) { const q = (k / ring) * Math.PI * 2, x = Math.sign(Math.cos(q)) * Math.abs(Math.cos(q)) ** 0.35 * W, y = Math.sin(q) * T; pos.push(c.x + w.x * x + n.x * y, c.y + w.y * x + n.y * y, c.z + w.z * x + n.z * y); }
+  }
+  for (let i = 0; i < steps; i++) for (let k = 0; k < ring; k++) { const p = i * ring + k, q = i * ring + ((k + 1) % ring); idx.push(p, p + ring, q, q, p + ring, q + ring); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+export function roundedShape(w, h, r) {
+  const s = new THREE.Shape(), x = w / 2, y = h / 2; r = Math.min(r, x, y);
+  s.moveTo(-x + r, -y).lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0).lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2).lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI).lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+  return s;
+}
+/** Rounded plate facing +z. */
+export const plate = (w, h, r, d = 0.05, bevel = 0.015, x = 0, y = 0, z = 0) => new THREE.ExtrudeGeometry(roundedShape(w - bevel * 2, h - bevel * 2, r), { depth: Math.max(0.001, d - bevel * 2), bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 10 }).translate(x, y, z - d / 2 + bevel);
+export const face = (w, h, r, x = 0, y = 0, z = 0) => new THREE.ShapeGeometry(roundedShape(w, h, r), 10).translate(x, y, z);
+/** Rounded outline (a thin frame) facing +z. */
+export function frame(w, h, r, t = 0.02, d = 0.02, x = 0, y = 0, z = 0) {
+  const s = roundedShape(w, h, r); s.holes.push(roundedShape(w - t * 2, h - t * 2, Math.max(0.001, r - t)));
+  return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(x, y, z - d / 2);
+}
+
+/* ---- things that float, turn and give way to the cursor ---- */
+const q = new THREE.Quaternion(), qs = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), mat = new THREE.Matrix4();
+/** How strongly the cursor's line of sight passes a point (0..1); `away` receives the direction out of its way. */
+const away = new THREE.Vector3();
+export function near(cursor, x, y, z, radius) {
+  if (cursor.power < 0.002) { away.set(0, 0, 0); return 0; }
+  const { o, d } = cursor, wx = x - o.x, wy = y - o.y, wz = z - o.z, t = wx * d.x + wy * d.y + wz * d.z;
+  away.set(wx - d.x * t, wy - d.y * t, wz - d.z * t); const l2 = away.lengthSq(); away.multiplyScalar(1 / Math.sqrt(l2 + 1e-4));
+  return Math.exp(-l2 / (radius * radius)) * cursor.power;
+}
+/** Damped spring of `n` numbers: physical, never jumps, and independent of the frame rate. */
+export class Springs {
+  constructor(n, stiff = 38, damp = 9) { this.v = new Float32Array(n); this.s = new Float32Array(n); this.k = stiff; this.c = damp; }
+  to(i, target, dt) { this.s[i] += ((target - this.v[i]) * this.k - this.s[i] * this.c) * dt; return (this.v[i] += this.s[i] * dt); }
+}
+/** Instances of one shape. item: { p, s = 1 | [x,y,z], r, tone, bob: [height, speed, phase], spin: [x,y,z] } */
+export class Swarm {
+  constructor(geometry, material, items, { cast = true, receive = true, push = 0, radius = 2.4 } = {}) {
+    this.items = items; this.push = push; this.radius = radius; this.springs = new Springs(items.length * 3);
+    const m = (this.mesh = new THREE.InstancedMesh(geometry, material, items.length)); m.castShadow = cast; m.receiveShadow = receive; m.frustumCulled = false;
+    if (items.some((i) => i.tone != null)) { const c = new THREE.Color(); items.forEach((it, i) => m.setColorAt(i, c.setScalar(it.tone ?? 1))); }
+    this.update(0, 0, { power: 0 });
+  }
+  update(t, dt, cursor) {
+    const { items, springs: s, mesh } = this;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i], b = it.bob, y = it.p[1] + (b ? Math.sin(t * b[1] + b[2]) * b[0] : 0);
+      p.set(it.p[0], y, it.p[2]);
+      if (this.push) { const f = near(cursor, p.x, p.y, p.z, this.radius) * this.push; p.x += s.to(i * 3, away.x * f, dt); p.y += s.to(i * 3 + 1, away.y * f, dt); p.z += s.to(i * 3 + 2, away.z * f, dt); }
+      if (it.r) q.setFromEuler(e.set(...it.r)); else q.identity();
+      if (it.spin) q.multiply(qs.setFromEuler(e.set(it.spin[0] * t, it.spin[1] * t, it.spin[2] * t)));
+      if (Array.isArray(it.s)) sc.set(...it.s); else sc.setScalar(it.s ?? 1);
+      mesh.setMatrixAt(i, mat.compose(p, q, sc));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+/** Straight thin bars between pairs of points ([a, b] as Vector3), re-laid whenever the points move. */
+export class Links {
+  constructor(material, pairs, width = 0.02) {
+    this.pairs = pairs; this.width = width; this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, pairs.length); this.mesh.frustumCulled = false; this.update();
+  }
+  update() {
+    this.pairs.forEach(([a, b], i) => { p.subVectors(b, a); const l = p.length(); q.setFromUnitVectors(Z, p.multiplyScalar(1 / (l || 1))); mat.compose(p.addVectors(a, b).multiplyScalar(0.5), q, sc.set(this.width, this.width, l)); this.mesh.setMatrixAt(i, mat); });
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+const Z = new THREE.Vector3(0, 0, 1);
+/** Points travelling along polylines at an even speed. */
+export class Route {
+  constructor(points) { this.p = points; this.at = [0]; for (let i = 1; i < points.length; i++) this.at.push(this.at[i - 1] + points[i].distanceTo(points[i - 1])); this.length = this.at.at(-1); }
+  point(t, out) { const d = clamp01(t) * this.length; let i = 1; while (i < this.at.length - 1 && this.at[i] < d) i++; return out.lerpVectors(this.p[i - 1], this.p[i], (d - this.at[i - 1]) / (this.at[i] - this.at[i - 1] || 1)); }
+}
