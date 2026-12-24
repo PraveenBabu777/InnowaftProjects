@@ -8,6 +8,7 @@ import { onThemeChange, theme, themePreview } from "../../theme/theme";
 import { LOOK, SHADE, RoundedBoxGeometry, clamp01, createMaterials, mix, smooth } from "./kit";
 import { createRenderer } from "./render";
 import { TURN } from "./diorama";
+import { createAssembly } from "./assemble";
 import { createGames } from "./worlds/games";
 import { createSoftware } from "./worlds/software";
 import { createSpatial } from "./worlds/spatial";
@@ -55,16 +56,17 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(220, 380).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: SHADE })); floor.receiveShadow = true; floor.position.z = -GAP * 1.5; scene.add(floor);
   // the red cube: it belongs to every world, and leads from one to the next
   const cube = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, 0.09), M.accent); cube.castShadow = true; scene.add(cube);
+  const assembly = createAssembly(GAP); assembly.always(cube); // the worlds are built up as they appear
 
   const worlds = [], pts = [], looks = [], makers = [createGames, createSoftware, createSpatial, createDevices];
   FLIGHT.forEach((s, i) => { pts.push(V(s.at, i * GAP)); looks.push(V(s.look, i * GAP)); if (s.via) { pts.push(V(s.via, i * GAP)); looks.push(V(s.viaLook, i * GAP)); } });
   const path = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.35), gaze = new THREE.CatmullRomCurve3(looks, false, "catmullrom", 0.35);
 
-  let look = null, w = 1, h = 1, dead = false, ready = false, raf = 0, last = 0, time = 0, u = null, opened = calm ? 1 : 0;
+  let look = null, w = 1, h = 1, dead = false, ready = false, raf = 0, last = 0, time = 0, u = null, opened = calm ? 1 : 0, heldAt = null;
   const setLook = (name) => {
     if (look === name) return; look = name; const L = LOOK[name];
     scene.background.set(L.page); scene.fog.color.set(L.page); scene.environment = envs[name].texture; scene.environmentIntensity = L.env;
-    key.color.set(L.keyColor); key.intensity = L.key; rim.intensity = L.rim; sky.color.set(0xffffff); sky.groundColor.set(L.ground); sky.intensity = L.fill; floor.material.opacity = L.shadow; floor.material.color.set(L.shadowColor); M.set(name);
+    key.color.set(L.keyColor); key.intensity = L.key; rim.intensity = L.rim; sky.color.set(0xffffff); sky.groundColor.set(L.ground); sky.intensity = L.fill; floor.material.opacity = L.shadow; floor.material.color.set(L.shadowColor); M.set(name); assembly.setLook(name);
   };
 
   /* ---- cursor: a pointer with weight. It never sets anything directly, it only pulls ---- */
@@ -86,7 +88,8 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     const at = Math.min(2, Math.floor(c * 3)), k = smooth(0, 1, c * 3 - at), room = mix(TALL[at], TALL[at + 1], k), back = mix(BACK[at], BACK[at + 1], k);
     const fit = back * (tall ? room * mix(1.5, 1.12, clamp01((w / h - 0.42) / 0.4)) : Math.max(1, 1.42 / (w / h))); // narrow screens step back
     dir.subVectors(pos, aim); const dist = dir.length(); dir.multiplyScalar(1 / dist);
-    const az = Math.atan2(dir.x, dir.z) + cursor.ox * 0.13 + Math.sin(time * 0.13) * 0.02, el = Math.min(1.2, Math.max(0.03, Math.asin(dir.y) - cursor.oy * 0.065 + Math.sin(time * 0.17 + 1) * 0.01)), d = dist * fit + e * 9;
+    const lift = (1 - smooth(0, 1, assembly.built(0))) * smooth(0.3, 0, Math.max(0, u)); // the first world is seen from a little higher and farther while it is built; to the others the camera flies in anyway (and higher up it would meet the clouds)
+    const az = Math.atan2(dir.x, dir.z) + cursor.ox * 0.13 + Math.sin(time * 0.13) * 0.02, el = Math.min(1.2, Math.max(0.03, Math.asin(dir.y) - cursor.oy * 0.065 + Math.sin(time * 0.17 + 1) * 0.01 + 0.17 * lift)), d = dist * fit * (1 + 0.16 * lift) + e * 9;
     camera.position.set(aim.x + Math.sin(az) * Math.cos(el) * d, Math.max(1.1, aim.y + Math.sin(el) * d), aim.z + Math.cos(az) * Math.cos(el) * d); camera.lookAt(aim);
     side.crossVectors(dir, UP).normalize(); camera.position.addScaledVector(side, -cursor.ox * 0.35);
     const sx = tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy = tall ? 0.15 : 0.015; camera.setViewOffset(w, h, sx * w, sy * h, w, h); camera.updateMatrixWorld();
@@ -101,7 +104,8 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     camera.getWorldDirection(mid).multiplyScalar(8.5).add(camera.position); mid.y -= 0.7; mid.x += 1.3; // on the way it flies ahead of the camera
     const a = (1 - f) * (1 - f), b = 2 * f * (1 - f), k = f * f; cube.position.set(A.p.x * a + mid.x * b + B.p.x * k, A.p.y * a + mid.y * b + B.p.y * k, A.p.z * a + mid.z * b + B.p.z * k);
     if (f > 0 && f < 1) { const g = Math.sin(f * Math.PI) ** 2; cube.position.lerp(mid, g * 0.5); }
-    const s = mix(A.size, B.size, f), q = mix(A.squash, B.squash, f); cube.scale.set(s * (2 - q), s * q, s * (2 - q)); cube.rotation.set(Math.sin(f * Math.PI) * 2.2, mix(A.turn % (Math.PI / 2), B.turn % (Math.PI / 2), f) + f * Math.PI, 0);
+    const s = mix(A.size, B.size, f) * (i ? 1 : mix(smooth(0.45, 0.7, assembly.built(0)), 1, f)), // it waits for the first tiles
+      q = mix(A.squash, B.squash, f); cube.scale.set(s * (2 - q), s * q, s * (2 - q)); cube.rotation.set(Math.sin(f * Math.PI) * 2.2, mix(A.turn % (Math.PI / 2), B.turn % (Math.PI / 2), f) + f * Math.PI, 0);
   };
 
   /* ---- the theme toggle's smoke: the other theme is drawn first, copied, and laid over where the smoke is ---- */
@@ -126,7 +130,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const update = (dt) => {
     const goal = read(), at = calm ? Math.round(Math.max(0, goal.u)) : goal.u; u = u == null || calm ? at : u + (at - u) * (1 - Math.exp(-dt * 7)); if (Math.abs(at - u) < 1e-5) u = at;
     if (calm) opened = 1 - 0.9 * smooth(0.3, 0.5, Math.abs(goal.u - at)); else if (opened < 1) opened = Math.min(1, opened + dt / 1.1);
-    if (!calm) stepCursor(dt); placeCamera(); ray.setFromCamera(ndc.set(cursor.x, cursor.y), camera);
+    assembly.step(u, dt, calm); if (heldAt != null) assembly.clocks.setScalar(heldAt); if (!calm) stepCursor(dt); placeCamera(); ray.setFromCamera(ndc.set(cursor.x, cursor.y), camera);
     worlds.forEach((world, i) => {
       const on = Math.abs(u - i) < 0.97; world.group.visible = on; if (!on) return;
       // the cursor, seen from that world
@@ -153,7 +157,8 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   };
   const frame = (now) => {
     raf = 0; if (dead || !ready) return; const ms = now - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)); last = now;
-    if (!read().inView || document.hidden) return; if (!calm) { time += dt; judge(ms); }
+    const at = read(); if (!at.inView && at.u < 0) { u = null; assembly.step(-1, 0, calm); } // back up at the hero: the first world is built anew next time
+    if (!at.inView || document.hidden) return; if (!calm) { time += dt; judge(ms); }
     update(dt); draw(); if (!calm || themePreview.on) raf = requestAnimationFrame(frame);
   };
   const wake = () => { if (!raf && ready && !dead) { last = performance.now() - 16; raf = requestAnimationFrame(frame); } };
@@ -167,7 +172,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
 
   // built one world per task, so the page stays responsive meanwhile
   (async () => {
-    for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.shift ??= [0, 0]; world.group.position.set(world.shift[0], 0, world.shift[1] - i * GAP); world.group.rotation.y = world.turn ?? TURN; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); worlds.push(world); }
+    for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.shift ??= [0, 0]; world.group.position.set(world.shift[0], 0, world.shift[1] - i * GAP); world.group.rotation.y = world.turn ?? TURN; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); world.update(0, 0, local); assembly.prepare(world, i); worlds.push(world); }
     setLook(theme.current); resize(); u = null; update(0.001); worlds.forEach((x) => { x.group.visible = true; }); await gl.compileAsync(scene, camera); if (dead) return;
     draw(); // everything visible once: all buffers are on the graphics card before the visitor arrives
     ready = true; if (!read().inView) opened = 1; ro.observe(host); onReady(); now(); wake();
@@ -177,10 +182,10 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     wake,
     dispose() {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); offTheme(); on.forEach(([t, n, f]) => t.removeEventListener(n, f)); canvas.removeEventListener("webglcontextlost", lost);
-      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); floor.material.dispose(); Object.values(envs).forEach((e) => e.dispose()); picture.dispose(); key.shadow.dispose?.();
+      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); assembly.dispose(); floor.material.dispose(); Object.values(envs).forEach((e) => e.dispose()); picture.dispose(); key.shadow.dispose?.();
       smoke.map?.dispose(); smoke.shot?.dispose(); smoke.quad.material.dispose(); smoke.quad.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove();
     },
   };
-  if (import.meta.env.DEV) window.__worlds = { stage, gl, scene, camera, worlds, FLIGHT, info: () => ({ scale, u, calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: gl.getPixelRatio() }), bench: (n = 60) => { const px = new Uint8Array(4), c = gl.getContext(), t = performance.now(); for (let i = 0; i < n; i++) { time += 0.016; update(0.016); draw(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); } return (performance.now() - t) / n; } };
+  if (import.meta.env.DEV) window.__worlds = { stage, assembly, hold: (seconds) => { heldAt = seconds; /* every world stays at that moment of its building; null lets go */ }, gl, scene, camera, worlds, FLIGHT, info: () => ({ scale, u, calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: gl.getPixelRatio() }), bench: (n = 60) => { const px = new Uint8Array(4), c = gl.getContext(), t = performance.now(); for (let i = 0; i < n; i++) { time += 0.016; update(0.016); draw(); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); } return (performance.now() - t) / n; } };
   return stage;
 }
