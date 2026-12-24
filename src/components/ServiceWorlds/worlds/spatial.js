@@ -128,7 +128,7 @@ export function createSpatial(M, low) {
   const lean = new Springs(panes.length * 3, 20, 7), look = new Springs(2, 9, 5);
 
   // solid geometry in the distance gives the space its depth
-  const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { spins: true, y, i, ink: ["stone", "oak", "teal"][k] }; group.add(m); return m; });
+  const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { spins: "tumbles", y, i, ink: ["stone", "oak", "teal"][k] }; group.add(m); return m; });
 
   // a plane of light reading the space, front to back
   const scan = new THREE.Mesh(frame(6.6, 4.3, 0.3, 0.03, 0.02), M.edge); scan.position.copy(centre); group.add(scan); for (const o of [cage, ...rings, scan]) o.userData.thin = true;

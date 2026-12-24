@@ -93,12 +93,12 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   };
 
   const pos = new THREE.Vector3(), aim = new THREE.Vector3(), dir = new THREE.Vector3(), side = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  const placeCamera = () => {
+  const placeCamera = (plain = false) => { // plain: as it stands once everything is built and the cursor rests
     const tall = w / h < 0.85, c = clamp01(u / 3), e = Math.max(0, -u); path.getPoint(c, pos); gaze.getPoint(c, aim);
     const at = Math.min(2, Math.floor(c * 3)), k = smooth(0, 1, c * 3 - at), room = mix(TALL[at], TALL[at + 1], k), back = mix(BACK[at], BACK[at + 1], k);
     const fit = back * (tall ? room * mix(1.5, 1.12, clamp01((w / h - 0.42) / 0.4)) : Math.max(1, 1.42 / (w / h))); // narrow screens step back
     dir.subVectors(pos, aim); const dist = dir.length(); dir.multiplyScalar(1 / dist);
-    const lift = (1 - smooth(0, 1, assembly.built(0))) * smooth(0.3, 0, Math.max(0, u)); // the first world is seen from a little higher and farther while it is built; to the others the camera flies in anyway (and higher up it would meet the clouds)
+    const lift = plain ? 0 : (1 - smooth(0, 1, assembly.built(0))) * smooth(0.3, 0, Math.max(0, u)); // the first world is seen from a little higher and farther while it is built; to the others the camera flies in anyway (and higher up it would meet the clouds)
     const az = Math.atan2(dir.x, dir.z) + cursor.ox * 0.13 + Math.sin(time * 0.13) * 0.02, el = Math.min(1.2, Math.max(0.03, Math.asin(dir.y) - cursor.oy * 0.065 + Math.sin(time * 0.17 + 1) * 0.01 + 0.17 * lift)), d = dist * fit * (1 + 0.16 * lift) + e * 9;
     const shot = { aim, az, el, d, far: d - dist, sx: tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy: tall ? 0.15 : 0.015 }; words?.steer(shot, u, camera, cursor, w, h); // after the last world: up, and over the words
     const flat = Math.cos(shot.el) * shot.d; camera.position.set(aim.x + Math.sin(shot.az) * flat, Math.max(1.1, aim.y + Math.sin(shot.el) * shot.d), aim.z + Math.cos(shot.az) * flat); camera.lookAt(aim);
@@ -112,7 +112,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   const A = { p: new THREE.Vector3() }, B = { p: new THREE.Vector3() }, mid = new THREE.Vector3();
   /* The cube visits every object of a world (tour.js). It sets out once the world stands, from the middle each time;
      the way is laid for what this window shows. */
-  const plan = (i) => { const was = u; u = i; placeCamera(); tours[i].plan(camera); u = was; placeCamera(); tours[i].shape = w / h; tours[i].time = 0; };
+  const plan = (i) => { const was = u, { ox, oy } = cursor; u = i; cursor.ox = cursor.oy = 0; placeCamera(true); tours[i].plan(camera); u = was; Object.assign(cursor, { ox, oy }); placeCamera(); tours[i].shape = w / h; tours[i].time = 0; };
   const stepTours = (dt) => tours.forEach((tour, i) => {
     const d = Math.abs(u - i); if (d >= 0.97) { tour.time = 0; return; } if (!tour.shape || Math.abs(tour.shape - w / h) > 0.02) plan(i);
     if (!calm && d < 0.35 && assembly.built(i) >= 1) tour.time += dt;
