@@ -16,7 +16,7 @@ const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Eule
 
 /** Collects many still parts, each with its own tone, into one mesh. `seg`: 1 = lighter geometry. */
 export class Build {
-  constructor(low) { this.seg = low ? 1 : 2; this.parts = []; this.m = new THREE.Matrix4(); }
+  constructor(low, { led = false } = {}) { this.led = led; this.seg = low ? 1 : 2; this.parts = []; this.m = new THREE.Matrix4(); }
   /** Runs `fn` with everything placed and turned relative to a point. */
   in(x, y, z, turn, fn) { const old = this.m; this.m = old.clone().multiply(m4.compose(v4.set(x, y, z), q4.setFromEuler(e4.set(0, turn, 0)), one)); fn(); this.m = old; return this; }
   add(geometry, tone = 1) {
@@ -58,6 +58,7 @@ export function platform(b, rnd, x, z, w, d, y, h, { tone = 0.96 } = {}) {
   if (h > 1.05) seams.unshift(...(h > 2.6 ? [0.55] : [h - lid - 0.34, h - lid - 0.17]));
   b.one(() => {
     b.slab(x, y, z, w, h, d, tone, r, Math.min(0.13, h * 0.3), seams);
+    if (b.led && seams.length) { const { ink } = b; b.as("led").add(loft(w - 0.05, d - 0.05, r - 0.025, [[0, h - lid - 0.024], [0, h - lid + 0.024]]).translate(x, y, z), 1); b.ink = ink; } // a strip of light in the seam
     if (y === 0 && h > 0.75 && least > 2.4) { if (rnd() < 0.5) vents(b, base, "x", -0.24); else socket(b, base, "z", -0.2, 0.12); }
   });
   return base;
@@ -91,12 +92,12 @@ export function cloud(M, low, seed, s = 1) {
 }
 
 /** An office block: a rounded tower on a slab. Long slots on the front, two handles or slots on the side, a perforated roof. */
-export function building(b, rnd, x, z, y, w, d, h, { cols = 4, tone = 0.97 } = {}) {
-  const top = y + 0.24 + h, handles = rnd() < 0.55, rows = Math.max(1, Math.round((h - 0.9) / 0.62)), n = cols + 1, wall = ["brick", "sand", "teal", "slate"][Math.round(w * 13 + h * 7) % 4];
+export function building(b, rnd, x, z, y, w, d, h, { cols = 4, tone = 0.97, wall = ["brick", "sand", "teal", "slate"][Math.round(w * 13 + h * 7) % 4] } = {}) {
+  const top = y + 0.24 + h, handles = rnd() < 0.55, rows = Math.max(1, Math.round((h - 0.9) / 0.62)), n = cols + 1;
   b.one(() => {
     b.as("trim").slab(x, y, z, w + 0.36, 0.24, d + 0.36, 0.97, 0.42).as(wall).slab(x, y + 0.24, z, w, h, d, tone, 0.34, 0.1, [0.42, h - 0.4]).as("window");
     for (let r = 0; r < rows; r++) { const yy = y + 0.95 + r * 0.62, l = w * (r % 3 === 1 ? 0.38 : 0.56); b.box(x - w * 0.28 + l / 2, yy, z + d / 2, l, 0.13, 0.09, 0.9, 0.04); if (!handles || h < 2.2) b.box(x + w / 2, yy, z + d * 0.28 - (d * 0.56 - l) / 2, 0.09, 0.13, l, 0.9, 0.04); }
-    b.as("trim"); if (handles && h >= 2.2) for (const s of [-0.16, 0.16]) { const X = x + w / 2, Z = z + s * d, y0 = y + 0.85, y1 = top - 0.7; b.add(tube(new Route(fillet([[-0.02, y0], [0.17, y0], [0.17, y1], [-0.02, y1]].map(([o, q]) => new THREE.Vector3(X + o, q, Z)), 0.16)), 0.055), 0.99); }
+    b.as("pipe"); if (handles && h >= 2.2) for (const s of [-0.16, 0.16]) { const X = x + w / 2, Z = z + s * d, y0 = y + 0.85, y1 = top - 0.7; b.add(tube(new Route(fillet([[-0.02, y0], [0.17, y0], [0.17, y1], [-0.02, y1]].map(([o, q]) => new THREE.Vector3(X + o, q, Z)), 0.16)), 0.055), 0.99); }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) b.add(new THREE.CircleGeometry(0.045, 10).rotateX(-Math.PI / 2).translate(x + (i / (n - 1) - 0.5) * w * 0.52, top + 0.006, z + (j / (n - 1) - 0.5) * d * 0.52), 0.5);
   });
 }
@@ -130,9 +131,9 @@ export function toPlan(c) { for (const k of ["o", "d", "ground"]) plan[k].copy(c
 /* ---- cubes set in the ground that swell under the cursor ---- */
 /** `spots`: [x, y, z, size]. They breathe a little by themselves. */
 export class Field {
-  constructor(M, spots, seed = 9) {
+  constructor(M, spots, seed = 9, shape = new RoundedBoxGeometry(1, 1, 1, 2, 0.07)) {
     const rnd = random(seed); this.items = spots.map(([x, y, z, s]) => ({ p: [x, y + s / 2, z], y: y + s / 2, s, tone: 0.8 + rnd() * 0.12, ph: rnd() * 6 }));
-    this.swarm = new Swarm(new RoundedBoxGeometry(1, 1, 1, 2, 0.07), M.body, this.items); this.mesh = this.swarm.mesh; this.rise = new Springs(spots.length, 26, 7);
+    this.swarm = new Swarm(shape, M.body, this.items); this.mesh = this.swarm.mesh; this.rise = new Springs(spots.length, 26, 7);
   }
   update(t, dt, cursor) {
     const g = cursor.ground; this.items.forEach((it, i) => { const dx = it.p[0] - g.x, dz = it.p[2] - g.z, f = cursor.power > 0.002 ? Math.exp(-(dx * dx + dz * dz) / 5) * cursor.power : 0; it.p[1] = it.y + this.rise.to(i, f * 0.5, dt) + (Math.sin(t * 0.6 + it.ph) - 1) * 0.03; });

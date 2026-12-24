@@ -32,7 +32,7 @@ const place = `{ int i = grabSlot(); if (i >= 0) { mat4 m = grabPlace(); vec3 c 
 export function createGrab(canvas, camera, { calm, clocks, onGrab }) {
   const uniforms = { uGrabbed: { value: 0 }, uGrabAt: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) }, uGrabBy: { value: Array.from({ length: SLOTS }, () => new THREE.Vector3()) }, uGrabTurn: { value: Array.from({ length: SLOTS }, () => new THREE.Vector3()) } };
   const things = [null], meshes = [], active = [], seen = new Set(); // things[id]; id 0: cannot be taken
-  let held = null, place0 = 0, u = 0, visible = [];
+  let held = null, skip = null, place0 = 0, u = 0, visible = [];
   const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), box = new THREE.Box3(), UP = new THREE.Vector3(0, 1, 0);
 
   const patch = (material) => {
@@ -78,14 +78,14 @@ export function createGrab(canvas, camera, { calm, clocks, onGrab }) {
   const aim = () => { const r = canvas.getBoundingClientRect(); caster.setFromCamera(ndc.set(((pointer.x - r.left) / r.width) * 2 - 1, 1 - ((pointer.y - r.top) / r.height) * 2), camera); return caster.ray; };
   /** Nearest hit among the meshes; `only`: just this object, otherwise all that are in their place. */
   const cast = (only, best) => {
-    const take = (id, point, vertex, entry) => {
-      const t = things[id]; if (!t || (only ? t !== only : t.on)) return; const d = point.distanceTo(caster.ray.origin) + (t.root.userData.thin ? 1e3 : 0); if (best && d >= best.d) return;
+    const take = (id, point, vertex, entry, face) => {
+      const t = things[id]; if (!t || t === skip || (only ? t !== only : t.on)) return; const d = point.distanceTo(caster.ray.origin) + (t.root.userData.thin ? 1e3 : 0); if (best && d >= best.d) return;
       const due = entry.mesh.geometry.attributes.aDue; if (entry.world >= 0 && entry.world < 4 && clocks.getComponent(entry.world) < due.getX(vertex) + due.getY(vertex)) return; // not built yet
-      best = { t, d, point: point.clone().add(only ? only.by : v.set(0, 0, 0)) };
+      best = { t, d, point: point.clone().add(only ? only.by : v.set(0, 0, 0)), entry, face, vertex };
     };
     for (const entry of meshes) {
       const { mesh, world, ids, pieces } = entry; if (world >= 0 && !visible.includes(world)) continue; if (only && !only.meshes.has(mesh)) continue;
-      if (!pieces?.length) { if (mesh.isInstancedMesh) mesh.boundingSphere = null; for (const h of caster.intersectObject(mesh, false)) { const i = h.instanceId ?? h.face.a; take(ids[i], h.point, i, entry); } continue; }
+      if (!pieces?.length) { if (mesh.isInstancedMesh) mesh.boundingSphere = null; for (const h of caster.intersectObject(mesh, false)) { const i = h.instanceId ?? h.face.a; take(ids[i], h.point, i, entry, h.face); } continue; }
       local.copy(caster.ray).applyMatrix4(inv.copy(mesh.matrixWorld).invert()); const p = mesh.geometry.attributes.position;
       for (const [from, count, id, bounds] of pieces) { if (!local.intersectsBox(bounds)) continue; for (let i = from; i < from + count; i += 3) if (local.intersectTriangle(a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2), true, v)) take(id, v.clone().applyMatrix4(mesh.matrixWorld), i, entry); }
     }
@@ -96,6 +96,16 @@ export function createGrab(canvas, camera, { calm, clocks, onGrab }) {
     for (const t of active) { const from = caster.ray.origin; from.sub(t.by); best = cast(t, best); from.add(t.by); } // caught again on its way back
     return best;
   };
+
+  /** The first thing a ray meets within `far`, and which way its surface faces there; `but`: passed over. */
+  const trace = (ray, far, but) => {
+    caster.ray.copy(ray); caster.far = far; skip = but; const best = cast(null, null); caster.far = Infinity; skip = null; if (!best || best.point.distanceTo(ray.origin) > far) return null;
+    const { mesh } = best.entry, p = mesh.geometry.attributes.position, i = best.vertex; best.normal = new THREE.Vector3();
+    if (best.face) best.normal.copy(best.face.normal); else THREE.Triangle.getNormal(a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2), best.normal);
+    if (mesh.isInstancedMesh) { mesh.getMatrixAt(i, m); best.normal.transformDirection(m); } best.normal.transformDirection(mesh.matrixWorld); return best;
+  };
+  /** The matrix an object moves with by itself: that of its group, or of its instance. */
+  const frame = (t) => { if (t.instance == null) return own.copy(t.root.matrixWorld); t.root.getMatrixAt(t.instance, own); return own.premultiply(t.root.matrixWorld); }, own = new THREE.Matrix4();
 
   /** What is at a place in the window. Not while something is held. */
   const look = (x, y) => { pointer.x = x; pointer.y = y; return visible.length ? pick() : null; };
@@ -147,7 +157,7 @@ export function createGrab(canvas, camera, { calm, clocks, onGrab }) {
     uniforms.uGrabbed.value = active.length; active.forEach((t, i) => { uniforms.uGrabAt.value[i].set(t.pivot.x, t.pivot.y, t.pivot.z, t.id); uniforms.uGrabBy.value[i].copy(t.by); uniforms.uGrabTurn.value[i].copy(t.turn); });
   };
   return {
-    prepare, step, things, active, pick: look, carry,
+    prepare, step, things, active, pick: look, carry, trace, frame,
     get held() { return held; }, get busy() { return active.length > 0; },
     dispose() { on.forEach(([t, n, f]) => t.removeEventListener(n, f)); },
   };

@@ -76,42 +76,6 @@
   color: var(--text-primary);
 }
 
-/* where you are, and a way to jump there */
-.worlds__rail {
-  position: absolute;
-  right: clamp(10px, 2vw, 34px);
-  bottom: clamp(38px, 9vh, 110px);
-  display: grid;
-}
-.worlds__rail button {
-  display: grid;
-  place-items: center end;
-  width: 44px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.worlds__rail span {
-  width: 14px;
-  height: 2px;
-  background: var(--text-strong);
-  opacity: 0.45;
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
-}
-.worlds__rail button:hover span {
-  width: 24px;
-}
-.worlds__rail button[aria-current] span {
-  width: 36px;
-  opacity: 1;
-}
-.worlds__rail button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
 /* version 1 or 2 of the worlds */
 .worlds__versions {
   position: absolute;
@@ -179,10 +143,6 @@
   .worlds__title {
     font-size: clamp(38px, 11.4vw, 92px);
   }
-  .worlds__rail {
-    right: 6px;
-    bottom: 50%;
-  }
   .worlds__versions {
     right: 0;
     bottom: calc(50% - 40px);
@@ -206,7 +166,6 @@
   visibility: visible;
 }
 @media (prefers-reduced-motion: reduce) {
-  .worlds__rail span,
   .worlds__versions button {
     transition: none;
   }

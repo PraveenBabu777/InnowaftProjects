@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { whenRevealed } from "../../loading/readiness";
-import { glideTo } from "../../scroll/smoothScroll";
 import { coverBackground } from "../fluid/backgroundCover";
 import { finale, services } from "./content";
 import { createWordSmoke } from "./wordSmoke";
@@ -44,7 +43,7 @@ export const canShowWorlds = () => {
 };
 
 export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold: screens the last world stays put while the services book fades in over it
-  const root = useRef(null), host = useRef(null), pin = useRef(null), panels = useRef([]), marks = useRef([]), stage = useRef(null), action = useRef(null), smoke = useRef(null), height = useRef(vp.h);
+  const root = useRef(null), host = useRef(null), pin = useRef(null), panels = useRef([]), stage = useRef(null), action = useRef(null), smoke = useRef(null), height = useRef(vp.h);
   const [load, setLoad] = useState(false), [version, setVersion] = useState(firstVersion);
   height.current = vp.h;
 
@@ -63,7 +62,6 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
       else { el.style.opacity = a.toFixed(3); el.style.visibility = a > 0.002 ? "visible" : "hidden"; }
       el.style.transform = calm ? "" : `translate3d(0, ${(-d * height.current * 0.42).toFixed(1)}px, 0)`;
     });
-    const now = Math.round(at); marks.current.forEach((el, i) => { if (!el) return; if (i === now) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); });
     // the button is painted on the ground; the link lies exactly over it
     const link = action.current; if (!link) return; link.style.visibility = button ? "visible" : "hidden"; if (!button) return;
     const w = pin.current.clientWidth, h = height.current; Object.assign(link.style, { width: `${(button.w * w).toFixed(1)}px`, height: `${(button.h * h).toFixed(1)}px`, transform: `translate3d(${(button.l * w).toFixed(1)}px, ${(button.t * h).toFixed(1)}px, 0)` });
@@ -109,7 +107,6 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
     return () => { cancelAnimationFrame(raf); removeEventListener("scroll", kick); coverBackground(false); };
   }, [live, read, paint, vp.h]);
 
-  const go = (i) => { const el = root.current; if (el) glideTo(el.getBoundingClientRect().top + scrollY + i * STEP * vp.h); };
   const choose = (v) => {
     setVersion(v); try { localStorage.setItem(KEY, v); } catch { /* private mode */ }
     const url = new URL(location.href); if (url.searchParams.has("worlds")) { url.searchParams.set("worlds", v); history.replaceState(history.state, "", url); }
@@ -132,9 +129,6 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
         {services.map(panel)}
         <div className="worlds__name"><h3>{finale.title}</h3><p>{finale.text}</p></div>
         <a ref={action} className="worlds__action" href={finale.href} aria-label={finale.action} onPointerEnter={() => stage.current?.hover(true)} onPointerLeave={() => stage.current?.hover(false)} onFocus={() => stage.current?.hover(true)} onBlur={() => stage.current?.hover(false)} />
-        <nav className="worlds__rail" aria-label="Services">
-          {services.map((s, i) => <button key={s.id} ref={(el) => { marks.current[i] = el; }} type="button" onClick={() => go(i)} aria-label={s.title.join(" ")}><span /></button>)}
-        </nav>
         <div className="worlds__versions" role="group" aria-label="Version of the 3D worlds">
           {Object.keys(STAGES).map((v) => <button key={v} type="button" aria-pressed={v === version} aria-label={`Version ${v.slice(1)}`} onClick={() => choose(v)}>{v.toUpperCase()}</button>)}
         </div>

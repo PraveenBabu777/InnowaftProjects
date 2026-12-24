@@ -43,6 +43,7 @@ export function createAssembly(gap) {
     const home = group.matrixWorld.clone().invert(); (world.hero ?? []).forEach((o) => o.traverse((x) => { if (x.isMesh) hero.set(x, hero.size); }));
     const due = (p, height, mesh) => { // when, and for how long
       const late = hero.has(mesh), start = Math.hypot(p.x, p.z) * OUTWARD + Math.max(0, p.y) * UPWARD + (late ? HERO + Math.min(0.9, hero.get(mesh) * 0.03) : rnd() * LOOSE) + (mesh.userData.after ?? 0);
+      if (mesh.userData.lamp) return [start + 0.95, 0.02]; // a light: it is switched on where it is, once what carries it has landed
       return [start, 0.42 + Math.min(6, height) * 0.15];
     };
     group.traverse((mesh) => {
