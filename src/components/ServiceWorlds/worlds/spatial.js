@@ -119,7 +119,7 @@ export function createSpatial(M, low) {
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const [a, b, c] = [x * S[0], y * S[1], z * S[2]]; box.push(slab(L, T, T, a - (x * L) / 2, b, c), slab(T, L, T, a, b - (y * L) / 2, c), slab(T, T, L, a, b, c - (z * L) / 2)); }
   const cage = new THREE.Mesh(merge(box), M.ink), rings = [[4.3, 0.035, 1.42, 0.1], [4.75, 0.025, 1.72, -0.07]].map(([r, w, tilt, v]) => {
     const parts = [new THREE.TorusGeometry(r, w, 6, 160)]; for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2, l = i % 6 ? 0.08 : 0.2; parts.push(slab(l, 0.03, 0.03).translate(r + l / 2 + 0.04, 0, 0).rotateZ(a)); }
-    const g = new THREE.Group(), m = new THREE.Mesh(merge(parts), M.pale); m.castShadow = true; g.add(m); g.rotation.x = tilt; g.position.copy(centre); g.userData = { m, v, tilt, ink: "orange" }; group.add(g); return g;
+    const g = new THREE.Group(), m = new THREE.Mesh(merge(parts), M.pale); m.castShadow = true; m.userData.spins = true; g.add(m); g.rotation.x = tilt; g.position.copy(centre); g.userData = { m, v, tilt, ink: "orange" }; group.add(g); return g;
   });
   cage.castShadow = true; cage.userData.ink = "gold"; cage.position.copy(centre); group.add(cage);
 
@@ -128,13 +128,13 @@ export function createSpatial(M, low) {
   const lean = new Springs(panes.length * 3, 20, 7), look = new Springs(2, 9, 5);
 
   // solid geometry in the distance gives the space its depth
-  const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { y, i, ink: ["stone", "oak", "teal"][k] }; group.add(m); return m; });
+  const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { spins: true, y, i, ink: ["stone", "oak", "teal"][k] }; group.add(m); return m; });
 
   // a plane of light reading the space, front to back
   const scan = new THREE.Mesh(frame(6.6, 4.3, 0.3, 0.03, 0.02), M.edge); scan.position.copy(centre); group.add(scan); for (const o of [cage, ...rings, scan]) o.userData.thin = true;
 
   return {
-    group, turn: 0, hero: [rig, cage, ...rings, scan],
+    group, cube: 0.3, turn: 0, hero: [rig, cage, ...rings, scan],
     update(t, dt, cursor) {
       model.update(t, dt, toPlan(cursor));
       const lx = look.to(0, cursor.x * cursor.power, dt), ly = look.to(1, cursor.y * cursor.power, dt);
@@ -145,7 +145,5 @@ export function createSpatial(M, low) {
       solids.forEach((m, i) => { m.rotation.set(t * 0.07 + i, t * 0.09 + i * 2, 0); m.position.y = m.userData.y + Math.sin(t * 0.3 + i * 1.4) * 0.25; });
       const f = (t * 0.09) % 2, s = f < 1 ? f : 2 - f; scan.position.z = -3.4 + s * s * (3 - 2 * s) * 6.8;
     },
-    /** The bright cube is the tracked anchor: it circles the headset on the measuring ring. */
-    thread(t, out) { const a = t * 0.32 + 0.6; out.p.set(Math.cos(a) * 4.3, 0, Math.sin(a) * 4.3).applyAxisAngle(X, -0.22).add(centre); out.size = 0.3; out.squash = 1; out.turn = t * 0.8; },
   };
 }

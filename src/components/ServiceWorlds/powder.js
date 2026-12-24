@@ -1,9 +1,8 @@
-/* A click on the leading red cube makes it burst into red pigment powder, like a high-speed photograph of one:
-   a dense cloud thrown out in uneven plumes, thousands of fine grains, and crumbs of broken pigment. The air stops
-   the fine powder almost at once and it hangs there; the crumbs fly on and fall. All of it comes down on whatever
-   stands around, lies there as a dusting, and after a while blows together into the same cube again, wherever its
+/* A click on the leading red cube makes it burst into very soft red powder, like a puff of talcum: airy billows
+   that open slowly and thin out, a haze of fine feather-edged grains, and a few specks hardly larger than those.
+   It hangs in the air and sinks slowly. All of it comes down on whatever stands around, lies there as a faint dusting, and after a while blows together into the same cube again, wherever its
    path has taken it meanwhile: stage.js moves it on as always.
-   Three things are drawn: clouds (soft sheets eaten away by grain), grains (points) and crumbs (small lit stones).
+   Three things are drawn: clouds (soft, thin sheets), grains (blurred points) and crumbs (tiny lit specks).
    What the powder lands on is read once per burst: the scene seen from above, as heights and object numbers
    (`survey`). So it meets tops and walls alike, and goes along with an object that moves. The finest dusting is part
    of the surfaces' own shaders (`coat`). With no powder about, the shaders change nothing. */
@@ -12,7 +11,7 @@ import { clamp01, mix, random, smooth } from "./kit";
 
 const REST = 5.4; // seconds from the burst until the powder starts to gather
 const LIFT = 1.1, SPREAD = 1.1; // how long one grain takes back, and over how long they set off
-const UNIT = 0.42, REACH = 4.1; // for a cube of UNIT the plumes reach this far; larger ones burst larger
+const UNIT = 0.42, REACH = 1.5; // for a cube of UNIT the plumes reach this far; larger ones burst larger
 const CELLS = 256; // the survey: cells along each side
 const NEAR = { mouse: 14, touch: 26 }, STILL = 6; // px around the small moving cube that still count as on it; px the pointer may move in a click
 const MOVES = 12; // powdered objects that can be off the place they had at the burst
@@ -43,8 +42,8 @@ const coat = `
     if (uCoat <= 0.) return 0.; vec2 at = vec2(vPowderAt.x - uField.x, uField.y - vPowderAt.z) / uField.z + .5; if (min(at.x, at.y) < 0. || max(at.x, at.y) > 1.) return 0.;
     vec2 d = texture2D(uDust, at).rg; if (max(d.r, d.g) <= .002) return 0.;
     vec2 off = abs(vPowderAt.y - texture2D(uTops, at).rg); d *= 1. - smoothstep(.07, .2, off); vec3 face = cross(dFdx(vPowderAt), dFdy(vPowderAt)); d *= smoothstep(.45, .8, abs(face.y) / max(length(face), 1e-9)); // it lies on tops, not on walls
-    float grain = pNoise(vPowderAt * 4.3) * .3 + pNoise(vPowderAt * 15.) * .3 + pHash(floor(vPowderAt * 38.)) * .4;
-    return smoothstep(grain - .1, grain + .2, max(d.r, d.g) * 1.25 * uCoat - .06);
+    float drift = .65 + .5 * pNoise(vPowderAt * 3.1) + .2 * (pNoise(vPowderAt * 13.) - .5);
+    return .6 * (1. - exp(-max(d.r, d.g) * 2.2 * drift)) * uCoat; // a veil, no single grains
   }`;
 const coatVertex = `#include <project_vertex>
   { vec4 at = vec4(transformed, 1.);
@@ -54,7 +53,7 @@ const coatVertex = `#include <project_vertex>
     at = modelMatrix * at; for (int i = 0; i < uMoves; i++) if (abs(aGrab - uMoveId[i]) < .5) at = uMoveBack[i] * at; // to where it was at the burst
     vPowderAt = at.xyz; }`;
 const coatSurface = `{ float k = powderHere(); POWDER_ALPHA if (k > 0.) {
-      float t = .72 + .5 * pHash(floor(vPowderAt * 31.) + 7.); diffuseColor.rgb = mix(diffuseColor.rgb, uPowderInk * t, k); roughnessFactor = mix(roughnessFactor, 1., k); metalnessFactor *= 1. - k; totalEmissiveRadiance = mix(totalEmissiveRadiance, uPowderInk * t * .12, k); } }
+      float t = .95 + .15 * pNoise(vPowderAt * 9.); diffuseColor.rgb = mix(diffuseColor.rgb, uPowderInk * t, k); roughnessFactor = mix(roughnessFactor, 1., k); metalnessFactor *= 1. - k; totalEmissiveRadiance = mix(totalEmissiveRadiance, uPowderInk * t * .12, k); } }
   #include <lights_physical_fragment>`;
 const coatFlat = `diffuseColor.rgb = mix(diffuseColor.rgb, uPowderInk, powderHere());
   #include <alphamap_fragment>`;
@@ -73,7 +72,7 @@ const surveyFragment = `varying float vY, vId;
 
 /* ---- cloud and grains ---- */
 const tones = `uniform vec3 uInk; vec3 pigment(float l){ // from the shadow of the cloud to its lit side: always the same red
-    l = clamp(l, 0., 1.); return uInk * mix(.3, 1.2, smoothstep(0., .62, l)) + vec3(.42, .022, .02) * smoothstep(.55, 1., l); }`;
+    l = clamp(l, 0., 1.); return uInk * mix(.78, 1.15, smoothstep(0., .8, l)) + vec3(.3, .03, .03) * smoothstep(.5, 1., l); }`;
 const cloudVertex = `attribute vec4 aPuff, aLook; varying vec2 vUv; varying vec4 vLook; varying vec2 vSpin; varying float vWide, vY; uniform vec3 uSun; uniform vec4 uHeart; varying float vSide; varying vec2 vPlane;
   #include <fog_pars_vertex>
   void main(){ vUv = position.xy; vLook = aLook; float c = cos(aLook.x), s = sin(aLook.x); vSpin = vec2(c, s); vWide = aPuff.w;
@@ -88,13 +87,12 @@ const cloudFragment = `uniform sampler2D uNoise; uniform vec3 uSunSeen; uniform 
   void main(){
     float d = 1. - dot(vUv, vUv); if (d <= 0.) discard; vec2 at = vUv * vec2(vLook.w, 1.) * vWide, seed = vec2(vLook.y, fract(vLook.y * 7.13));
     vec2 bend = texture2D(uNoise, at * .11 + seed + uTime * .012).rg - .5;
-    float big = texture2D(uNoise, at * .16 + seed.yx + bend * .22).r, fine = texture2D(uNoise, at * vec2(.2, .85) + seed + bend * .3).g, grain = texture2D(uNoise, at * .19 + seed * 3.).b;
-    float thick = smoothstep(0., .75, d) * smoothstep(.16, .8, big * .75 + fine * .45) * 1.5 * vLook.z; // how much powder there is
-    float a = smoothstep(grain * .85 - .02, grain * .85 + .2, thick) * smoothstep(.04, .24, thick); // thin powder is single grains, not a tint
-    a *= .8 * smoothstep(0., .5, vY + .1); if (a < .004) discard;
+    float big = texture2D(uNoise, at * .16 + seed.yx + bend * .22).r;
+    float thick = d * d * (3. - 2. * d) * mix(.3, 1., smoothstep(.2, .8, big)) * vLook.z; // how much powder there is: fades out to nothing at the rim
+    float a = .19 * thick * smoothstep(0., .8, vY + .1); if (a < .003) discard;
     vec3 n = vec3(vUv.x * vSpin.x - vUv.y * vSpin.y, vUv.x * vSpin.y + vUv.y * vSpin.x, sqrt(d));
-    vec2 q = vPlane / (.3 + .7 * uOpen); float f = fold(q), lit = (f - fold(q + normalize(uSunSeen.xy) * .09)) * 1.25; // which way the folds face
-    float l = .5 + .2 * dot(n, uSunSeen) + vSide * .36 + lit + (f - .5) * .5 + (fine - .5) * .22 + (grain - .5) * .24;
+    vec2 q = vPlane / (.3 + .7 * uOpen); float f = fold(q), lit = (f - fold(q + normalize(uSunSeen.xy) * .09)) * .6; // which way the folds face
+    float l = .55 + .16 * dot(n, uSunSeen) + vSide * .26 + lit + (f - .5) * .3;
     gl_FragColor = vec4(pigment(l), a);
     #include <fog_fragment>
   }`;
@@ -103,14 +101,14 @@ const grainVertex = `attribute vec2 aGrain; attribute float aSize; uniform float
   void main(){ vec4 mvPosition = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;
     float px = aSize * uPx / -mvPosition.z, back = mvPosition.z < (viewMatrix * vec4(uHeart.xyz, 1.)).z ? 1. : 0.;
     if (aSize <= 0. || back != uSide) gl_Position = vec4(2., 2., 2., 1.); // half of them lie behind the cloud
-    gl_PointSize = max(px, 1.5) + .5; vA = min(1., px / 1.5); vA *= sqrt(vA); vSeed = aGrain.y; vTone = aGrain.x + .22 * clamp(dot(position - uHeart.xyz, uSun) / uHeart.w, -1., 1.); gl_Position.z -= .0004 * gl_Position.w;
+    px *= 2.8; gl_PointSize = max(px, 2.); vA = min(1., px / 2.); vA *= vA; vSeed = aGrain.y; vTone = aGrain.x + .22 * clamp(dot(position - uHeart.xyz, uSun) / uHeart.w, -1., 1.); gl_Position.z -= .0004 * gl_Position.w;
     #include <fog_vertex>
   }`;
 const grainFragment = `varying float vTone, vSeed, vA; ${tones}
   #include <fog_pars_fragment>
-  void main(){ vec2 p = gl_PointCoord * 2. - 1.; float t = atan(p.y, p.x) + vSeed * 40., r = .78 + .14 * sin(t * 2. + vSeed * 9.) + .1 * sin(t * 5. + vSeed * 23.); // no two alike, none round
-    float a = (1. - smoothstep(r - .3, r + .05, length(p))) * vA; if (a < .02) discard;
-    gl_FragColor = vec4(pigment(vTone - (p.x + p.y) * .16), a);
+  void main(){ vec2 p = gl_PointCoord * 2. - 1.; float d = max(0., 1. - dot(p, p)); // blurred all the way to the rim
+    float a = d * d * mix(.12, .32, vSeed) * vA; if (a < .004) discard;
+    gl_FragColor = vec4(pigment(vTone), a);
     #include <fog_fragment>
   }`;
 
@@ -139,7 +137,7 @@ function crumb(seed) {
 
 export function createPowder(gl, canvas, camera, scene, grab, cube, clocks, gap, low) {
   const ink = cube.material, id = cube.geometry.attributes.aGrab.array[0], self = grab.things[id];
-  const GRAINS = low ? 12000 : 22000, CRUMBS = low ? 360 : 720, PUFFS = low ? 110 : 190, ALL = GRAINS + CRUMBS, KINDS = 3;
+  const GRAINS = low ? 1500 : 2500, CRUMBS = low ? 6 : 9, PUFFS = low ? 28 : 40, ALL = GRAINS + CRUMBS, KINDS = 3;
   const rnd = (a = 0, b = 1) => a + Math.random() * (b - a), bell = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
 
   /* ---- shaders shared with the scene ---- */
@@ -229,14 +227,14 @@ export function createPowder(gl, canvas, camera, scene, grab, cube, clocks, gap,
     const plumes = PLUMES.map(([x, y, long, width, cloudy, grainy, crumby]) => {
       const a = Math.atan2(y, x * flip) + roll + rnd(-0.1, 0.1); let up = Math.sin(a); if (up < 0) up *= mix(0.12, 1, room); // close to the ground it is thrown along it
       const dir = new THREE.Vector3().addScaledVector(R, Math.cos(a)).addScaledVector(U, up + 0.12).addScaledVector(F, bell() * 0.55); dir.normalize();
-      return { dir, long: long * rnd(0.85, 1.12), width, cloudy, grainy, crumby, threads: Array.from({ length: 14 }, () => new THREE.Vector3(bell(), bell(), bell()).multiplyScalar(width * 1.25).add(dir)), angle: Math.atan2(dir.dot(U), dir.dot(R)) };
+      return { dir, long: long * rnd(0.85, 1.12), width, cloudy, grainy, crumby, threads: Array.from({ length: 14 }, () => new THREE.Vector3(bell(), bell(), bell()).multiplyScalar(width * 1.25 + 0.22).add(dir)), angle: Math.atan2(dir.dot(U), dir.dot(R)) };
     });
     const pickBy = (key) => { const sum = plumes.reduce((a, p) => a + p[key], 0); return () => { let r = Math.random() * sum; for (const p of plumes) if ((r -= p[key]) <= 0) return p; return plumes[0]; }; }, grainy = pickBy("grainy"), crumby = pickBy("crumby"), cloudy = pickBy("cloudy"), e = edge() * 0.5;
     for (let i = 0; i < ALL; i++) {
       const j = i * 3, big = i >= GRAINS, c = i - GRAINS, x = big ? Math.pow(Math.random(), 5) : Math.pow(Math.random(), 5), p = (big ? crumby : grainy)(); let far;
       if (Math.random() < (big ? 0.22 : 0.17)) { v.set(bell(), bell() + 0.15, bell()).normalize(); if (v.y < 0) v.y *= mix(0.2, 1, room); far = reach * rnd(0.3, 1.45); } // some goes anywhere
-      else { const th = p.threads[(Math.random() * p.threads.length) | 0]; v.set(bell(), bell(), bell()).multiplyScalar(p.width * (big ? 1.2 : rnd(0.15, 0.95))).add(th).normalize(); far = reach * p.long * (big ? rnd(0.35, 1.25) : Math.pow(Math.random(), 0.62) * 1.08); }
-      wide[i] = (big ? mix(0.03, 0.19, x) : mix(0.02, 0.075, x)) * Math.pow(k, 0.5); drag[i] = big ? mix(3.4, 1.9, x) : mix(7, 3.6, x) * rnd(0.85, 1.15); fall[i] = big ? 9.5 : mix(0.75, 2.6, Math.sqrt(x)) * drag[i] * rnd(0.8, 1.25);
+      else { const th = p.threads[(Math.random() * p.threads.length) | 0]; v.set(bell(), bell(), bell()).multiplyScalar(p.width * (big ? 1.2 : rnd(0.5, 1.6))).add(th).normalize(); far = reach * p.long * (big ? rnd(0.35, 1.25) : Math.pow(Math.random(), 0.62) * 1.08); }
+      wide[i] = (big ? mix(0.01, 0.026, x) : mix(0.012, 0.034, x)) * Math.pow(k, 0.5); drag[i] = big ? mix(3.4, 2.6, x) : mix(4.4, 2.8, x) * rnd(0.85, 1.15); fall[i] = big ? 5 : mix(0.4, 1, Math.sqrt(x)) * drag[i] * rnd(0.8, 1.25);
       const push = far * drag[i] * (big ? 0.85 : 1); for (let a = 0; a < 3; a++) { const o = rnd(-e, e); at[j + a] = here.getComponent(a) + o; speed[j + a] = v.getComponent(a) * push; } if (big) speed[j + 1] += 1.6;
       state[i] = FLY; age[i] = 0; wait[i] = rnd(0, SPREAD); owner[i] = 0; shown[i] = big ? 0 : wide[i]; aGrain.array[i * 2] = clamp01(0.55 + bell() * 0.4); aGrain.array[i * 2 + 1] = Math.random();
       const side = (Math.random() * 3) | 0; for (let a = 0; a < 3; a++) goal[j + a] = a === side ? (Math.random() < 0.5 ? -0.5 : 0.5) : rnd(-0.5, 0.5); // its place on the cube
@@ -245,9 +243,9 @@ export function createPowder(gl, canvas, camera, scene, grab, cube, clocks, gap,
     aGrain.needsUpdate = true;
     puff.forEach((o, i) => { // the heart of the cloud, and along each plume
       const core = i < PUFFS * 0.24, p = cloudy(), f = core ? rnd(0, 0.3) : Math.pow(Math.random(), 0.75);
-      if (core) v.set(bell(), bell() * 0.8 + 0.15, bell()).normalize(); else v.set(bell(), bell(), bell()).multiplyScalar(p.width * 0.75).add(p.dir).normalize();
-      o.far = reach * (core ? f : p.long * f); o.at.copy(here); o.drag = rnd(5, 7); o.v.copy(v).multiplyScalar(o.far * o.drag); o.angle = core ? rnd(0, 6.28) : p.angle + bell() * 0.25; o.aspect = core ? rnd(1, 1.25) : mix(1.25, 2, f); o.seed = Math.random();
-      o.wide = reach * (core ? rnd(0.2, 0.31) : mix(0.21, 0.12, f) * (0.65 + p.width * 2.2)); o.thick = core ? rnd(0.8, 1.05) : mix(1.05, 0.34, f * f) * rnd(0.75, 1.1); o.life = rnd(1.5, 3.1) * (core ? 1.05 : 1); o.sink = rnd(0.15, 0.55);
+      if (core) v.set(bell(), bell() * 0.8 + 0.15, bell()).normalize(); else v.set(bell(), bell(), bell()).multiplyScalar(p.width * 0.9 + 0.12).add(p.dir).normalize();
+      o.far = reach * (core ? f : p.long * f); o.at.copy(here); o.drag = rnd(2.8, 4); o.v.copy(v).multiplyScalar(o.far * o.drag); o.angle = core ? rnd(0, 6.28) : p.angle + bell() * 0.25; o.aspect = core ? rnd(1, 1.25) : mix(1.1, 1.4, f); o.seed = Math.random();
+      o.wide = reach * (core ? rnd(0.36, 0.56) : mix(0.4, 0.3, f) * (0.8 + p.width * 1.6)); o.thick = core ? rnd(0.8, 1.05) : mix(1.05, 0.34, f * f) * rnd(0.75, 1.1); o.life = rnd(2.4, 4.4) * (core ? 1.05 : 1); o.sink = rnd(0.08, 0.3);
     });
     shared.uHeart.value.set(here.x, here.y, here.z, reach); whole.value = 0; cube.layers.set(1); drawn.forEach((o) => { o.visible = true; }); // out of sight, and of the cursor's reach
     sheet.position.x = here.x; sheet.position.z = here.z; sheet.scale.set(field.size, 1, field.size);
@@ -284,7 +282,7 @@ export function createPowder(gl, canvas, camera, scene, grab, cube, clocks, gap,
     if (Math.abs(u - began) > 0.25) home = Math.min(home, t); // the camera is flying on: gather at once
     const dark = ink.emissiveIntensity > 0.3; shared.uInk.value.copy(ink.color).multiplyScalar(dark ? 0.66 : 1.5); shared.uInk.value.g *= dark ? 0.3 : 0.6; shared.uInk.value.b *= dark ? 0.4 : 0.7; /* the night red leans to orange once it is a cloud */ surface.uPowderInk.value.copy(shared.uInk.value).multiplyScalar(dark ? 0.85 : 0.72);
     for (const x of [crumbInk, sheetInk]) { x.emissive.copy(shared.uInk.value); x.emissiveIntensity = ink.emissiveIntensity * 0.4; } crumbInk.color.copy(shared.uInk.value); sheetInk.color.copy(surface.uPowderInk.value);
-    shared.uTime.value = t; shared.uOpen.value = 1 - Math.exp(-t * 6.5) + t * 0.03; shared.uSunSeen.value.copy(shared.uSun.value).transformDirection(camera.matrixWorldInverse); shared.uPx.value = camera.projectionMatrix.elements[5] * 0.5 * gl.domElement.height;
+    shared.uTime.value = t; shared.uOpen.value = 1 - Math.exp(-t * 3.4) + t * 0.03; shared.uSunSeen.value.copy(shared.uSun.value).transformDirection(camera.matrixWorldInverse); shared.uPx.value = camera.projectionMatrix.elements[5] * 0.5 * gl.domElement.height;
 
     // objects with powder on them, where they are off the place they had at the burst
     let moves = 0; for (const [which, o] of moved) {
@@ -311,7 +309,7 @@ export function createPowder(gl, canvas, camera, scene, grab, cube, clocks, gap,
       q.setFromAxisAngle(v.set(spin[c * 4], spin[c * 4 + 1], spin[c * 4 + 2]), turnAt[c]); kind.setMatrixAt((c / KINDS) | 0, now.compose(w.set(at[j], at[j + 1], at[j + 2]), q, s3.set(stretch[c * 3], stretch[c * 3 + 1], stretch[c * 3 + 2]).multiplyScalar(size)));
     } kinds.forEach((x) => { x.instanceMatrix.needsUpdate = true; });
 
-    cloud.visible = t < 3.6; if (cloud.visible) {
+    cloud.visible = t < 4.7; if (cloud.visible) {
       for (const o of puff) { const slow = Math.exp(-o.drag * dt); o.v.multiplyScalar(slow); o.at.addScaledVector(o.v, dt); o.at.y -= o.sink * dt * smooth(0.4, 1.6, t); o.deep = v.copy(o.at).applyMatrix4(camera.matrixWorldInverse).z; }
       order.sort((a, b) => a.deep - b.deep).forEach((o, i) => { const grown = 1 - Math.exp(-t * o.drag * 1.1); aPuff.array.set([o.at.x, o.at.y, o.at.z, o.wide * (0.12 + 0.88 * grown + 0.13 * t)], i * 4); aLook.array.set([o.angle, o.seed, o.thick * (1 - smooth(0.25, 1, t / o.life)) * (1 - smooth(0, 0.3, going)), o.aspect], i * 4); });
       aPuff.needsUpdate = aLook.needsUpdate = true;

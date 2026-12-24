@@ -1,12 +1,11 @@
 /* 01 Games: a miniature game world. The controller rests on a stepped stage in the middle; a castle,
    a portal, voxel trees and all the small things of play stand around it, joined by light paths,
-   and one bright cube, the player, keeps jumping along the course. */
+   and one bright cube, the player, keeps jumping over all of it. */
 import * as THREE from "three";
-import { BLACK, RUBBER, RoundedBoxGeometry, Swarm, face, mix, plate, random, slab, smooth } from "../kit";
+import { BLACK, RUBBER, RoundedBoxGeometry, Swarm, face, plate, random, slab } from "../kit";
 import { Build, FRONT, Field, Floater, Ground, at, blocks, cloud, platform, puck, sd, solid, stairs, topOf } from "../diorama";
 import { leafTree, turf, turfBlock } from "../greenery";
 
-const HOP = 1.25; // seconds per jump
 /** A few cubes of lawn on the floor; raised ones (y > 0) are steps of it. */
 function mound(b, rnd, x, z, y, n, s) {
   if (y > 0) { b.one(() => { for (let l = 0; l < n; l++) { const w = (n - l) * s; turf(b, x, y + l * s * 0.62, z, w, s * 0.6, w, w * 0.2); } }); return; }
@@ -112,32 +111,24 @@ export function createGames(M, low) {
     h.as("timber").box(0, -0.55, 0, 1.15, 1.1, 1.15, 0.9, 0.05).as("wood"); for (const s of [-1, 1]) for (const q of [-1, 1]) h.box(s * 0.53, -0.59, q * 0.53, 0.18, 1.18, 0.18, 0.99, 0.03); for (const y of [-0.59, 0.43]) for (const s of [-1, 1]) h.box(0, y, s * 0.53, 1.1, 0.16, 0.18, 0.98, 0.03).box(s * 0.53, y, 0, 0.18, 0.16, 1.1, 0.98, 0.03);
     h.box(0, 0.5, 0, 0.3, 0.14, 0.3, 0.9); const o = new THREE.Group(); o.add(h.mesh(M)); const [x, z] = P(-6.7, -8.2); float(o, x, 9, z, 0.2, { bob: 0.32, speed: 0.45, sway: 0.12, phase: 3 });
   }
-  const coin = new Build(low); coin.as("gold").add(new THREE.TorusGeometry(0.55, 0.12, 16, 56), 1).add(puck(0.5, 0.12, 0.03, 48).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0.8); const coinO = new THREE.Group(); coinO.add(coin.mesh(M)); for (const s of [-1, 1]) { const star = new THREE.Mesh(face(0.2, 0.46, 0.08, 0, 0, 0.075), M.ink); star.userData.ink = "shine"; star.rotation.y = s < 0 ? Math.PI : 0; coinO.add(star); } coinO.position.set(coinAt[0], coinAt[1] + 0.85, coinAt[2]); group.add(coinO);
+  const coin = new Build(low); coin.as("gold").add(new THREE.TorusGeometry(0.55, 0.12, 16, 56), 1).add(puck(0.5, 0.12, 0.03, 48).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0.8); const coinO = new THREE.Group(); coinO.add(coin.mesh(M)); for (const s of [-1, 1]) { const star = new THREE.Mesh(face(0.2, 0.46, 0.08, 0, 0, 0.075), M.ink); star.userData.ink = "shine"; star.rotation.y = s < 0 ? Math.PI : 0; coinO.add(star); } coinO.userData.spins = true; coinO.position.set(coinAt[0], coinAt[1] + 0.85, coinAt[2]); group.add(coinO);
   for (const [a, t, y, s, k] of [[-12, -9.5, 11.2, 1, 3], [1.6, -12, 11.4, 0.8, 5], [12, -10.5, 11, 0.9, 8], ...(low ? [] : [[-14.5, -12, 7.6, 0.9, 11]])]) { const [x, z] = P(a, t); float(cloud(M, low, k, s), x, y, z, FRONT + 0.25, { bob: 0.2, speed: 0.35, phase: k }); }
 
   // the course: tiles from the portal round the stage to the front steps
   const stops = [[-6.6, -2.2, 2.5], [-5.4, 0.6, 2.9], [-4.3, 2.7, 2.5], [-2.7, 4.6, 2.1], [-0.8, 5.9, 1.8], [1.3, 6.6, 1.5]].map(([a, t, y]) => { const [x, z] = P(a, t); return [x, y, z]; });
-  const bobAt = (i, t) => Math.sin(t * 0.8 + i * 1.3) * 0.06, course = new Swarm(turfBlock(1, 0.3, 1, low), M.pale, stops.map((p, i) => ({ p, bob: [0.06, 0.8, i * 1.3] }))), under = new Swarm(new RoundedBoxGeometry(0.56, 0.3, 0.56, 2, 0.05), M.mid, stops.map((p, i) => ({ p: [p[0], p[1] - 0.28, p[2]], bob: [0.06, 0.8, i * 1.3] }))); course.mesh.userData.grab = under.mesh.userData.grab = (i) => `tile ${i}`; course.mesh.userData.ink = "moss"; group.add(course.mesh, under.mesh);
+  const course = new Swarm(turfBlock(1, 0.3, 1, low), M.pale, stops.map((p, i) => ({ p, bob: [0.06, 0.8, i * 1.3] }))), under = new Swarm(new RoundedBoxGeometry(0.56, 0.3, 0.56, 2, 0.05), M.mid, stops.map((p, i) => ({ p: [p[0], p[1] - 0.28, p[2]], bob: [0.06, 0.8, i * 1.3] }))); course.mesh.userData.grab = under.mesh.userData.grab = (i) => `tile ${i}`; course.mesh.userData.ink = "moss"; group.add(course.mesh, under.mesh);
 
   // cables from base to base, and blocks that answer the cursor
   const ground = new Ground(M, group, low, [[[coinAt.base, "x", 0], [stage, "z", -0.15]], [[flagAt.base, "z", 0], [boxAt.base, "z", 0]], [[stage, "x", -0.1], [phonesAt.base, "z", 0]], [[boxAt.base, "x", 0], [phonesAt.base, "x", 0]], [[screenAt.base, "z", 0], [stage, "x", -0.35]]], { seed: 3 });
   const spots = []; for (let i = 0; i < (low ? 12 : 22); i++) { const [x, z] = P((rnd() - 0.42) * 26, (rnd() - 0.4) * 24); if (Math.abs(x) < 5.6 && Math.abs(z) < 5.6 || Math.hypot(x - cx, z - cz) < 5.6) continue; const s = 0.3 + rnd() ** 2 * 0.6; spots.push([x, -s * 0.15, z, s]); }
   const field = new Field(M, spots, 9, turfBlock(1, 1, 1, low, 0.1)); field.mesh.userData.ink = "moss"; group.add(field.mesh);
 
-  const top = (i, t) => stops[i][1] + bobAt(i, t) + 0.15;
   return {
-    group, shift: [0.7, -4.5], hero: [pad],
+    group, cube: 0.44, shift: [0.7, -4.5], hero: [pad],
     update(t, dt, cursor) {
       floats.forEach((f) => f.update(t, dt, cursor)); flags.forEach((f) => f.update(t)); course.update(t, dt, cursor); under.update(t, dt, cursor); ground.update(t, dt, cursor); field.update(t, dt, cursor);
       coinO.rotation.y = t * 0.8; coinO.position.y = coinAt[1] + 0.85 + Math.sin(t * 1.1) * 0.08;
       invader.position.x = Math.round(Math.sin(t * 0.7) * 4) * px2 * 0.8; invader.position.y = Math.floor(t * 1.6) % 2 ? 0.06 : 0;
-    },
-    /** Where the bright cube is: jumping along the course and back. */
-    thread(t, out) {
-      const beat = t / HOP, last = stops.length - 1, step = Math.floor(beat) % (last * 2), f = beat % 1, i = step < last ? step : last * 2 - step, j = step < last ? step + 1 : i - 1;
-      const k = smooth(0.18, 0.92, f), sq = f < 0.18 ? Math.sin((f / 0.18) * Math.PI) * 0.22 : 0;
-      out.p.set(mix(stops[i][0], stops[j][0], k), mix(top(i, t), top(j, t), k) + 0.22 * (1 - sq) + Math.sin(k * Math.PI) * 0.8, mix(stops[i][2], stops[j][2], k));
-      out.size = 0.44; out.squash = 1 - sq; out.turn = (step + k) * Math.PI * 0.5;
     },
   };
 }

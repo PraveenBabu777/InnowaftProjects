@@ -2,7 +2,7 @@
    stage, offices, a cloud station and an analytics wall around it on a clean floor,
    tied together by the network above; light pulses on it are the traffic. */
 import * as THREE from "three";
-import { BLACK, RUBBER, Links, Route, RoundedBoxGeometry, Springs, Swarm, frame, near, plate, random, slab } from "../kit";
+import { BLACK, RUBBER, Links, RoundedBoxGeometry, Springs, Swarm, frame, near, plate, random, slab } from "../kit";
 import { Build, FRONT, Floater, Ground, at, building, cloud, platform, scenery, stairs } from "../diorama";
 import { loft, sideOf } from "../forms";
 
@@ -68,8 +68,8 @@ export function createSoftware(M, low) {
   const open = new Springs(RACKS.length, 22, 7);
 
   // the engine: a stack of frames turning against each other, over the drums
-  const turning = [], [hx, hz] = [1.75, 1.95]; for (let i = 0; i < 5; i++) { const s = 1.7 - Math.abs(i - 2) * 0.36, m = new THREE.Mesh(frame(s, s, 0.14, 0.13, 0.12).rotateX(Math.PI / 2), i % 2 ? M.metal : M.pale); m.castShadow = m.receiveShadow = true; m.position.set(hx, BASE + 1.7 + i * 0.34, hz); m.userData = { y: m.position.y, v: (i % 2 ? -1 : 1) * (0.1 + i * 0.018) }; m.userData.grab = "engine"; m.userData.ink = i % 2 ? "ember" : "frost"; group.add(m); turning.push(m); }
-  const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), M.metal); heart.position.set(hx, BASE + 2.38, hz); heart.castShadow = true; heart.userData.grab = "engine"; heart.userData.ink = "flare"; group.add(heart);
+  const turning = [], [hx, hz] = [1.75, 1.95]; for (let i = 0; i < 5; i++) { const s = 1.7 - Math.abs(i - 2) * 0.36, m = new THREE.Mesh(frame(s, s, 0.14, 0.13, 0.12).rotateX(Math.PI / 2), i % 2 ? M.metal : M.pale); m.castShadow = m.receiveShadow = true; m.position.set(hx, BASE + 1.7 + i * 0.34, hz); m.userData = { y: m.position.y, v: (i % 2 ? -1 : 1) * (0.1 + i * 0.018) }; m.userData.spins = true; m.userData.grab = "engine"; m.userData.ink = i % 2 ? "ember" : "frost"; group.add(m); turning.push(m); }
+  const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), M.metal); heart.position.set(hx, BASE + 2.38, hz); heart.castShadow = true; heart.userData.spins = true; heart.userData.grab = "engine"; heart.userData.ink = "flare"; group.add(heart);
   // bars that grow on the chart plinth
   const growth = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) growth.push({ p: [chart[0] - 1.05 + i * 0.7, 0, chart[2] - 0.75 + j * 0.75], s: [0.5, 1, 0.5], i, j, tone: 0.9 + ((i + j) % 2) * 0.08 }); const bars = new Swarm(new RoundedBoxGeometry(1, 1, 1, 2, 0.05), M.pale, growth); bars.mesh.userData.ink = (i) => ["lime", "yellow", "orange", "flame"][growth[i].i]; group.add(bars.mesh);
 
@@ -82,10 +82,8 @@ export function createSoftware(M, low) {
   net2.mesh.castShadow = net.mesh.castShadow = false; for (const m of [net.mesh, net2.mesh, traffic.mesh]) m.userData.after = 1.5; // it hangs from the racks, so it waits for them
   net.mesh.userData.ink = "gold"; net2.mesh.userData.grab = traffic.mesh.userData.grab = false; group.add(net.mesh, net2.mesh);
 
-  const run = new Route([[-3.6, 1.6], [-3.6, 3.1], [3.1, 3.1], [3.1, -1]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
-
   return {
-    group, shift: [-0.9, -1.8], hero: [coreMesh, racks.mesh, lights.mesh],
+    group, cube: 0.42, shift: [-0.9, -1.8], hero: [coreMesh, racks.mesh, lights.mesh],
     update(t, dt, cursor) {
       const gap = RACKS.map(([x, z, , , n, y0], k) => open.to(k, near(cursor, x, y0 + n * U * 0.5, z, 2.2), dt)), rise = (o) => RACKS[o.k][5] + 0.27 + o.i * (U + gap[o.k] * 0.07);
       units.forEach((u) => { u.p[1] = rise(u); }); leds.forEach((l) => { l.p[1] = rise(l); l.s[1] = Math.sin(t * 1.3 + l.blink * 7) > -0.55 ? l.h : 0.012; }); racks.update(t, dt, still); lights.update(t, dt, still);
@@ -97,7 +95,5 @@ export function createSoftware(M, low) {
       pulses.forEach((p) => { let f = (p.at + t * p.v) % 1; if (p.back) f = 1 - f; v.lerpVectors(p.l[0], p.l[1], f); p.p[0] = v.x; p.p[1] = v.y; p.p[2] = v.z; }); traffic.update(t, dt, still);
       board.update(t, dt, still); ground.update(t, dt, still); floats.forEach((f) => f.update(t, dt, cursor));
     },
-    /** The bright cube is one packet: it runs round the front of the stage and returns. */
-    thread(t, out) { const f = (t * 0.07) % 2; run.point(f < 1 ? f : 2 - f, out.p); out.p.y = BASE + 0.27; out.size = 0.42; out.squash = 1; out.turn = 0; },
   };
 }

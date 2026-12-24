@@ -72,7 +72,7 @@ function ecosystem(M, low) {
   float(cloud(M, low, 21, 1.3), kx, 6.2, kz, FRONT + 0.3, { bob: 0.14, speed: 0.5 }); for (const [a, t, y, s, k] of [[5, -11.6, 9.4, 0.85, 5], [13, -11, 8.4, 0.8, 8]]) { const [x, z] = at(a, t); float(cloud(M, low, k, s), x, y, z, FRONT + 0.2, { bob: 0.2, speed: 0.35, phase: k }); }
   // the sync sign: two arrows chasing each other
   const ring = new Build(low); for (const k of [0, 1]) { const g = new THREE.TorusGeometry(0.85, 0.12, 14, 40, 2.35).rotateZ(k * Math.PI), a = k * Math.PI + 2.35; ring.as("green").add(g, 0.99).add(new THREE.ConeGeometry(0.3, 0.46, 24).rotateZ(a).translate(Math.cos(a) * 0.85 - Math.sin(a) * 0.18, Math.sin(a) * 0.85 + Math.cos(a) * 0.18, 0), 0.99); }
-  const sync = new THREE.Group(), turning = ring.mesh(M); sync.add(turning); const [yx, yz] = at(-3.4, -6.4); float(sync, yx, 7.4, yz, FRONT, { bob: 0.1, speed: 0.6 });
+  const sync = new THREE.Group(), turning = ring.mesh(M); turning.userData.spins = true; sync.add(turning); const [yx, yz] = at(-3.4, -6.4); float(sync, yx, 7.4, yz, FRONT, { bob: 0.1, speed: 0.6 });
   return { group, update(t, dt, cursor) { ground.update(t, dt, cursor); turning.rotation.z = -t * 0.5; floats.forEach((f) => f.update(t, dt, cursor)); } };
 }
 
@@ -118,7 +118,7 @@ export function createDevices(M, low) {
   const N = low ? 5 : 9, dots = routes.flatMap((r, k) => Array.from({ length: N }, (_, i) => ({ k, i, p: [0, 0, 0], s: 0.05 }))), particles = new Swarm(new THREE.SphereGeometry(1, 10, 8), M.ink, dots, { cast: false, receive: false }); group.add(particles.mesh); wires.userData.grab = docks.userData.grab = particles.mesh.userData.grab = false;
   const springs = new Springs(devices.length * 4, 20, 7), v = new THREE.Vector3(), clock = (t) => { const b = Math.max(0, t) / BEAT; return [Math.floor(b), (b % 1) * BEAT]; };
   return {
-    group, turn: 0, hero: devices.map((d) => d.g),
+    group, cube: 0.36, turn: 0, hero: devices.map((d) => d.g),
     update(t, dt, cursor) {
       model.update(t, dt, toPlan(cursor));
       const [step, s] = clock(t), settle = Math.min(1, Math.max(0, s - TRAVEL) / 1.1), hit = s > TRAVEL ? Math.exp(-(s - TRAVEL) * 3.2) : 0;
@@ -135,7 +135,5 @@ export function createDevices(M, low) {
       });
       particles.update(t, dt, cursor);
     },
-    /** The bright cube is the change itself: out to one device with each beat, then home again. */
-    thread(t, out) { const [step, s] = clock(t), k = step % 4, f = smooth(0, TRAVEL, s) - smooth(BEAT - TRAVEL, BEAT, s); routes[k].point(f, out.p); out.p.y += 0.14 + smooth(0.85, 1, f) * 0.18 + smooth(0.12, 0, f) * 1.95; out.size = 0.36; out.squash = 1; out.turn = t * 0.9; },
   };
 }
