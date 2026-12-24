@@ -27,7 +27,9 @@ export function createTour(world, index, z, grab) {
 
   /* ---- the world from above ---- */
   const triangle = (who) => {
-    for (const p of [a, b, c]) put(col(p.x), row(p.z), p.y, who); // slim ones may lie between the middles of the cells
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) { // along its edges: upright and slim ones lie between the middles of the cells
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(q.x - p.x), Math.abs(q.z - p.z)) / (CELL * 0.6))); for (let s = 0; s < n; s++) { const k = s / n; put(col(mix(p.x, q.x, k)), row(mix(p.z, q.z, k)), mix(p.y, q.y, k), who); }
+    }
     const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Math.abs(det) < 1e-9) return;
     const i0 = col(Math.min(a.x, b.x, c.x)), i1 = col(Math.max(a.x, b.x, c.x)), j0 = row(Math.min(a.z, b.z, c.z)), j1 = row(Math.max(a.z, b.z, c.z));
     for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) {
@@ -55,9 +57,14 @@ export function createTour(world, index, z, grab) {
   const hidden = (p, eye) => { for (let s = 0.6; s < 24; s += 0.3) { v.copy(eye).sub(p).setLength(s).add(p); if (height(v.x, v.z) > v.y + 0.1) return true; } return false; };
   const cells = new Map(); for (let k = 0; k < N * N; k++) { if (owner[k] < 0) continue; const t = from[owner[k]][2]; if (t.size < SMALL) continue; if (!cells.has(t)) cells.set(t, []); cells.get(t).push(k); }
 
-  /** A place on an object as it is now. Things that turn round and round (`userData.spins`) only take it along, they do not turn it. */
+  /** A place on an object as it is now. Things that turn round and round (`userData.spins`) only take it along, they do not turn it; on those
+      that tumble ("tumbles") it keeps to the top. */
   const matrix = (s, out) => { if (s.instance == null) return out.copy(s.mesh.matrixWorld); s.mesh.getMatrixAt(s.instance, out); return out.premultiply(s.mesh.matrixWorld); };
-  const live = (s, out) => { matrix(s, m); if (s.spins) out.setFromMatrixPosition(m).add(s.local); else out.copy(s.local).applyMatrix4(m); return grab.carry(s.t, out); };
+  const crest = (s, out) => { // the highest point of something that tumbles: a mean of its uppermost corners, so that it wanders and never jumps
+    const p = s.mesh.geometry.attributes.position; let high = -1e9, sum = 0; for (let i = 0; i < p.count; i++) high = Math.max(high, v.fromBufferAttribute(p, i).applyMatrix4(m).y);
+    out.set(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); const w = Math.exp((v.y - high) * 14); if (w < 1e-3) continue; out.addScaledVector(v, w); sum += w; } out.divideScalar(sum).y = high; return out;
+  };
+  const live = (s, out) => { matrix(s, m); if (s.spins === "tumbles") crest(s, out); else if (s.spins) out.setFromMatrixPosition(m).add(s.local); else out.copy(s.local).applyMatrix4(m); return grab.carry(s.t, out); };
 
   let stops = [], legs = [], total = 0;
   /** Lays out the round trip for what `camera` sees of the world. */
@@ -70,7 +77,7 @@ export function createTour(world, index, z, grab) {
         c.copy(p).project(camera); if (Math.abs(c.x) > 0.93 || Math.abs(c.y) > 0.88 || c.z > 1 || hidden(p, eye)) return; best = { score, k, p: p.clone() };
       };
       const every = Math.max(1, Math.floor(list.length / 500)); for (let i = 0; i < list.length; i += every) try_(list[i], true); if (!best || !list.length) for (let i = 0; i < list.length && !best; i += every) try_(list[i], false);
-      if (!best) continue; const [mesh, instance] = from[owner[best.k]]; let spins = false; for (let o = mesh; o && o !== world.group; o = o.parent) spins ||= !!o.userData.spins;
+      if (!best) continue; const [mesh, instance] = from[owner[best.k]]; let spins = false; for (let o = mesh; o && o !== world.group; o = o.parent) spins ||= o.userData.spins ?? false;
       found.push({ t, mesh, instance, spins, p: best.p.setY(best.p.y - size / 2) });
     }
     if (!found.length) return false;
