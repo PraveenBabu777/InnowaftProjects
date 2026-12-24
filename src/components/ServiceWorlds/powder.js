@@ -72,8 +72,8 @@ const surveyFragment = `varying float vY, vId;
     gl_FragColor = vec4(floor(h / 256.), mod(h, 256.), mod(id, 256.), floor(id / 256.) + (gl_FrontFacing ? 0. : 128.)) / 255.; }`;
 
 /* ---- cloud and grains ---- */
-const tones = `uniform vec3 uInk; vec3 pigment(float l){ // from the shadow of the cloud to its lit side: always the same red
-    l = clamp(l, 0., 1.); return uInk * mix(.3, 1.2, smoothstep(0., .62, l)) + vec3(.42, .022, .02) * smoothstep(.55, 1., l); }`;
+const tones = `uniform vec3 uInk; vec3 pigment(float l){ // from the shadow of the cloud to its lit side: black by day, white by night, its folds a little grey
+    l = clamp(l, 0., 1.); return uInk * mix(.3, 1.2, smoothstep(0., .62, l)) + vec3(.05) * smoothstep(.55, 1., l); }`;
 const cloudVertex = `attribute vec4 aPuff, aLook; varying vec2 vUv; varying vec4 vLook; varying vec2 vSpin; varying float vWide, vY; uniform vec3 uSun; uniform vec4 uHeart; varying float vSide; varying vec2 vPlane;
   #include <fog_pars_vertex>
   void main(){ vUv = position.xy; vLook = aLook; float c = cos(aLook.x), s = sin(aLook.x); vSpin = vec2(c, s); vWide = aPuff.w;
@@ -282,7 +282,7 @@ export function createPowder(gl, canvas, camera, scene, grab, cube, clocks, gap,
   const step = (dt, u) => {
     if (!on) return; t += dt; began ??= u; here.copy(cube.position); grab.carry(self, here);
     if (Math.abs(u - began) > 0.25) home = Math.min(home, t); // the camera is flying on: gather at once
-    const dark = ink.emissiveIntensity > 0.3; shared.uInk.value.copy(ink.color).multiplyScalar(dark ? 0.66 : 1.5); shared.uInk.value.g *= dark ? 0.3 : 0.6; shared.uInk.value.b *= dark ? 0.4 : 0.7; /* the night red leans to orange once it is a cloud */ surface.uPowderInk.value.copy(shared.uInk.value).multiplyScalar(dark ? 0.85 : 0.72);
+    const dark = ink.emissiveIntensity > 0.3; shared.uInk.value.copy(ink.color).multiplyScalar(dark ? 0.8 : 1); surface.uPowderInk.value.copy(shared.uInk.value).multiplyScalar(dark ? 0.85 : 0.72);
     for (const x of [crumbInk, sheetInk]) { x.emissive.copy(shared.uInk.value); x.emissiveIntensity = ink.emissiveIntensity * 0.4; } crumbInk.color.copy(shared.uInk.value); sheetInk.color.copy(surface.uPowderInk.value);
     shared.uTime.value = t; shared.uOpen.value = 1 - Math.exp(-t * 6.5) + t * 0.03; shared.uSunSeen.value.copy(shared.uSun.value).transformDirection(camera.matrixWorldInverse); shared.uPx.value = camera.projectionMatrix.elements[5] * 0.5 * gl.domElement.height;
 

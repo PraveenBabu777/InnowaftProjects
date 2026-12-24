@@ -112,7 +112,7 @@ export default function ServiceWorlds({ vp, live, onFail, hold = 0 }) { // hold:
     const url = new URL(location.href); if (url.searchParams.has("worlds")) { url.searchParams.set("worlds", v); history.replaceState(history.state, "", url); }
   };
   const panel = (s, i) => (
-    <article key={s.id} ref={(el) => { panels.current[i] = el; }} className="worlds__panel">
+    <article key={s.id} ref={(el) => { panels.current[i] = el; }} className={`worlds__panel${s.world === "left" ? " worlds__panel--right" : ""}`}>
       <h3 className="worlds__title">{s.title.map((line) => <span key={line}>{line} </span>)}</h3>
       <p className="worlds__text">{s.text}</p>
     </article>
