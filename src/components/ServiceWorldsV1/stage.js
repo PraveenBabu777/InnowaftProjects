@@ -13,6 +13,7 @@ import { createGames } from "./worlds/games";
 import { createSoftware } from "./worlds/software";
 import { createSpatial } from "./worlds/spatial";
 import { createDevices } from "./worlds/devices";
+import { WORDS, createGroundWords } from "../ServiceWorlds/groundWords";
 
 const GAP = 46; // distance between two worlds
 const FOV = 33;
@@ -37,7 +38,7 @@ function studio(gl, dark) { // softboxes in a room: the highlights on metal and 
 
 /**
  * @param host    element the canvas is put into
- * @param read    () => { u, inView }: the place on the flight (0 = first world … 3 = last) and whether to draw
+ * @param read    () => { u, inView }: the place on the flight (0 = first world … 3 = last, 4 = the words on the ground, 5 = they are gone) and whether to draw
  * @param calm    reduced motion: no movement of its own, no flight, no cursor
  */
 export function createStage(host, { read, calm, onReady, onLost, onStep }) {
@@ -56,6 +57,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   // the red cube: it belongs to every world, and leads from one to the next
   const cube = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, 0.09), M.accent); cube.castShadow = true; scene.add(cube);
 
+  let words = null; // the line on the ground after the last world (groundWords.js)
   const worlds = [], pts = [], looks = [], makers = [createGames, createSoftware, createSpatial, createDevices];
   FLIGHT.forEach((s, i) => { pts.push(V(s.at, i * GAP)); looks.push(V(s.look, i * GAP)); if (s.via) { pts.push(V(s.via, i * GAP)); looks.push(V(s.viaLook, i * GAP)); } });
   const path = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.35), gaze = new THREE.CatmullRomCurve3(looks, false, "catmullrom", 0.35);
@@ -65,7 +67,7 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     if (look === name) return; look = name; const L = LOOK[name];
     scene.background.set(L.page); scene.fog.color.set(L.page); scene.environment = envs[name].texture; scene.environmentIntensity = L.env; gl.toneMappingExposure = L.exposure;
     key.color.set(L.keyColor); key.intensity = L.key; rim.intensity = L.rim; sky.color.set(0xffffff); sky.groundColor.set(L.ground); sky.intensity = L.fill;
-    dayFloor.visible = name === "light"; nightFloor.visible = name === "dark"; dayFloor.material.opacity = L.shadow; M.set(name);
+    dayFloor.visible = name === "light"; nightFloor.visible = name === "dark"; dayFloor.material.opacity = L.shadow; M.set(name); words?.setLook(name);
   };
 
   /* ---- cursor: a pointer with weight. It never sets anything directly, it only pulls ---- */
@@ -88,17 +90,18 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
     const fit = tall ? room * mix(1.5, 1.12, clamp01((w / h - 0.42) / 0.4)) : Math.max(1, 1.42 / (w / h)); // narrow screens step back
     dir.subVectors(pos, aim); const dist = dir.length(); dir.multiplyScalar(1 / dist);
     const az = Math.atan2(dir.x, dir.z) + cursor.ox * 0.13 + Math.sin(time * 0.13) * 0.02, el = Math.min(1.2, Math.max(0.03, Math.asin(dir.y) - cursor.oy * 0.065 + Math.sin(time * 0.17 + 1) * 0.01)), d = dist * fit + e * 9;
-    camera.position.set(aim.x + Math.sin(az) * Math.cos(el) * d, Math.max(1.1, aim.y + Math.sin(el) * d), aim.z + Math.cos(az) * Math.cos(el) * d); camera.lookAt(aim);
-    side.crossVectors(dir, UP).normalize(); camera.position.addScaledVector(side, -cursor.ox * 0.35);
-    const sx = tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy = tall ? 0.15 : 0.015; camera.setViewOffset(w, h, sx * w, sy * h, w, h); camera.updateMatrixWorld();
-    const open = 0.12 + 0.88 * smooth(0, 1, opened), far = d - dist; scene.fog.near = (20 + far) * open; scene.fog.far = (62 + far) * open;
+    const shot = { aim, az, el, d, far: d - dist, sx: tall ? 0 : -0.15 * smooth(0.85, 1.35, w / h), sy: tall ? 0.15 : 0.015 }; words?.steer(shot, u, camera, cursor, w, h); // after the last world: up, and over the words
+    const flat = Math.cos(shot.el) * shot.d; camera.position.set(aim.x + Math.sin(shot.az) * flat, Math.max(1.1, aim.y + Math.sin(shot.el) * shot.d), aim.z + Math.cos(shot.az) * flat); camera.lookAt(aim);
+    side.crossVectors(dir, UP).normalize(); camera.position.addScaledVector(side, -cursor.ox * 0.35 * (1 - clamp01(u - 3)));
+    camera.setViewOffset(w, h, shot.sx * w, shot.sy * h, w, h); camera.updateMatrixWorld();
+    const open = 0.12 + 0.88 * smooth(0, 1, opened), { far } = shot; scene.fog.near = (20 + far) * open; scene.fog.far = (62 + far) * open;
     // the light travels along, in whole shadow texels so that edges do not swim
-    const step = 34 / key.shadow.mapSize.x, z = Math.round((-clamp01(u / 3) * 3 * GAP) / step) * step; key.target.position.set(0, 1, z); key.position.set(-13, 25, z + 13); rim.target.position.set(0, 2, z); rim.position.set(12, 9, z - 18);
+    const step = 34 / key.shadow.mapSize.x, z = Math.round(mix(-clamp01(u / 3) * 3 * GAP, words?.z ?? 0, smooth(0.15, 0.85, u - 3)) / step) * step; key.target.position.set(0, 1, z); key.position.set(-13, 25, z + 13); rim.target.position.set(0, 2, z); rim.position.set(12, 9, z - 18);
   };
 
   const A = { p: new THREE.Vector3() }, B = { p: new THREE.Vector3() }, mid = new THREE.Vector3();
   const placeCube = () => {
-    const c = Math.min(2.9999, Math.max(0, u)), i = Math.floor(c), f = smooth(0.1, 0.9, c - i); worlds[i].thread(time, A); A.p.z -= i * GAP; worlds[i + 1].thread(time, B); B.p.z -= (i + 1) * GAP;
+    const c = Math.min(3.9999, Math.max(0, u)), i = Math.floor(c), f = smooth(0.1, 0.9, c - i); worlds[i].thread(time, A); A.p.z -= i * GAP; if (i < 3) { worlds[i + 1].thread(time, B); B.p.z -= (i + 1) * GAP; } else if (words) words.thread(time, B); else Object.assign(B, { p: B.p.copy(A.p), size: A.size, squash: A.squash, turn: A.turn });
     camera.getWorldDirection(mid).multiplyScalar(8.5).add(camera.position); mid.y -= 0.7; mid.x += 1.3; // on the way it flies ahead of the camera
     const a = (1 - f) * (1 - f), b = 2 * f * (1 - f), k = f * f; cube.position.set(A.p.x * a + mid.x * b + B.p.x * k, A.p.y * a + mid.y * b + B.p.y * k, A.p.z * a + mid.z * b + B.p.z * k);
     if (f > 0 && f < 1) { const g = Math.sin(f * Math.PI) ** 2; cube.position.lerp(mid, g * 0.5); }
@@ -125,15 +128,16 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   };
 
   const update = (dt) => {
-    const goal = read(), at = calm ? Math.round(Math.max(0, goal.u)) : goal.u; u = u == null || calm ? at : u + (at - u) * (1 - Math.exp(-dt * 7)); if (Math.abs(at - u) < 1e-5) u = at;
-    if (calm) opened = 1 - 0.9 * smooth(0.3, 0.5, Math.abs(goal.u - at)); else if (opened < 1) opened = Math.min(1, opened + dt / 1.1);
+    const goal = read(), at = calm ? Math.min(WORDS, Math.round(Math.max(0, goal.u))) : goal.u; u = u == null || calm ? at : u + (at - u) * (1 - Math.exp(-dt * 7)); if (Math.abs(at - u) < 1e-5) u = at;
+    if (calm) opened = 1 - 0.9 * smooth(0.3, 0.5, Math.abs(Math.min(WORDS, goal.u) - at)); else if (opened < 1) opened = Math.min(1, opened + dt / 1.1);
     if (!calm) stepCursor(dt); placeCamera(); ray.setFromCamera(ndc.set(cursor.x, cursor.y), camera);
     worlds.forEach((world, i) => {
       const on = Math.abs(u - i) < 0.97; world.group.visible = on; if (!on) return;
       local.o.copy(ray.ray.origin); local.o.z += i * GAP; local.d.copy(ray.ray.direction); local.power = cursor.power * (1 - smooth(0.35, 0.8, Math.abs(u - i))); local.x = cursor.x; local.y = cursor.y;
       const t = local.d.y < -0.02 ? Math.min(60, (0.5 - local.o.y) / local.d.y) : 60; local.ground.copy(local.d).multiplyScalar(t).add(local.o); world.update(time, dt, local);
     });
-    placeCube(); onStep?.(calm ? goal.u : u);
+    words?.update(calm ? Math.max(u, goal.u > WORDS ? goal.u : 0) : u, time, dt, camera, scene.fog, gl.domElement.height, calm);
+    placeCube(); onStep?.(calm ? goal.u : u, words?.button(calm ? goal.u : u, camera));
   };
 
   /* resolution: as sharp as the screen allows, a step lower while frames are really being missed */
@@ -167,16 +171,17 @@ export function createStage(host, { read, calm, onReady, onLost, onStep }) {
   // built one world per task, so the page stays responsive meanwhile
   (async () => {
     for (let i = 0; i < makers.length; i++) { await new Promise((r) => setTimeout(r)); if (dead) return; const world = makers[i](M, low); world.group.position.z = -i * GAP; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.geometry.computeBoundingSphere(); }); scene.add(world.group); worlds.push(world); }
-    setLook(theme.current); resize(); u = null; update(0.001); worlds.forEach((x) => { x.group.visible = true; }); await gl.compileAsync(scene, camera); if (dead) return;
+    const made = await createGroundWords(-(makers.length - 1) * GAP, low); if (dead) { made.dispose(); return; } words = made; look = null; words.scatter(M.body); scene.add(words.group);
+    setLook(theme.current); resize(); u = null; update(0.001); worlds.forEach((x) => { x.group.visible = true; }); words.group.traverse((o) => { o.visible = true; }); await gl.compileAsync(scene, camera); if (dead) return;
     draw(); // everything visible once: all buffers are on the graphics card before the visitor arrives
     ready = true; if (!read().inView) opened = 1; ro.observe(host); onReady(); now(); wake();
   })().catch((e) => { if (!dead) { console.error("[ServiceWorlds]", e); onLost(); } });
 
   const stage = {
-    wake,
+    wake, hover: (on) => words?.hover(on),
     dispose() {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); offTheme(); on.forEach(([t, n, f]) => t.removeEventListener(n, f)); canvas.removeEventListener("webglcontextlost", lost);
-      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); dayFloor.material.dispose(); nightFloor.material.dispose(); Object.values(envs).forEach((e) => e.dispose()); key.shadow.dispose?.();
+      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); M.dispose(); words?.dispose(); dayFloor.material.dispose(); nightFloor.material.dispose(); Object.values(envs).forEach((e) => e.dispose()); key.shadow.dispose?.();
       smoke.map?.dispose(); smoke.shot?.dispose(); smoke.quad.material.dispose(); smoke.quad.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove();
     },
   };

@@ -1,0 +1,213 @@
+/* Home, after the hero: the four service worlds (ServiceWorlds.jsx, stage.js). Both versions use the
+   site's own colours (theme.css) and stand on its page colour (LOOK.page in kit.js), so Home is one
+   background with no edge between hero, worlds and book. */
+.worlds {
+  position: relative;
+  z-index: 1; /* above the fixed fluid background, under the header */
+}
+.worlds__pin {
+  --edge: calc(var(--rise, 0) * 22%);
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+.worlds__stage {
+  position: absolute;
+  inset: 0;
+  /* while the section rises into view its upper edge melts into the page */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--edge));
+  mask-image: linear-gradient(transparent, #000 var(--edge));
+}
+.worlds__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.worlds__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.worlds__panel {
+  position: absolute;
+  left: clamp(24px, 3.9vw, 76px);
+  bottom: clamp(44px, 10vh, 120px);
+  width: min(47vw, 760px);
+  pointer-events: none; /* the cursor belongs to the world behind the words */
+  will-change: transform, opacity;
+}
+.worlds__panel:not(:first-of-type) {
+  visibility: hidden; /* until the flight gets there (set per frame) */
+}
+/* a breath of page colour behind the words keeps them readable over any part of the scene */
+.worlds__panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22% -12% -34% -30%;
+  background: radial-gradient(closest-side, var(--bg-primary), transparent);
+  opacity: calc(0.72 * var(--formed, 1)); /* gathers with the words (wordSmoke.js) */
+}
+[data-theme="dark"] .worlds--v2 .worlds__panel::before {
+  opacity: calc(0.9 * var(--formed, 1)); /* light words on lit graphite need more */
+}
+.worlds__title {
+  /* room for the p's tail and the soft edge: the smoke mask ends at the element's box */
+  padding: 0.16em 0.12em 0.2em;
+  margin: -0.16em -0.12em -0.2em;
+  font: 800 clamp(42px, 6.5vw, 112px) / 0.95 "Montserrat", sans-serif;
+  letter-spacing: -0.045em;
+  color: var(--text-strong);
+}
+.worlds__title span {
+  display: block;
+}
+.worlds__text {
+  --gap: clamp(16px, 2.6vh, 30px);
+  max-width: 28em;
+  padding: 0.4em 0.5em;
+  margin: calc(var(--gap) - 0.4em) -0.5em -0.4em;
+  font: italic 500 clamp(16px, 1.3vw, 21px) / 1.4 "DM Sans", sans-serif;
+  color: var(--text-primary);
+}
+
+/* where you are, and a way to jump there */
+.worlds__rail {
+  position: absolute;
+  right: clamp(10px, 2vw, 34px);
+  bottom: clamp(38px, 9vh, 110px);
+  display: grid;
+}
+.worlds__rail button {
+  display: grid;
+  place-items: center end;
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.worlds__rail span {
+  width: 14px;
+  height: 2px;
+  background: var(--text-strong);
+  opacity: 0.45;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+.worlds__rail button:hover span {
+  width: 24px;
+}
+.worlds__rail button[aria-current] span {
+  width: 36px;
+  opacity: 1;
+}
+.worlds__rail button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* version 1 or 2 of the worlds */
+.worlds__versions {
+  position: absolute;
+  right: clamp(4px, calc(2vw - 6px), 28px);
+  bottom: calc(clamp(38px, 9vh, 110px) - 38px);
+  display: flex;
+}
+.worlds__versions button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: 700 13px / 1 "Montserrat", sans-serif;
+  color: var(--text-strong);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+}
+.worlds__versions button:hover {
+  opacity: 1;
+}
+.worlds__versions button[aria-pressed="true"] {
+  opacity: 1;
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+.worlds__versions button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* the button painted on the ground after the last world (groundWords.js draws it): this is only its link */
+.worlds__action {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  visibility: hidden;
+}
+.worlds__action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+.worlds__link {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 16px 30px;
+  border-radius: 999px;
+  background: var(--text-strong);
+  color: var(--bg-primary);
+  font: 700 16px / 1 "Montserrat", sans-serif;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+/* upright screens: the world above, the words below */
+@media (max-aspect-ratio: 85/100) {
+  .worlds__panel {
+    right: 24px;
+    bottom: clamp(36px, 7vh, 90px);
+    width: auto;
+    max-width: 620px;
+  }
+  .worlds__title {
+    font-size: clamp(38px, 11.4vw, 92px);
+  }
+  .worlds__rail {
+    right: 6px;
+    bottom: 50%;
+  }
+  .worlds__versions {
+    right: 0;
+    bottom: calc(50% - 40px);
+  }
+}
+@media (max-height: 480px) {
+  .worlds__title {
+    font-size: clamp(30px, 5.4vw, 48px);
+  }
+  .worlds__text {
+    --gap: 10px;
+    font-size: 15px;
+  }
+}
+
+/* no WebGL: the same words, one plain screen each */
+.worlds--plain .worlds__page {
+  position: relative;
+}
+.worlds--plain .worlds__panel {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .worlds__rail span,
+  .worlds__versions button {
+    transition: none;
+  }
+}

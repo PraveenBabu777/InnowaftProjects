@@ -3,7 +3,7 @@
    and hand controllers. */
 import * as THREE from "three";
 import { BLACK, RUBBER, Springs, band, block, face, frame, merge, near, random, slab, softBox, plate } from "../kit";
-import { Build, FRONT, Floater, TURN, at, cloud, platform, puck, rubble, scenery, sd, solid, stairs, toPlan } from "../diorama";
+import { Build, FRONT, Floater, Ground, TURN, at, cloud, platform, puck, scenery, sd, solid, stairs, toPlan } from "../diorama";
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const bend = (v) => { v.z -= v.x * v.x * 0.13; return v; }; // everything on the front follows the curve of a face
@@ -53,35 +53,37 @@ function pane(M, w, h, kind) {
 
 /* the still model around the headset, laid out on the plan like the other worlds */
 function lab(M, low, rnd) {
-  const group = new THREE.Group(), b = new Build(low), P = (a, t) => at(a, t), floats = []; group.rotation.y = TURN;
+  const group = new THREE.Group(), b = new Build(low), P = (a, t) => at(a, t), floats = []; group.rotation.y = TURN; group.userData.layer = true;
   const float = (o, x, y, z, turn, opts) => { o.position.set(x, y, z); o.rotation.y += turn; group.add(o); floats.push(new Floater(o, opts)); };
   // the round stage
-  platform(b, rnd, 0, 0, 8, 8, 0, 0.55, { max: 2.6 }); b.puck(0, 0.52, 0, 3.4, 0.35, 0.93, 0.08, 96).puck(0, 0.84, 0, 2.7, 0.28, 0.98, 0.08, 96).puck(0, 1.08, 0, 1.5, 0.06, 0.78, 0.02, 72); rubble(b, rnd, 0, 0, 8.4, 8.4, 0, 9, 0.3, 0.7);
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; b.in(0, 1.1, 0, a, () => b.box(2.15, 0, 0, i % 6 ? 0.22 : 0.5, 0.03, 0.06, 0.74, 0.01)); }
+  const stage = platform(b, rnd, 0, 0, 8, 8, 0, 0.55); b.one(() => b.as("steel").puck(0, 0.52, 0, 3.4, 0.35, 0.93, 0.08, 96).puck(0, 0.84, 0, 2.7, 0.28, 0.98, 0.08, 96).as("violet").puck(0, 1.08, 0, 1.5, 0.06, 0.78, 0.02, 72), "stage");
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; b.one(() => b.in(0, 1.1, 0, a, () => b.as("violet").box(2.15, 0, 0, i % 6 ? 0.22 : 0.5, 0.03, 0.06, 0.74, 0.01)), "stage"); }
   // projectors under the two side panes
-  const plinth = (a, t, w, d, h, n = 5) => { const [x, z] = P(a, t); platform(b, rnd, x, z, w, d, 0, h, { max: 1.7 }); rubble(b, rnd, x, z, w + 0.5, d + 0.5, 0, n, 0.3, 0.7); return [x, h, z]; };
-  for (const [a, t, h, beam] of [[-5.6, -1.6, 1.7, 1.9], [4.9, -1.6, 2.2, 2.1], [5.5, 0.1, 0.7, 0.7]]) { const [x, y, z] = plinth(a, t, 2.5, 2.3, h); b.puck(x, y, z, 0.62, 0.2, 0.98, 0.06, 48).puck(x, y + 0.18, z, 0.4, 0.05, 0.76, 0.02, 40); const cone = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.36, beam, 40, 1, true), M.halo); cone.position.set(x, y + 0.2 + beam / 2, z); group.add(cone); }
+  const plinth = (a, t, w, d, h) => { const [x, z] = P(a, t); const base = platform(b, rnd, x, z, w, d, 0, h); return Object.assign([x, h, z], { base }); };
+  const feet = []; for (const [a, t, h, beam] of [[-5.6, -1.6, 1.7, 1.9], [4.9, -1.6, 2.2, 2.1], [5.5, 0.1, 0.7, 0.7]]) { const foot = plinth(a, t, 2.5, 2.3, h), [x, y, z] = foot, name = `projector ${a}`; feet.push(foot.base); b.one(() => b.as("steel").puck(x, y, z, 0.62, 0.2, 0.98, 0.06, 48).as("teal").puck(x, y + 0.18, z, 0.4, 0.05, 0.76, 0.02, 40), name); const cone = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.36, beam, 40, 1, true), M.halo); cone.position.set(x, y + 0.2 + beam / 2, z); cone.userData.grab = name; group.add(cone); }
   // the gateway
-  const [gx, gz] = P(-11, -8); platform(b, rnd, gx, gz, 5.6, 4, 0, 1.5, { max: 2 }); platform(b, rnd, gx, gz - 0.3, 4.2, 2.4, 1.5, 0.45, { max: 1.6, tone: 0.92 }); stairs(b, gx, gz + 3.6, 0, 1.9, 5, 0.3, 0.32); rubble(b, rnd, gx, gz, 6, 4.4, 0, 9, 0.35, 0.95);
-  b.add(frame(3.3, 4.3, 0.5, 0.42, 0.6).translate(gx, 4.05, gz - 0.3), 0.97).add(frame(2.7, 3.7, 0.32, 0.16, 0.36).translate(gx, 4.05, gz - 0.3), 0.8); const veil = new THREE.Mesh(face(2.4, 3.4, 0.22), M.glass); veil.position.set(gx, 4.05, gz - 0.3); const line = new THREE.Mesh(frame(2.42, 3.42, 0.24, 0.06, 0.4), M.ink); line.position.copy(veil.position); group.add(veil, line);
+  const [gx, gz] = P(-11, -8); platform(b, rnd, gx, gz, 5.6, 4, 0, 1.5); platform(b, rnd, gx, gz - 0.3, 4.2, 2.4, 1.5, 0.45, { tone: 0.92 }); stairs(b, gx, gz + 3.6, 0, 1.9, 5, 0.3, 0.32);
+  b.one(() => b.as("arch").add(frame(3.3, 4.3, 0.5, 0.42, 0.6).translate(gx, 4.05, gz - 0.3), 0.97).as("copper").add(frame(2.7, 3.7, 0.32, 0.16, 0.36).translate(gx, 4.05, gz - 0.3), 0.8), "gateway"); const veil = new THREE.Mesh(face(2.4, 3.4, 0.22), M.glass); veil.position.set(gx, 4.05, gz - 0.3); const line = new THREE.Mesh(frame(2.42, 3.42, 0.24, 0.06, 0.4), M.ink); line.position.copy(veil.position); veil.userData.grab = line.userData.grab = "gateway"; group.add(veil, line);
   // a house in wireframe: half planned, half built
-  const [hx, hz] = P(7.6, -9.6), W = 4, D = 3.6, T = 0.13; platform(b, rnd, hx, hz, 6.4, 5.6, 0, 1.8, { max: 2 }); rubble(b, rnd, hx, hz, 6.8, 6, 0, 10, 0.4, 1);
-  b.in(hx, 1.8, hz, 0, () => {
+  const [hx, hz] = P(7.6, -9.6), W = 4, D = 3.6, T = 0.13; platform(b, rnd, hx, hz, 6.4, 5.6, 0, 1.8);
+  b.one(() => b.in(hx, 1.8, hz, 0, () => {
+    b.as("timber");
     for (const y of [0, 1.7, 3.4]) { for (const z of [-D / 2, 0, D / 2]) b.box(0, y, z, W + T, T, T, 0.99, 0.02); for (const x of [-W / 2, 0, W / 2]) b.box(x, y, 0, T, T, D + T, 0.99, 0.02); }
     for (const x of [-W / 2, 0, W / 2]) for (const z of [-D / 2, 0, D / 2]) b.box(x, 0, z, T, 3.4, T, 0.99, 0.02);
     for (const z of [-D / 2, D / 2]) for (const s of [-1, 1]) b.add(slab(Math.hypot(W / 2, 1.5), T, T).rotateZ(s * -Math.atan2(1.5, W / 2)).translate(s * W / 4, 4.2, z), 0.99); b.box(0, 4.88, 0, T, T, D + T, 0.99, 0.02);
-    b.box(-W / 4, 0.1, -D / 4, W / 2 - 0.2, 1.55, D / 2 - 0.2, 0.86).box(W / 4, 0.1, -D / 4, W / 2 - 0.2, 0.9, D / 2 - 0.2, 0.9).box(-W / 4, 1.8, -D / 4, W / 2 - 0.2, 1.1, D / 2 - 0.2, 0.93).box(-W / 4, 0.1, D / 4, W / 2 - 0.2, 0.45, D / 2 - 0.2, 0.95);
-  });
+    b.as("brick").box(-W / 4, 0.1, -D / 4, W / 2 - 0.2, 1.55, D / 2 - 0.2, 0.86).box(W / 4, 0.1, -D / 4, W / 2 - 0.2, 0.9, D / 2 - 0.2, 0.9).box(-W / 4, 1.8, -D / 4, W / 2 - 0.2, 1.1, D / 2 - 0.2, 0.93).box(-W / 4, 0.1, D / 4, W / 2 - 0.2, 0.45, D / 2 - 0.2, 0.95);
+  }));
   // AR glasses
-  const [ax, ay, az] = plinth(9.4, -3.2, 2.9, 2.6, 1.5, 6), eye = new Build(low); for (const s of [-1, 1]) { eye.add(frame(1.02, 0.78, 0.3, 0.12, 0.16).translate(s * 0.6, 0, 0), 0.99).add(face(0.8, 0.56, 0.2, s * 0.6, 0, 0.02), BLACK).add(block(0.09, 0.14, 1.5, s * 1.14, 0.2, -0.75, 0.04, 2), 0.96).add(block(0.1, 0.24, 0.5, s * 1.14, 0.18, -0.35, 0.04, 2), 0.9); } eye.add(block(0.26, 0.1, 0.12, 0, 0.12, 0, 0.04, 2), 0.99); const eyeO = new THREE.Group(); eyeO.add(eye.mesh(M)); eyeO.scale.setScalar(1.15); eyeO.rotation.x = 0.1; b.puck(ax, ay, az, 0.8, 0.14, 0.98).puck(ax, ay + 0.12, az, 0.16, 0.5, 0.86); float(eyeO, ax, ay + 1.15, az, FRONT - 0.5, { bob: 0.07, speed: 0.7, sway: 0.09 });
+  const glasses = plinth(9.4, -3.2, 2.9, 2.6, 1.5), [ax, ay, az] = glasses, eye = new Build(low); for (const s of [-1, 1]) { eye.as("rubber").add(frame(1.02, 0.78, 0.3, 0.12, 0.16).translate(s * 0.6, 0, 0), 0.99).add(face(0.8, 0.56, 0.2, s * 0.6, 0, 0.02), BLACK).add(block(0.09, 0.14, 1.5, s * 1.14, 0.2, -0.75, 0.04, 2), 0.96).add(block(0.1, 0.24, 0.5, s * 1.14, 0.18, -0.35, 0.04, 2), 0.9); } eye.add(block(0.26, 0.1, 0.12, 0, 0.12, 0, 0.04, 2), 0.99); const eyeO = new THREE.Group(); eyeO.add(eye.mesh(M)); eyeO.scale.setScalar(1.15); eyeO.rotation.x = 0.1; b.one(() => b.as("steel").puck(ax, ay, az, 0.8, 0.14, 0.98).puck(ax, ay + 0.12, az, 0.16, 0.5, 0.86)); float(eyeO, ax, ay + 1.15, az, FRONT - 0.5, { bob: 0.07, speed: 0.7, sway: 0.09 });
   // hand controllers: a grip under a tracking ring
-  const [cx, cy, cz] = plinth(3.6, 3.7, 3.4, 2.4, 0.5, 5); for (const s of [-1, 1]) {
-    const h = new Build(low); h.add(solid((x, y, z) => sd.join(sd.limb(x, y, z, [0, 0.12, 0], [0, -0.75, -0.3], 0.21, 0.16), sd.box(x, y - 0.2, z - 0.04, 0.3, 0.14, 0.32, 0.12), 0.2), [-0.5, -1.1, -0.6], [0.5, 0.5, 0.5], low ? 0.07 : 0.045), 0.97).add(new THREE.TorusGeometry(0.5, 0.065, 14, 56).rotateX(1.15).translate(0, 0.42, 0.26), 0.99).add(puck(0.09, 0.14, 0.03, 24).translate(-s * 0.1, 0.33, 0.02), RUBBER).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, 0.1), RUBBER).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, -0.06), RUBBER);
+  const hands = plinth(3.6, 3.7, 3.4, 2.4, 0.5), [cx, cy, cz] = hands; for (const s of [-1, 1]) {
+    const h = new Build(low); h.as("white").add(solid((x, y, z) => sd.join(sd.limb(x, y, z, [0, 0.12, 0], [0, -0.75, -0.3], 0.21, 0.16), sd.box(x, y - 0.2, z - 0.04, 0.3, 0.14, 0.32, 0.12), 0.2), [-0.5, -1.1, -0.6], [0.5, 0.5, 0.5], low ? 0.07 : 0.045), 0.97).as("slate").add(new THREE.TorusGeometry(0.5, 0.065, 14, 56).rotateX(1.15).translate(0, 0.42, 0.26), 0.99).add(puck(0.09, 0.14, 0.03, 24).translate(-s * 0.1, 0.33, 0.02), RUBBER).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, 0.1), RUBBER).add(puck(0.05, 0.07, 0.02, 20).translate(s * 0.12, 0.33, -0.06), RUBBER);
     const o = new THREE.Group(), [ox, oz] = P(s * 0.72, 0), m = h.mesh(M); m.rotation.set(0.35, 0, s * -0.14); o.add(m); float(o, cx + ox, cy + 1.05, cz + oz, FRONT + s * 0.2, { bob: 0.08, speed: 0.8, phase: s, sway: 0.08, lift: 0.4, reach: 2 });
   }
+  const ground = new Ground(M, group, low, [[[feet[0], "z", 0], [stage, "z", -0.2]], [[glasses.base, "x", 0], [feet[2], "x", 0]], [[hands.base, "z", 0], [stage, "z", 0.12]]], { seed: 5 });
   scenery(b, rnd, [[-9.6, -2.2, "tree", 0.8], [-1, -10.4, "tree", 0.95], [2, -11.4, "mound", 1.1], [-13, -7, "mound", 1], [13, -7.4, "mound", 1.1], [12.4, -1.2, "tree", 0.9]]);
   group.add(b.mesh(M)); for (const [a, t, y, s, k] of [[-5, -11, 8.8, 0.85, 5], [9.6, -13, 9.8, 0.8, 8]]) { const [x, z] = P(a, t); float(cloud(M, low, k, s), x, y, z, FRONT + 0.2, { bob: 0.2, speed: 0.35, phase: k }); }
-  return { group, update(t, dt, cursor) { floats.forEach((f) => f.update(t, dt, cursor)); } };
+  return { group, update(t, dt, cursor) { ground.update(t, dt, cursor); floats.forEach((f) => f.update(t, dt, cursor)); } };
 }
 
 export function createSpatial(M, low) {
@@ -94,7 +96,7 @@ export function createSpatial(M, low) {
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const [a, b, c] = [x * S[0], y * S[1], z * S[2]]; box.push(slab(L, T, T, a - (x * L) / 2, b, c), slab(T, L, T, a, b - (y * L) / 2, c), slab(T, T, L, a, b, c - (z * L) / 2)); }
   const cage = new THREE.Mesh(merge(box), M.ink), rings = [[4.3, 0.035, 1.42, 0.1], [4.75, 0.025, 1.72, -0.07]].map(([r, w, tilt, v]) => {
     const parts = [new THREE.TorusGeometry(r, w, 6, 160)]; for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2, l = i % 6 ? 0.08 : 0.2; parts.push(slab(l, 0.03, 0.03).translate(r + l / 2 + 0.04, 0, 0).rotateZ(a)); }
-    const g = new THREE.Group(), m = new THREE.Mesh(merge(parts), M.soft); m.castShadow = true; g.add(m); g.rotation.x = tilt; g.position.copy(centre); g.userData = { m, v, tilt }; group.add(g); return g;
+    const g = new THREE.Group(), m = new THREE.Mesh(merge(parts), M.soft); m.castShadow = true; g.add(m); g.rotation.x = tilt; g.position.copy(centre); g.userData = { m, v, tilt, ink: "copper" }; group.add(g); return g;
   });
   cage.castShadow = true; cage.position.copy(centre); group.add(cage);
 
@@ -103,10 +105,10 @@ export function createSpatial(M, low) {
   const lean = new Springs(panes.length * 3, 20, 7), look = new Springs(2, 9, 5);
 
   // solid geometry in the distance gives the space its depth
-  const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { y, i }; group.add(m); return m; });
+  const solids = [[8.8, 3.9, -5, 0.85, 1], [-7.6, 8.4, -11, 0.9, 1], [10.5, 9.4, -12, 1.4, 0], [4, 10.4, -13, 1.1, 2], [-9.4, 6.6, -4, 0.55, 2]].map(([x, y, z, s, k], i) => { const m = new THREE.Mesh([new THREE.IcosahedronGeometry(s, 0), new THREE.OctahedronGeometry(s, 0), new THREE.TorusGeometry(s, s * 0.26, 20, 60)][k], i % 2 ? M.body : M.pale); m.castShadow = true; m.position.set(x, y, z); m.userData = { y, i, ink: ["violet", "amber", "teal"][k] }; group.add(m); return m; });
 
   // a plane of light reading the space, front to back
-  const scan = new THREE.Mesh(frame(6.6, 4.3, 0.3, 0.03, 0.02), M.edge); scan.position.copy(centre); group.add(scan);
+  const scan = new THREE.Mesh(frame(6.6, 4.3, 0.3, 0.03, 0.02), M.edge); scan.position.copy(centre); group.add(scan); for (const o of [cage, ...rings, scan]) o.userData.thin = true;
 
   return {
     group, turn: 0, hero: [rig, cage, ...rings, scan],
